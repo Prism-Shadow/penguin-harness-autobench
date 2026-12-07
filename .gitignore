@@ -1,0 +1,8 @@
+node_modules/
+.autobench/
+.DS_Store
+*.log
+*.tmp
+.env
+.env.*
+__pycache__/

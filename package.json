@@ -1,0 +1,39 @@
+{
+  "name": "@penguinharness/autobench",
+  "version": "0.1.0",
+  "description": "AutoBench on PenguinHarness: Super Agent orchestrated Harbor 1.0 benchmark synthesis, self-contained fixed multi-ruler Judge suite, and trace-driven Meta Agent evolution backed by AutoResearch KB and Web Search.",
+  "keywords": [
+    "penguin-plugin",
+    "penguinharness",
+    "skills",
+    "autobench",
+    "harbor"
+  ],
+  "license": "Apache-2.0",
+  "author": {
+    "name": "Prism-Shadow",
+    "url": "https://github.com/Prism-Shadow"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Prism-Shadow/penguin-harness-autobench.git"
+  },
+  "files": [
+    "icon.svg",
+    "skills",
+    "hooks",
+    "ifaces.json",
+    "LICENSE",
+    "README.md"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "test": "node --test test/plugin.test.mjs",
+    "build": "penguin-gen-ifaces --project tsconfig.json --out ifaces.json"
+  },
+  "devDependencies": {
+    "@prismshadow/penguin-core": "0.2.19"
+  }
+}
