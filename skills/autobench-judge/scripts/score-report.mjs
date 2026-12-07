@@ -4,13 +4,11 @@
  *
  * Computes:
  *   - Ruler 1: Partial-order concordance (Somers' D / Kendall's tau on ordered tier pairs; supports
- *     tied frontier ranks such as GPT flagship & Claude flagship > DeepSeek / Qwen > small Qwen),
- *     tier spread, per-item inversion rate, and strong-model healthy band [10%, 70%] (anti-collapse
- *     floor >= 10% AND anti-saturation cap <= 70%).
+ *     tied frontier ranks), tier spread, per-item inversion rate, and strong-model healthy band
+ *     [10%, 70%] (anti-collapse floor >= 10% AND anti-saturation cap <= 70%).
  *   - Ruler 2: Self-contained RSI transfer delta (gracefully skipped & weight-renormalized when
  *     `rsi_transfer.enabled === false` for raw-seed users without a frozen Dev benchmark).
  *   - Ruler 3: Rubric audit summary with `no_score_inversion` + mode switch (`user` | `dev_exp`).
- *   - Ruler 4: Optional small-model transfer (`method`, `base_score`, `trained_score`, `delta`).
  *   - Outputs strict, properly escaped protocol YAML.
  *
  * Pure Node.js built-ins only.
@@ -209,9 +207,6 @@ function main() {
   const rubPass = r4(rub.pass_rate ?? 0);
   const defectTags = Array.isArray(rub.top_defect_tags) ? rub.top_defect_tags : [];
 
-  const sm = raw.small_model_transfer || { enabled: false, delta: null };
-  const smEnabled = Boolean(sm.enabled);
-
   // Automatic diagnostic flags surfaced cleanly to Meta Agent
   const autoDiagnostics = [];
   if (strongModelSaturated) autoDiagnostics.push("strong_model_saturated_over_70pct");
@@ -238,11 +233,6 @@ function main() {
       const normRsi = Math.max(0, Math.min(1, 0.5 + devDelta * 2.5));
       weightedSum += 0.25 * normRsi;
       totalWeight += 0.25;
-    }
-    if (smEnabled && sm.delta !== null && sm.delta !== undefined) {
-      const normSm = Math.max(0, Math.min(1, 0.5 + Number(sm.delta) * 2.5));
-      weightedSum += 0.1 * normSm;
-      totalWeight += 0.1;
     }
 
     let rawComp = totalWeight > 0 ? weightedSum / totalWeight : 0;
@@ -271,19 +261,6 @@ function main() {
     traceRefs.length > 0
       ? ["diagnostic_trace_refs:", ...traceRefs.map((r) => `  - ${yStr(r)}`)]
       : ["diagnostic_trace_refs: []"];
-
-  const smLines = [
-    "  small_model_transfer:",
-    `    enabled: ${smEnabled}`,
-    ...(smEnabled
-      ? [
-          `    method: ${sm.method ? yStr(sm.method) : "null"}`,
-          `    base_score: ${sm.base_score !== undefined && sm.base_score !== null ? r4(sm.base_score) : "null"}`,
-          `    trained_score: ${sm.trained_score !== undefined && sm.trained_score !== null ? r4(sm.trained_score) : "null"}`,
-        ]
-      : []),
-    `    delta: ${smEnabled && sm.delta !== null && sm.delta !== undefined ? r4(sm.delta) : "null"}`,
-  ];
 
   const yaml = [
     "protocol_version: 1",
@@ -319,7 +296,6 @@ function main() {
     `    pass_rate: ${rubPass}`,
     `    human_audit_bundle: ${mode === "dev_exp" && rub.human_audit_bundle ? yStr(rub.human_audit_bundle) : "null"}`,
     ...defectLines,
-    ...smLines,
     `composite_score: ${composite}`,
     ...diagLines,
     ...traceLines,

@@ -1,7 +1,7 @@
 ---
 name: autobench-meta
 description: Pipeline architect and evolution engine under Super Agent — in V0 directly builds and runs the initial Harbor synthesis pipeline; in V1+ reads organized Traces placed in its workspace, queries external AutoResearch KB and Web Search, revises the project-local Textual Framework Spec, and rebuilds/runs the upgraded pipeline.
-version: 2026.12.07.4
+version: 2026.12.07.5
 ---
 
 # AutoBench Meta Agent (Pipeline Architect & Evolution Engine)
@@ -24,9 +24,11 @@ In Round `V0`, **do NOT query the external AutoResearch KB or rewrite `.autobenc
    - Sample the actual seed data first so you understand its concrete format and constraints (e.g., raw agent traces, code repositories, multi-sheet tables, infra logs, open-ended writing samples, or an existing benchmark).
    - You **may** author a concise, round-local heuristic addendum **`workspaces/pipeline/v0/workspace/v0_data_heuristics.md`** (alongside Step 0's `preprocess_plan.md`) with practical, first-impression rules tailored to **this specific data format** — covering both Step 0 (how to clean, slice, allocate quotas, and pair environments) and any format-specific conventions needed in Steps 1–4 (e.g., how to reconstruct pre-action state from trace files, how to grade open-ended writing rubrics vs. deterministic table/code outputs, or how to isolate task fixtures), strictly respecting `00-global-rules.md`.
    - Keep `v0_data_heuristics.md` purely data-driven (zero external KB/paper search in `V0`) and save it inside `workspaces/pipeline/v0/workspace/` so `Super Agent` archives it into `V0` Traces for transparent `V0 → V1+` comparison.
-3. Build and drive the initial Harbor synthesis pipeline inside `workspaces/pipeline/v0/` (recommended: spawn a clean execution worker reading `.autobench/spec/current/00..05*.md`, `v0_data_heuristics.md`, and the seed data):
-   - **Step 0 (Global One-Time)**: Run heuristic global data preprocessing (`01-preprocess.md`) once across all seeds (`workspace/preprocess_plan.md` → `workspace/clean_seeds.jsonl`).
-   - **Steps 1–4 (Core Loop)**: Drive `1. Design Environment` → `2. Write Instruction` → `3. Write Rubric & Verifier` → `4. Self-Review & Pre-Calibration` (single feedback arrow back to Step 1; drop unusable seeds instead of re-running Step 0). Keep all stage/review/calibration logs under `workspaces/pipeline/v0/stage_logs/`.
+3. **Build the Data-Adapted Base Pipeline & Validate With a 1-Task Canary Pilot First**:
+   - Build and drive the heuristic Harbor synthesis pipeline inside `workspaces/pipeline/v0/` (recommended: spawn a clean execution worker reading `.autobench/spec/current/00..05*.md`, `v0_data_heuristics.md`, and the seed data):
+     - **Step 0 (Global One-Time)**: Run heuristic global data preprocessing (`01-preprocess.md`) once across all seed sources (`workspace/preprocess_plan.md` → `workspace/clean_seeds.jsonl`).
+     - **1-Task End-to-End Canary First**: Synthesize and verify **1 complete pilot Harbor task** through `Step 1 (Design Environment) → Step 2 (Write Instruction) → Step 3 (Rubric/Verifier) → Step 4 (Self-Review & Pre-Calibration)` (`check-sanity.mjs` Oracle=1, No-op=0) before scaling out to the full target task count (e.g., 20 tasks), so any wiring or data-format flaw in the base pipeline is caught immediately on Task #1!
+     - **Scale Out to Target Batch**: Once the 1-task pilot passes cleanly, synthesize the remaining tasks in the target batch (single feedback arrow back to Step 1; drop unusable seeds instead of re-running Step 0). Keep all stage/review/calibration logs under `workspaces/pipeline/v0/stage_logs/`.
 4. Run `validate-harbor.mjs --publish workspaces/pipeline/v0/published_benchmark --benchmark-id <domain>-autobench-v0 --domain <domain>` and report completion to Super Agent so a brand-new Judge Agent can score `V0` and organize the full Traces into your workspace.
 
 ---

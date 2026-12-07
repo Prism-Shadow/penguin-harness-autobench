@@ -1,7 +1,7 @@
 ---
 name: autobench-super
 description: Pure master orchestrator for AutoBench on PenguinHarness — manages free-form Seed inputs, project-local specs, workspaces, snapshots, fresh-instance Harbor Judge dispatch, Trace organization into Meta's workspace, and the continuous V0..Vt evolution curve.
-version: 2026.12.07.4
+version: 2026.12.07.5
 ---
 
 # AutoBench Super Agent (Pure Master Orchestrator)
@@ -37,11 +37,11 @@ User (Any Seed) ──► Super Agent (`autobench-super`, Pure Master Orchestrat
                               • Returns pure protocol `judge_report.yaml` + sanitized `public_traces/`
 ```
 
-## Before You Start
+## Before You Start (Self-Bootstrap From Scratch)
 
-Users can supply **ANY** seed data in any form — a local directory of raw files (trace logs, repos, tables, documents), an existing benchmark folder, a dataset URL, or a natural-language task goal + path. **Do NOT ask the user to hand-write a YAML manifest.**
+Users do **NOT** need to pre-create a project workspace, pre-organize directories, or hand-write a YAML manifest. Users can simply point you at **ANY** raw seed sources (trace archives, local folders, code repos, Hugging Face Daily Papers / URLs, tables, or existing benchmarks) and a task goal — **you create and organize your own experiment workspace from scratch!**
 
-1. **Initialize Project-Local Workspace & Spec Copy** (copies bundled `skills/autobench-pipeline/references/*.md` into `.autobench/spec/current/` so installed plugin files are NEVER mutated):
+1. **Create & Initialize Your Own Project Workspace** (pick or create a clean project root directory yourself if none exists yet, then initialize `.autobench/` and copy bundled `skills/autobench-pipeline/references/*.md` into `.autobench/spec/current/` so installed plugin files are NEVER mutated):
    ```bash
    node "<this skill directory>/scripts/workspace-lifecycle.mjs" init-project <project_root> "<pipeline_skill_dir>/references"
    ```
@@ -54,7 +54,7 @@ Users can supply **ANY** seed data in any form — a local directory of raw file
    - `source_type`: auto-detected as `raw_data` or `existing_benchmark` (with resolved `seed_paths`).
    - `kb_endpoint` & `enable_external_kb` (`true` by default; `false` for controlled no-KB ablation runs).
    - `calibration_model`: lightweight solver distinct from Judge's pinned model ladder when available.
-   - `evaluation`: the verified & user-confirmed `model_ladder` (healthy strong-model band **`[10%, 70%]`**), `enable_rsi_transfer: auto | true | false` (auto-skips gracefully if no frozen `dev_benchmark_dir` is provided), Rubric `mode` (`user` default = human sampling OFF; `dev_exp` = human sampling export ON), and `enable_small_model_transfer` (`false` by default).
+   - `evaluation`: the verified & user-confirmed `model_ladder` (healthy strong-model band **`[10%, 70%]`**), `enable_rsi_transfer: auto | true | false` (auto-skips gracefully if no frozen `dev_benchmark_dir` is provided), and Rubric `mode` (`user` default = human sampling OFF; `dev_exp` = optional human sampling export ON).
    - `round_limit`: number of evolution rounds (e.g., `3` for `V0 → V1 → V2 → V3`).
 
 Ask the user ONLY for genuinely missing decisions (missing models/providers for the evaluation ladder, ambiguous target domain, or `dev_benchmark_dir` if they explicitly want RSI transfer enabled).
@@ -103,7 +103,6 @@ Read `references/contracts.md` and `references/state-machine.md` on demand. For 
   dev_benchmark_dir: <dev_benchmark_dir or null>
   enable_rsi_transfer: <auto|true|false>
   mode: <user|dev_exp>
-  enable_small_model_transfer: <true|false>
   ```
 - When Judge finishes, **immediately return guard state to `super`**:
   ```bash

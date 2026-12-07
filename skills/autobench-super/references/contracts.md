@@ -42,8 +42,7 @@ evaluation:
     - { name: claude-top,     expected_rank: 3, provider: anthropic, model_id: claude-opus-latest }
     - { name: gpt-top,        expected_rank: 3, provider: openai,    model_id: gpt-5-latest }
   strong_model_healthy_band: [0.10, 0.70]  # >=10% anti-collapse floor, <=70% anti-saturation ceiling
-  mode: user                          # user (default: human sampling OFF) | dev_exp (sampling ON)
-  enable_small_model_transfer: false  # Ruler 4 optional switch
+  mode: user                          # user (default: human sampling OFF) | dev_exp (optional sampling ON)
 ```
 
 > **Note on Eval Config Isolation**: Pipeline workers read only the seed/domain/calibration fields (`domain`, `source_type`, `seed_paths`, `cutoff_date`, `calibration_model`) and never inspect `dev_benchmark_dir` or `heldout_guard`.
@@ -153,10 +152,6 @@ Passed directly to `skills/autobench-judge/scripts/score-report.mjs`:
       { "tag": "weak_negative_coverage", "count": 2 }
     ]
   },
-  "small_model_transfer": {
-    "enabled": false,
-    "delta": null
-  },
   "diagnostic_trace_refs": [
     "public_traces/rollout_samples/hard_failures.jsonl"
   ]
@@ -209,9 +204,6 @@ rulers:
     top_defect_tags:
       - { tag: "rigid_fn_overfit", count: 3 }
       - { tag: "weak_negative_coverage", count: 2 }
-  small_model_transfer:
-    enabled: false
-    delta: null
 composite_score: 0.7952
 auto_diagnostics: []
 diagnostic_trace_refs:

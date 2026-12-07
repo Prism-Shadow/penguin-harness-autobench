@@ -10,7 +10,7 @@ import type { Plugin } from "@prismshadow/penguin-core/plugin";
  *   It orchestrates:
  *     1. `autobench-meta`     — Pipeline architect & evolution engine: in V0 builds/runs `autobench-pipeline` directly; in V1+ reads organized Traces placed in its workspace, queries AutoResearch KB + Web Search, revises Textual Spec & rebuilds
  *     2. `autobench-pipeline` — Editable Harbor 1.0 synthesis spec & scripts driven by Meta Agent
- *     3. `autobench-judge`    — Self-contained fixed 4-ruler Harbor evaluation suite (brand-new Agent per run)
+ *     3. `autobench-judge`    — Self-contained fixed 3-ruler Harbor evaluation suite (brand-new Agent per run)
  *   Enforced at runtime by `hooks/guard-isolation.mjs` (`pre_tool_use`).
  */
 @Component({

@@ -440,7 +440,6 @@ test("5. Judge score-report handles tied cross-model ladder, [10%, 70%] band, in
         pass_rate: 0.88,
         top_defect_tags: [{ tag: "weak_negative_coverage", count: 1 }],
       },
-      small_model_transfer: { enabled: true, method: "sft", base_score: 0.25, trained_score: 0.37, delta: 0.12 },
     })
   );
   const yamlHealthy = execFileSync("node", [SCORE_SCRIPT, healthyJson], { encoding: "utf8" });
@@ -451,8 +450,7 @@ test("5. Judge score-report handles tied cross-model ladder, [10%, 70%] band, in
   assert.match(yamlHealthy, /strong_model_saturated: false/);
   assert.match(yamlHealthy, /strong_model_collapsed: false/);
   assert.match(yamlHealthy, /item_inversion_rate: 0\b/);
-  assert.match(yamlHealthy, /method: "sft"/);
-  assert.match(yamlHealthy, /trained_score: 0\.37/);
+  assert.doesNotMatch(yamlHealthy, /small_model_transfer/);
   assert.match(yamlHealthy, /auto_diagnostics: \[\]/);
 
   // 5b. Saturated strong model (> 70%)
