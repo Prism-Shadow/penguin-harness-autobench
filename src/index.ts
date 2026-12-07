@@ -64,7 +64,7 @@ import type { Plugin } from "@prismshadow/penguin-core/plugin";
     "PluginLibraryModule.hooks": [
       {
         id: "autobench.hooks",
-        version: "2026.12.07.1",
+        version: "2026.12.07.2",
         path: "hooks",
         pre_tool_use: [{ command: "guard-isolation.mjs", timeout: 10 }],
       },

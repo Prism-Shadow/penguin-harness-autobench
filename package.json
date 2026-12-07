@@ -34,6 +34,6 @@
     "build": "penguin-gen-ifaces --project tsconfig.json --out ifaces.json"
   },
   "devDependencies": {
-    "@prismshadow/penguin-core": "0.2.19"
+    "@prismshadow/penguin-core": "0.2.21"
   }
 }

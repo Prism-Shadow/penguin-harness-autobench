@@ -233,11 +233,23 @@ function isEditableSpecPath(candidatePath, state, cwd) {
 }
 
 function deny(rule, reason, extra = {}) {
+  // PenguinHarness PreToolUseHookResult.output requires scalar values only (string | number | boolean)
+  const output = { rule: String(rule) };
+  for (const [k, v] of Object.entries(extra)) {
+    if (v === undefined || v === null) continue;
+    if (typeof v === "string" || typeof v === "number" || typeof v === "boolean") {
+      output[k] = v;
+    } else if (Array.isArray(v)) {
+      output[k] = v.join(", ");
+    } else {
+      output[k] = JSON.stringify(v);
+    }
+  }
   process.stdout.write(
     JSON.stringify({
       decision: "deny",
       reason,
-      output: { rule, ...extra },
+      output,
     })
   );
 }

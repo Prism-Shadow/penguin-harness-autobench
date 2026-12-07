@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
+import crypto from "node:crypto";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -102,13 +103,19 @@ function makeHarborTask(
 test("1. Plugin manifest, ifaces.json, and all 4 SKILL.md frontmatters are valid", () => {
   const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, "package.json"), "utf8"));
   const ifaces = JSON.parse(fs.readFileSync(path.join(ROOT, "ifaces.json"), "utf8"));
-  assert.equal(ifaces.package, pkg.name);
-  assert.equal(ifaces.version, pkg.version);
   assert.doesNotMatch(pkg.description, /\bMill\b|locked/i);
 
-  const contributes = ifaces.modules[0].contributes;
+  // Verify genuine penguin-gen-ifaces table format + SHA-256 hash integrity!
+  const { hash, ...body } = ifaces;
+  assert.match(hash, /^[0-9a-f]{64}$/, "ifaces.json must carry a 64-hex SHA-256 hash");
+  const expectedHash = crypto.createHash("sha256").update(JSON.stringify(body)).digest("hex");
+  assert.equal(hash, expectedHash, "ifaces.json SHA-256 hash must match body");
+  assert.ok(ifaces.ifaces[`${pkg.name}#AutoBenchPlugin`], "Missing AutoBenchPlugin interface entry");
+  assert.deepEqual(ifaces.plugin.modules, ["AutoBenchPlugin"]);
+
+  const contributes = ifaces.modules.AutoBenchPlugin.contributes;
   const card = contributes["PluginLibraryModule.cards"][0];
-  assert.ok(card.description && card.descriptionZh, "Card must have both English and Chinese descriptions");
+  assert.ok(card.title && card.titleZh && card.descriptionZh, "Card must carry localized metadata");
 
   const skills = contributes["PluginLibraryModule.skills"];
   assert.equal(skills.length, 4);
@@ -297,6 +304,10 @@ test("2. Guard hook enforces fail-closed security, self-protection, held-out & s
   );
   assert.equal(denyShellEscape?.decision, "deny");
   assert.equal(denyShellEscape?.output?.rule, "WORKSPACE_BOUNDARY_VIOLATION");
+  // Verify PreToolUseHookResult.output contains scalars ONLY (required by PenguinHarness 0.2.21)
+  for (const [k, v] of Object.entries(denyShellEscape.output)) {
+    assert.ok(["string", "number", "boolean"].includes(typeof v), `Hook output.${k} must be scalar, got ${typeof v}`);
+  }
 
   fs.rmSync(tmp, { recursive: true, force: true });
 });
