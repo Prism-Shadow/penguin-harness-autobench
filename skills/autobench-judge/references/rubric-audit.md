@@ -2,7 +2,7 @@
 
 ## Fixed 6-Axis Task & Verifier Rubric
 
-Run Ruler 3 **after Ruler 1** so the isolated frontier Auditor sub-agent receives **both** the static Harbor task package (`environment/`, `instruction.md`, `solution/solve.sh`, `tests/`) **AND** sanitized Ruler 1 failure/surprise trajectories (e.g., strong model failing a task or weak model beating strong model). This trajectory-grounded audit catches subtle False Negatives (valid solutions rejected by brittle assertions) and False Positives (shortcut passes) at zero extra rollout cost!
+Run Ruler 3 **after Ruler 1** so the isolated frontier Auditor sub-agent receives **both** the static Harbor task package (`environment/`, `instruction.md`, `solution/solve.sh`, `tests/`) **AND** Ruler 1 solver trajectories (e.g., strong model failing a task or weak model beating strong model). This trajectory-grounded audit catches subtle False Negatives (valid solutions rejected by brittle assertions) and False Positives (shortcut passes) at zero extra rollout cost! Export the Auditor's **complete per-task reasoning, 6-axis breakdowns, veto findings, and concrete critiques** to `<judge_workspace>/public_traces/ruler3_rubric_traces/` so Meta Agent can diagnose exact task & verifier defects in the next round.
 
 Each synthesized Harbor task is audited on 6 axes (**Axis 3 & Axis 4 are Hard Veto Gates**):
 

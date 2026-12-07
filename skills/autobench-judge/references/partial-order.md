@@ -40,7 +40,7 @@ Cross-model comparison across any providers/families is explicitly allowed! As a
    ```bash
    node "<super_skill_dir>/scripts/workspace-lifecycle.mjs" set-role <project_root> judge
    ```
-5. Save representative sanitized trajectories of **failed, inverted, and saturated tasks** into `<judge_workspace>/public_traces/rollout_samples/hard_failures.jsonl` (consumed both by Ruler 3's Rubric Auditor and by Meta Agent in the next round).
+5. Export **complete per-task × per-model scores** to `<judge_workspace>/public_traces/per_task_scores.json` and **full Solver trajectories & verifier outputs** on our synthesized Harbor tasks into `<judge_workspace>/public_traces/ruler1_solver_traces/` (consumed both by Ruler 3's Rubric Auditor and by Meta Agent in the next round so Meta sees exactly how each model behaved on every task).
 
 ## Computed Metrics (`score-report.mjs`)
 - **`kendall_tau` (Partial-Order Concordance / Somers' $D$)**: Evaluates concordant vs. discordant pairs across strictly ordered `expected_rank` tiers (ideal `1.0`). Naturally supports tied peer ranks (e.g., GPT & Claude both rank 3) without penalizing tiny score differences between peers, while still penalizing flat/collapsed ties across different tiers.

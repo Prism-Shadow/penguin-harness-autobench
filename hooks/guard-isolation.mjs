@@ -205,6 +205,53 @@ function extractShellWriteTargets(cmd) {
   return [...new Set(targets)];
 }
 
+/**
+ * Allow Super Agent to read or copy FROM `<judge_ws>/public_traces/` (e.g.,
+ * `mkdir -p <meta_traces> && cp -r <judge_ws>/public_traces/. <meta_traces>/`)
+ * while strictly blocking any write/mutation inside `judgeRootDir` or access to non-public Judge paths.
+ */
+function isSuperSafePublicTraceCopy(cmd, judgeRootDir, cwd) {
+  const cleaned = stripBenignFdRedirects(cmd);
+  if (/\b(rm|mv|sed|perl|truncate|dd|ln|patch|chmod|chown|git|node\s+-e|python3?\s+-c)\b/i.test(cleaned)) {
+    return false;
+  }
+  for (const m of cleaned.matchAll(/(?:>>?\s*|tee\s+(?:-a\s+)?)["']?([^\s"'|;&><]+)["']?/g)) {
+    const dest = m[1];
+    if (dest && (isInsideDir(dest, judgeRootDir, cwd) || /workspaces\/judge\b/i.test(dest))) {
+      return false;
+    }
+  }
+  const allTokens = extractShellPathTokens(cleaned);
+  const judgeTokens = allTokens.filter((p) => isInsideDir(p, judgeRootDir, cwd));
+  if (judgeTokens.length === 0) return false;
+  if (judgeTokens.some((p) => !/\/public_traces(\/|$)/i.test(realResolve(p, cwd).split(path.sep).join("/")))) {
+    return false;
+  }
+  const segments = cleaned.split(/(?:&&|\|\||[;|])+/);
+  for (const seg of segments) {
+    const segTokens = extractShellPathTokens(seg);
+    if (!segTokens.some((p) => isInsideDir(p, judgeRootDir, cwd))) continue;
+    const trimmed = seg.trim();
+    if (/^(cp|rsync)\b/i.test(trimmed)) {
+      if (/(^|\s)(-t|--target-directory)\b/.test(trimmed)) return false;
+      const args = trimmed
+        .split(/\s+/)
+        .slice(1)
+        .map((a) => a.replace(/^["']|["']$/g, ""))
+        .filter((a) => a && !a.startsWith("-"));
+      const dest = args[args.length - 1];
+      if (!dest || isInsideDir(dest, judgeRootDir, cwd)) return false;
+    } else if (/^tar\b/i.test(trimmed)) {
+      if (/(^|\s)-[a-zA-Z]*x|--extract\b/.test(trimmed)) return false;
+      const fMatch = trimmed.match(/(?:^|\s)(?:-[a-zA-Z]*f|--file=?)\s*["']?([^\s"']+)["']?/);
+      if (fMatch && fMatch[1] && isInsideDir(fMatch[1], judgeRootDir, cwd)) return false;
+    } else if (isWriteLike("bash", trimmed)) {
+      return false;
+    }
+  }
+  return true;
+}
+
 function getWritableWorkspaces(state) {
   const list = [];
   if (Array.isArray(state.writable_workspaces)) {
@@ -371,13 +418,15 @@ function main() {
     }
 
     // Block non-judge-family access to Judge workspace root (via BOTH file tools AND shell commands!)
-    // Exception: Super may read sanitized `public_traces/` inside a Judge folder.
+    // Exception: Super may read or copy FROM `<judge_ws>/public_traces/` into Meta/Archive (never mutating inside Judge or touching `judge_private/`).
     // Note: `solver` and `optimizer` run inside the active Judge sandbox `env/`, protected by Rule 2 (judge_private/eval_dev) + Rule 2b (cross-run) + Solver isolation below.
     const isJudgeChild = role === "solver" || role === "optimizer";
     if (state.judge_root_dir && !isJudgeChild) {
+      const superCopyAllowed =
+        role === "super" && shellOp && isSuperSafePublicTraceCopy(commandStr, state.judge_root_dir, cwd);
       const touchesJudgeRoot = candidatePaths.some((p) => {
         if (!isInsideDir(p, state.judge_root_dir, cwd)) return false;
-        if (role === "super" && !writeOp && /\/public_traces(\/|$)/i.test(realResolve(p, cwd).split(path.sep).join("/"))) {
+        if (role === "super" && (!writeOp || superCopyAllowed) && /\/public_traces(\/|$)/i.test(realResolve(p, cwd).split(path.sep).join("/"))) {
           return false;
         }
         return true;
@@ -385,7 +434,7 @@ function main() {
       const shellMentionsJudgeRoot =
         shellOp &&
         /(workspaces\/judge\b)/i.test(commandStr) &&
-        !(role === "super" && !writeOp && /\/public_traces\b/i.test(commandStr));
+        !(role === "super" && ((!writeOp && /\/public_traces\b/i.test(commandStr)) || superCopyAllowed));
 
       if (touchesJudgeRoot || shellMentionsJudgeRoot) {
         deny(

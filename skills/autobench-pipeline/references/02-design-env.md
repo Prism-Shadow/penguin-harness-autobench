@@ -1,20 +1,15 @@
-# 02 — Step 1: Design Environment (设计并实现 Environment)
+# 02 — Environment Synthesis (合成可运行环境)
 
 ## Goal
-Follow an **Environment-First** workflow: before writing prompts or verifiers, design the task scenario and materialize a real, self-contained **Harbor `environment/`** from `workspace/clean_seeds.jsonl` so subsequent prompts and graders rest on verified reality rather than wishful thinking.
+Materialize a real, self-contained, reproducible **Harbor 1.0 `environment/`** (`Dockerfile` + initial workspace files, repos, fixtures, or mock services) for each synthesized task.
 
-## Baseline V0 Procedure
-1. **Design the Task & Environment (`workspace/env_design.md`)**:
-   - Read `workspace/preprocess_plan.md` and each sampled seed's `source_group`, `task_quota`, and **`env_hint`** from `workspace/clean_seeds.jsonl` so environment construction honors the upstream slicing and quota plan.
-   - Define the target capability, realistic domain scenario, environment boundaries, initial files/data/services, and intended difficulty tier.
-   - Maintain scenario diversity across `source_group`s (respecting per-group `task_quota` so no single seed source dominates).
-2. **Build Harbor `environment/` (`harbor_tasks/<task_id>/environment/`)**:
-   - Author `Dockerfile` with a version-pinned base image and deterministic dependencies.
-   - Populate initial workspace files, fixtures, datasets, or mock services needed for the task.
-   - Ensure zero leakage of reference answers, solutions, or hidden tests inside `environment/`.
-3. **Handle Feedback from Step 4 (Single Return Point)**:
-   - When Step 4 (`Self-Review & Pre-Calibration`) loops back with diagnostic notes (e.g., task too easy/saturated, missing environmental realism, broken dependencies, or ambiguous setup), inspect the environment here first:
-     - If `environment/` itself needs changes, update the Dockerfile/fixtures and flow forward through Step 2 and Step 3 so Environment, Instruction, and Verifier stay synchronized.
-     - If the defect is purely wording or verifier logic and `environment/` is already sound, confirm `environment/` unchanged and pass straight through to Step 2/Step 3 without wasting unnecessary container rebuilds.
+## Flexible V0 Guidance
+- **Flexible Ordering**: Depending on the task and seed modality, you may build `environment/` **first** (grounding the prompt in an already-built sandbox) OR synthesize `environment/` **from** a mined task blueprint & instruction — whichever fits the seed data more naturally, as long as the final environment, prompt, and verifier stay 100% synchronized.
+- **Parallelizable**: Multiple synthesis workers can build independent task environments concurrently under `harbor_tasks/<task_id>/environment/`.
+- **Core Quality Checklist**:
+  1. Author `Dockerfile` with a version/digest-pinned base image and deterministic dependencies (no floating unpinned tags, no symlinks escaping the build context).
+  2. Populate realistic initial workspace files, datasets, snapshots, or local mock services required by the task.
+  3. Ensure **zero leakage** of reference answers, `solution/`, or `tests/` inside `environment/`.
+  4. Preserve scenario diversity across `source_group`s so tasks do not collapse onto one repetitive template.
 
-> **Evolution Hook (V1+)**: Meta Agent may evolve environment richness, realism, or domain-specific scaffolding based on `V0/V1` Traces and external KB / Web retrieval.
+> **Evolution Hook (V1+)**: Meta Agent may evolve environment richness, realism, container caching, or domain scaffolding based on full Judge Traces and external KB / Web retrieval.

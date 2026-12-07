@@ -1,28 +1,21 @@
-# 01 — Step 0: Heuristic Global Data Preprocess (启发式全量数据预处理 · 闭环前置)
+# 01 — Data Cleaning & Task Mining (数据清洗与题面挖掘)
 
 ## Goal
-Unlike Steps 1–4 (which follow a stable, uniform Harbor synthesis loop), raw Seed inputs vary drastically across tasks (e.g., execution trace logs, code repos, spreadsheets, documents, or existing benchmarks). Therefore, **Step 0 runs once globally before the synthesis loop as a heuristic, Agent-designed stage**: inspect the actual data on the spot, design a tailored cleaning/slicing/allocation/environment-pairing plan, execute it, and export a clean seed pool.
+Turn **any free-form user seed inputs** (execution traces, coding/harness development traces, existing benchmarks, Hugging Face Daily Papers / research papers, code repositories, logs, tables, docs, or mixed sources) into a clean, deduplicated pool of candidate task blueprints ready for parallel synthesis.
 
-## Heuristic 3-Step Procedure (Inspect → Design Plan → Execute)
+## Flexible V0 Guidance
 
-### 1. Inspect & Sample All Seed Data
-- Read `workspaces/super/run_config.yaml` and sample across all `seed_paths` to understand the real shape of the data (modalities, structure, noise patterns, implicit environment/tool clues, and scale).
+1. **Inspect Whatever the User Provided**:
+   - Read `workspaces/super/run_config.yaml` and sample across all `seed_inputs` to understand their actual format, scale, noise patterns, and implicit engineering/reasoning tasks.
+   - Do **not** assume one fixed file layout — handle single files, archives, folders, URLs/papers, or multi-source combinations naturally.
+2. **Clean, Denoise & Prevent Leakage**:
+   - Filter out corrupted, empty, duplicate, secret-leaking, or low-signal items.
+   - If an input happens to be an existing benchmark or contains reference solutions, separate problem context from ground truth so answers never leak into synthesis prompts.
+   - Separate synthesis sources from any external evaluation split at the entity/group level (`source_group`).
+3. **Mine Diverse Candidate Task Ideas (Optional Upstream Miner Agent)**:
+   - You may use a dedicated **Miner / Planner Agent** (or lightweight heuristic script + LLM miner) to discover diverse, high-value task ideas from the cleaned inputs, balance quotas across source groups so one huge file doesn't dominate, and sketch initial requirements or `env_hint`s for downstream workers.
+4. **Emit Clean Pool & Plan**:
+   - Save your heuristic strategy to `workspace/preprocess_plan.md` (and optional `workspace/v0_data_heuristics.md`), export candidate task seeds/blueprints to `workspace/clean_seeds.jsonl` (e.g., `seed_id`, `source_path`, `source_group`, `brief_summary`, optional `task_idea` / `env_hint` / `task_quota`), and log summary stats to `stage_logs/01_preprocess_report.yaml`.
+   - When an individual candidate turns out unusable downstream, simply drop it and pull another candidate without redoing full-corpus cleaning unless a systemic flaw is discovered.
 
-### 2. Heuristically Design the Preprocessing Plan (`workspace/preprocess_plan.md`)
-Instead of applying a rigid one-size-fits-all script, design a concrete plan tailored to this specific dataset by answering 5 guiding questions:
-1. **What to Keep vs. Clean (Denoise)**: What counts as high-signal material vs. corrupted, empty, duplicate, secret-leaking, or low-value noise in this dataset? (If the input is an `existing_benchmark`, separate prompts/environments from gold answers so answers never leak.)
-2. **How to Slice & Group (Granularity)**: What is the most natural slicing & grouping unit?
-   - *Example*: Given a collection of **agent trace files**, decide how to segment long traces (by session, key decision/failure turning point, or tool-use episode) and how to cluster related traces into coherent `source_group`s.
-   - *Example*: Given repos/tables/docs, group by parent repo, workbook, or topic entity.
-3. **How to Allocate Task Quotas (Quota per Group)**: How many total tasks should be synthesized, and how many tasks should each sliced group contribute so no single oversized file or trace dominates the benchmark?
-4. **How to Pair Seeds with Environments (`env_hint`)**: For each sliced group, outline what kind of Harbor sandbox environment, initial files/state snapshot, dependencies, or mock tools Step 1 (`Design Environment`) should construct from this seed (e.g., reconstructing the pre-action workspace state implied by a trace file).
-5. **How to Isolate Splits (Anti-Contamination)**: Ensure synthesis seeds and any frozen evaluation/held-out split are separated at the **`source_group` (entity) level** so the same source never leaks across both sides.
-
-### 3. Execute Once Globally & Export Structured Seed Pool
-- Run lightweight script(s) implementing your `workspace/preprocess_plan.md` across the entire dataset once.
-- Export `workspace/clean_seeds.jsonl` where each entry carries clean universal fields:
-  - `seed_id`, `source_path`, `source_group`, `format`, `task_quota`, `brief_summary`, and `env_hint` (the heuristic environment-pairing sketch for Step 1).
-- Log dataset totals, group allocations, and drop statistics into `stage_logs/01_preprocess_report.yaml` (preserving `preprocess_plan.md` in Traces so `Meta Agent` can inspect and evolve the preprocessing strategy in later rounds).
-- **Outside the Per-Task Feedback Loop**: Individual bad tasks discovered later in Step 4 do **NOT** trigger re-running Step 0 — simply drop that seed and draw another from `workspace/clean_seeds.jsonl`.
-
-> **Evolution Hook (V1+)**: Meta Agent reviews `preprocess_plan.md`, `01_preprocess_report.yaml`, and Judge Traces across rounds and may refine these heuristics using external AutoResearch KB and Web Search whenever upstream data quality or slicing limits downstream benchmark quality.
+> **Evolution Hook (V1+)**: Meta Agent inspects `preprocess_plan.md`, `01_preprocess_report.yaml`, and full Judge Traces across rounds and may upgrade cleaning, slicing, or multi-agent task mining strategies freely.

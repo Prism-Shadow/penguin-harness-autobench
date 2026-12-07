@@ -19,9 +19,9 @@ Measure **genuine downstream utility** directly inside the Judge without couplin
      ```
    - Spawn an isolated **Optimizer sub-agent** (`run_subagent`) paired with a clean clone of the baseline Test Agent, using ONLY our synthesized Harbor benchmark (`benchmark_dir/harbor_tasks`) as its improvement arena for a fixed small round budget (e.g., `3` bounded prompt/skill optimization iterations with pinned model settings).
    - Restore `set-role <project_root> judge` immediately afterward.
-   - Record `train_gain = best_train_score - initial_train_score`.
+   - Record `train_gain = best_train_score - initial_train_score`, and export the Optimizer's full trajectories and prompt/skill edits performed **on our synthesized benchmark** into `<judge_workspace>/public_traces/ruler2_rsi_traces/` so Meta Agent can see what capability (or shortcut) the synthesized benchmark actually taught!
 3. **Frozen Dev Transfer Measurement (`dev_after_rsi`)**:
-   - Freeze the evolved Test Agent artifact (prompt/skill edits produced on `V<t>`) and evaluate it on the independent frozen `dev_benchmark_dir` → record `dev_after_rsi`.
+   - Freeze the evolved Test Agent artifact (prompt/skill edits produced on `V<t>`) and evaluate it on the independent frozen `dev_benchmark_dir` → record `dev_after_rsi` (keep all raw `eval_dev/` files and Dev-side solver trajectories strictly inside `<judge_workspace>/judge_private/`, exporting ONLY aggregate `dev_baseline`, `dev_after_rsi`, `dev_delta` to `public_traces/`).
 4. **Transfer Signal**:
    - `dev_delta = dev_after_rsi - dev_baseline`.
    - Diagnostic interpretation:

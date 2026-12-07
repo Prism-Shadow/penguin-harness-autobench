@@ -3,23 +3,24 @@
 These three contracts define clean subsystem boundaries across the AutoBench stack:
 - **Pipeline & Judge**: `@penguinharness/autobench`
 - **AutoResearch KB**: `AutoBench-Knowledge-Base` retrieval interface
-- **Domain Seed Inputs**: Harness / Infra / TableQA / Writing / custom seed datasets
+- **Free-Form User Seed Inputs**: Any traces, papers, repos, benchmarks, docs, or prompts supplied by the user
 
 ---
 
-## Contract A — Open Seed Input → Auto-Generated `run_config.yaml`
+## Contract A — Free-Form User Inputs → Auto-Generated `run_config.yaml`
 
-Users may provide **any** seed material in any format (raw files, trace logs, code repos, spreadsheets, documents, existing benchmark directories, or dataset URLs) without writing a manifest by hand.
+Users may freely supply **any** seed material in any combination or format at runtime — e.g., agent/coding/harness development traces, existing benchmarks, Hugging Face Daily Papers or arXiv URLs, code repositories, spreadsheets, logs, documents, or plain natural-language instructions — without conforming to rigid categories or hand-writing a manifest.
 
-On startup, `Super Agent` inspects the user's seed input automatically and writes `.autobench/workspaces/super/run_config.yaml`:
+On startup, `Super Agent` records whatever the user provided into `.autobench/workspaces/super/run_config.yaml`:
 
 ```yaml
 schema_version: 1
-domain: infra                         # harness | infra | tableqa | writing-style | custom
-source_type: raw_data                 # auto-detected: raw_data | existing_benchmark
-dataset_name: infra-ops-seed-v1
-seed_paths:                           # any raw files, folders, repos, or existing benchmark dirs
-  - ./seeds
+domain: "<free-text domain label inferred from user goal>"
+task_goal: "<concise summary of what benchmark capability the user wants to evaluate>"
+dataset_name: "<short run slug>"
+seed_inputs:                          # completely open list: local files, archives, dirs, URLs, papers, benchmarks, etc.
+  - "<any user-supplied path, archive, repo, benchmark dir, or URL>"
+seed_notes: "<optional free-form user guidance or context>"
 cutoff_date: "2026-12-01"             # temporal boundary against future leakage
 round_limit: 3                        # V0 -> V1 -> V2 -> V3
 kb_endpoint: ./AutoBench-Knowledge-Base  # local checkout path or MCP/CLI adapter (optional)
@@ -30,22 +31,20 @@ split_hints:
   heldout_guard: ./eval_heldout       # optional; NEVER readable by Super/Meta/Pipeline
 evaluation:
   enable_rsi_transfer: auto           # auto (run if dev_benchmark_dir exists, else skip) | true | false
-  dev_benchmark_dir: ./eval_dev/infra-dev-v1  # optional frozen Dev benchmark for Ruler 2
+  dev_benchmark_dir: ./eval_dev/dev-v1  # optional frozen external Dev benchmark for Ruler 2
   # Cross-model partial-order ladder: discovered from PenguinHarness's actual connected models at startup.
   # Any >= 3 available models with a clear capability gradient suffice (not restricted to the examples below);
   # pause and ask the user ONLY if < 3 usable models are connected or no clear strong-vs-weak gradient exists.
   # Judge may consult recent papers/leaderboards to confirm expected_rank for whatever models are connected.
   model_ladder:
-    - { name: qwen-small,     expected_rank: 1, provider: qwen,      model_id: qwen2.5-7b-instruct }
-    - { name: deepseek,       expected_rank: 2, provider: deepseek,  model_id: deepseek-reasoner }
-    - { name: qwen-flagship,  expected_rank: 2, provider: qwen,      model_id: qwen-max }
-    - { name: claude-top,     expected_rank: 3, provider: anthropic, model_id: claude-opus-latest }
-    - { name: gpt-top,        expected_rank: 3, provider: openai,    model_id: gpt-5-latest }
+    - { name: weak-model,     expected_rank: 1, provider: <provider>, model_id: <model_id> }
+    - { name: mid-model,      expected_rank: 2, provider: <provider>, model_id: <model_id> }
+    - { name: frontier-model, expected_rank: 3, provider: <provider>, model_id: <model_id> }
   strong_model_healthy_band: [0.10, 0.70]  # >=10% anti-collapse floor, <=70% anti-saturation ceiling
   mode: user                          # user (default: human sampling OFF) | dev_exp (optional sampling ON)
 ```
 
-> **Note on Eval Config Isolation**: Pipeline workers read only the seed/domain/calibration fields (`domain`, `source_type`, `seed_paths`, `cutoff_date`, `calibration_model`) and never inspect `dev_benchmark_dir` or `heldout_guard`.
+> **Note on Eval Config Isolation**: Pipeline workers read only the seed/goal/calibration fields (`domain`, `task_goal`, `seed_inputs`, `seed_notes`, `cutoff_date`, `calibration_model`) and never inspect `dev_benchmark_dir` or `heldout_guard`.
 
 ---
 
@@ -54,7 +53,7 @@ evaluation:
 Regardless of the internal representation used by `AutoBench-Knowledge-Base`, Meta Agent interacts with it through a stable query abstraction (when `enable_external_kb: true`):
 
 - **Input**:
-  - `domain`: e.g. `infra`, `tableqa`, `harness`, `writing-style`
+  - `domain`: free-text target domain / capability focus
   - `stage`: `preprocess | design-env | write-instruction | rubric-verifier | review-calibrate | judge`
   - `failure_symptoms`: list of standardized tags (e.g., `["strong_model_saturated_over_70pct", "strong_model_collapsed_under_10pct", "high_fn_rigid_assert", "leakage_or_shortcut", "rsi_no_transfer"]`)
   - `top_k`: default `5`
@@ -73,7 +72,7 @@ Regardless of the internal representation used by `AutoBench-Knowledge-Base`, Me
 
 ---
 
-## Contract C — Harbor Output & Judge Protocol YAML Contract
+## Contract C — Harbor Output, Full Judge Traces & Judge Protocol YAML Contract
 
 ### C.1 Canonical Harbor 1.0 Task Directory (Mandatory for ALL Synthesized Tasks)
 
@@ -99,7 +98,7 @@ version = "1.0"
 author_name = "autobench"
 difficulty = "medium"        # easy | medium | hard
 verifier_type = "deterministic"  # deterministic | calibrated_rubric
-tags = ["infra"]
+tags = ["custom"]
 
 [verifier]
 timeout_sec = 300
@@ -120,7 +119,23 @@ Emitted automatically by `validate-harbor.mjs --publish <out_dir>` (alias `--emi
 - Clean copy of validated `harbor_tasks/<task_id>/` (excluding debug sidecars / `.git` / `__pycache__`) + SHA-256 `manifest.json` consumed directly by `autobench-judge` (zero coupling to external evaluation/RSI plugins);
 - Optional PenguinHarness-compatible `benchmark_config.toml` & `CASE-001-<task_id>/` wrappers for standalone browsing/export.
 
-### C.3 Raw Judge Input JSON (`<judge_workspace>/logs/judge_raw_inputs.json`)
+### C.3 Full Judge Trace Export (`<judge_workspace>/public_traces/` → `workspaces/meta/v<t>/traces/judge_traces/`)
+
+To help Meta Agent diagnose weaknesses and craft the strongest possible benchmark, Judge exports **complete evaluation results and full execution traces on our synthesized benchmark** into `<judge_workspace>/public_traces/`:
+
+```text
+<judge_workspace>/public_traces/
+├── judge_report.yaml              # Full 3-ruler protocol YAML
+├── per_task_scores.json           # Per-task x per-model score matrix & inversion flags
+├── ruler1_solver_traces/          # Full solver trajectories & verifier outputs on synthesized tasks
+├── ruler3_rubric_traces/          # Full Rubric Auditor reasoning, 6-axis scores & per-task critiques
+├── ruler2_rsi_traces/             # Full RSI Optimizer trajectories on synthesized tasks + aggregate Dev metrics
+└── judge_execution_trace/         # Judge's own step-by-step evaluation log (external Dev/Held-out redacted)
+```
+
+> **Strict Isolation Boundary**: Raw external `eval_dev/` & `eval_heldout/` task contents, Dev-side solver trajectories, and offline `dev_exp` human-audit packs stay strictly inside `<judge_workspace>/judge_private/` and are NEVER copied into `public_traces/`.
+
+### C.4 Raw Judge Input JSON (`<judge_workspace>/logs/judge_raw_inputs.json`)
 
 Passed directly to `skills/autobench-judge/scripts/score-report.mjs`:
 
@@ -128,13 +143,11 @@ Passed directly to `skills/autobench-judge/scripts/score-report.mjs`:
 {
   "status": "ok",
   "round_id": "v0",
-  "domain": "tableqa",
+  "domain": "harness",
   "tiers": [
-    { "name": "qwen-small",    "expected_rank": 1, "task_scores": [0, 0, 1, 0], "pass_rate": 0.25 },
-    { "name": "deepseek",      "expected_rank": 2, "task_scores": [1, 0, 1, 0], "pass_rate": 0.50 },
-    { "name": "qwen-flagship", "expected_rank": 2, "task_scores": [0, 1, 1, 0], "pass_rate": 0.50 },
-    { "name": "claude-top",    "expected_rank": 3, "task_scores": [1, 1, 1, 0], "pass_rate": 0.65 },
-    { "name": "gpt-top",       "expected_rank": 3, "task_scores": [1, 1, 0, 0], "pass_rate": 0.50 }
+    { "name": "weak-model",     "expected_rank": 1, "task_scores": [0, 0, 1, 0], "pass_rate": 0.25 },
+    { "name": "mid-model",      "expected_rank": 2, "task_scores": [1, 0, 1, 0], "pass_rate": 0.50 },
+    { "name": "frontier-model", "expected_rank": 3, "task_scores": [1, 1, 1, 0], "pass_rate": 0.65 }
   ],
   "rsi_transfer": {
     "enabled": true,
@@ -153,13 +166,17 @@ Passed directly to `skills/autobench-judge/scripts/score-report.mjs`:
     ]
   },
   "diagnostic_trace_refs": [
-    "public_traces/rollout_samples/hard_failures.jsonl"
+    "public_traces/per_task_scores.json",
+    "public_traces/ruler1_solver_traces/",
+    "public_traces/ruler3_rubric_traces/",
+    "public_traces/ruler2_rsi_traces/",
+    "public_traces/judge_execution_trace/"
   ]
 }
 ```
 *(When multi-trial runs are used per task, provide `pass_rate` or `task_pass_rates` per tier so `strongest_tier_pass_rate` reflects true per-trial pass rate. When no frozen Dev benchmark exists, set `"rsi_transfer": { "enabled": false }`.)*
 
-### C.4 Judge Protocol YAML (`judge_report.yaml`)
+### C.5 Judge Protocol YAML (`judge_report.yaml`)
 
 Exact deterministic output produced by `score-report.mjs`:
 
@@ -167,29 +184,27 @@ Exact deterministic output produced by `score-report.mjs`:
 protocol_version: 1
 status: "ok"                         # ok | benchmark_invalid | evaluation_failed | contaminated | needs_models
 round_id: "v0"
-domain: "tableqa"
-task_count: 24
+domain: "harness"
+task_count: 20
 rulers:
   partial_order:
     kendall_tau: 1
     tier_spread: 0.4
     scores_by_tier:
-      "qwen-small": 0.2
-      "deepseek": 0.42
-      "qwen-flagship": 0.4
-      "claude-top": 0.6
-      "gpt-top": 0.58
-    strongest_tier: "claude-top"
+      "weak-model": 0.2
+      "mid-model": 0.42
+      "frontier-model": 0.6
+    strongest_tier: "frontier-model"
     strongest_tier_score: 0.6        # Healthy band: [0.10, 0.70]
     strongest_tier_pass_rate: 0.6    # Must stay <= 0.70 (anti-saturation cap)
     strong_model_min_floor: 0.1      # Anti-collapse floor (>= 10%)
     strong_model_max_cap: 0.7        # Anti-saturation cap (<= 70%)
     strong_model_saturated: false
     strong_model_collapsed: false
-    item_inversion_rate: 0.0417
-    healthy_difficulty_band_ratio: 0.7917
-    saturated_zero_ratio: 0.0833
-    saturated_one_ratio: 0.0417
+    item_inversion_rate: 0.05
+    healthy_difficulty_band_ratio: 0.8
+    saturated_zero_ratio: 0.05
+    saturated_one_ratio: 0.05
   rsi_transfer:
     enabled: true
     train_gain: 0.14
@@ -207,5 +222,9 @@ rulers:
 composite_score: 0.7952
 auto_diagnostics: []
 diagnostic_trace_refs:
-  - "public_traces/rollout_samples/hard_failures.jsonl"
+  - "public_traces/per_task_scores.json"
+  - "public_traces/ruler1_solver_traces/"
+  - "public_traces/ruler3_rubric_traces/"
+  - "public_traces/ruler2_rsi_traces/"
+  - "public_traces/judge_execution_trace/"
 ```

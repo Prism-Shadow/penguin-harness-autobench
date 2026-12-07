@@ -1,106 +1,108 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<svg width="880" height="452" viewBox="0 0 880 452" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="启发式全局数据预处理与四步 Harbor 合成单一回流流程图">
-            <defs>
-              <filter id="sh2" x="-6%" y="-10%" width="112%" height="124%">
-                <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#0f172a" flood-opacity="0.06" />
-              </filter>
-              <marker id="m-slate" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-                <path d="M 0 1.4 L 8.6 5 L 0 8.6 z" fill="#64748b" />
-              </marker>
-              <marker id="m-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-                <path d="M 0 1.4 L 8.6 5 L 0 8.6 z" fill="#1a73e8" />
-              </marker>
-              <marker id="m-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-                <path d="M 0 1.4 L 8.6 5 L 0 8.6 z" fill="#0f766e" />
-              </marker>
-              <marker id="m-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-                <path d="M 0 1.4 L 8.6 5 L 0 8.6 z" fill="#d97706" />
-              </marker>
-            </defs>
+<svg width="880" height="466" viewBox="0 0 880 466" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="灵活可并行 Harbor 合成流水线示意图">
+  <defs>
+    <filter id="sh2" x="-6%" y="-10%" width="112%" height="124%">
+      <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#0f172a" flood-opacity="0.06" />
+    </filter>
+    <marker id="m-slate" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1.4 L 8.6 5 L 0 8.6 z" fill="#64748b" />
+    </marker>
+    <marker id="m-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1.4 L 8.6 5 L 0 8.6 z" fill="#1a73e8" />
+    </marker>
+    <marker id="m-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1.4 L 8.6 5 L 0 8.6 z" fill="#0f766e" />
+    </marker>
+  </defs>
 
-            <rect x="0.5" y="0.5" width="879" height="451" rx="12" fill="#ffffff" stroke="#e2e8f0" stroke-width="1" />
+  <rect x="0.5" y="0.5" width="879" height="465" rx="12" fill="#ffffff" stroke="#e2e8f0" stroke-width="1" />
 
-            <!-- Band 0 (Outside Loop): Heuristic Global One-Time Data Preprocess -->
-            <rect x="20" y="16" width="840" height="68" rx="11" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.3" stroke-dasharray="5,3" />
-            <rect x="36" y="34" width="164" height="32" rx="6" fill="#e2e8f0" />
-            <text x="118" y="54" text-anchor="middle" font-family="ui-sans-serif, system-ui, PingFang SC, sans-serif" font-size="11.5" font-weight="700" fill="#334155">前置阶段 · 启发式现场设计</text>
+  <!-- Top Band: Free-Form Inputs -> Data Cleaning & Task Mining -->
+  <rect x="20" y="16" width="840" height="72" rx="11" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.3" stroke-dasharray="5,3" />
+  <rect x="36" y="34" width="154" height="36" rx="7" fill="#0b57d0" />
+  <text x="113" y="50" text-anchor="middle" font-family="ui-sans-serif, system-ui, PingFang SC, sans-serif" font-size="11.2" font-weight="700" fill="#ffffff">自由输入 · 不限形态</text>
+  <text x="113" y="64" text-anchor="middle" font-family="ui-sans-serif, system-ui, PingFang SC, sans-serif" font-size="9.5" fill="#d2e3fc">Trace / 论文 / 基准 / 仓库</text>
 
-            <text x="220" y="45" font-family="ui-sans-serif, system-ui, PingFang SC, sans-serif" font-size="13.5" font-weight="700" fill="#0f172a">0. 启发式全量数据预处理（全局一次，不参与单题回流）</text>
-            <text x="220" y="67" font-family="ui-sans-serif, system-ui, PingFang SC, sans-serif" font-size="11.3" fill="#475569">现场勘察数据 → 启发式设计切分分组、每组配额与环境映射（env_hint）→ 种子池</text>
-            <text x="782" y="55" text-anchor="middle" font-family="ui-monospace, Menlo, monospace" font-size="10.2" fill="#64748b">01-preprocess.md</text>
+  <text x="208" y="46" font-family="ui-sans-serif, system-ui, PingFang SC, sans-serif" font-size="13.5" font-weight="700" fill="#0f172a">数据清洗与题面挖掘（可由上游 Miner / Planner Agent 负责）</text>
+  <text x="208" y="68" font-family="ui-sans-serif, system-ui, PingFang SC, sans-serif" font-size="11.2" fill="#475569">按用户实际提供的任意素材去噪、防泄题并挖掘多样题面蓝图 → 导出候选任务池（clean_seeds.jsonl）</text>
+  <text x="786" y="56" text-anchor="middle" font-family="ui-monospace, Menlo, monospace" font-size="10" fill="#64748b">01-preprocess.md</text>
 
-            <!-- Arrow from Step 0 down into Step 1 -->
-            <line x1="126" y1="84" x2="126" y2="118" stroke="#1a73e8" stroke-width="1.8" marker-end="url(#m-blue)" />
-            <text x="140" y="106" font-family="ui-sans-serif, system-ui, PingFang SC, sans-serif" font-size="10.8" font-weight="600" fill="#1e40af">进入核心合成闭环 ↓</text>
+  <!-- Parallel Fan-Out Arrows (cleanly flanking the center pill, zero overlap!) -->
+  <line x1="186" y1="88" x2="186" y2="122" stroke="#1a73e8" stroke-width="1.7" marker-end="url(#m-blue)" />
+  <line x1="234" y1="88" x2="234" y2="122" stroke="#1a73e8" stroke-width="1.7" marker-end="url(#m-blue)" />
+  <line x1="646" y1="88" x2="646" y2="122" stroke="#1a73e8" stroke-width="1.7" marker-end="url(#m-blue)" />
+  <line x1="694" y1="88" x2="694" y2="122" stroke="#1a73e8" stroke-width="1.7" marker-end="url(#m-blue)" />
+  <rect x="268" y="96" width="344" height="22" rx="11" fill="#eff6ff" stroke="#bfdbfe" stroke-width="1" />
+  <text x="440" y="111" text-anchor="middle" font-family="ui-sans-serif, system-ui, PingFang SC, sans-serif" font-size="10.8" font-weight="700" fill="#0b57d0">先 1 题端到端试跑验证 → 分发至多条并行合成流水线 (×N)</text>
 
-            <!-- Main Band: Core 4-Step Synthesis Loop with ONE Single Feedback Arrow -->
-            <rect x="20" y="122" width="840" height="226" rx="12" fill="#f8fafc" stroke="#93c5fd" stroke-width="1.4" />
-            <text x="38" y="144" font-family="ui-monospace, Menlo, monospace" font-size="10.5" font-weight="600" fill="#1e40af" letter-spacing="0.06em">CORE SYNTHESIS LOOP · 单一清晰回流至 STEP 1（references/02..05*.md）</text>
+  <!-- Main Band: Parallel Multi-Worker Pool with 4 Modular Building Blocks -->
+  <rect x="30" y="136" width="830" height="220" rx="12" fill="#e2e8f0" stroke="#cbd5e1" stroke-width="1" />
+  <rect x="25" y="131" width="830" height="220" rx="12" fill="#f1f5f9" stroke="#93c5fd" stroke-width="1.1" />
+  <rect x="20" y="126" width="830" height="220" rx="12" fill="#f8fafc" stroke="#1a73e8" stroke-width="1.5" />
 
-            <!-- Step 1: Design Environment -->
-            <g filter="url(#sh2)">
-              <rect x="38" y="158" width="176" height="108" rx="9" fill="#ffffff" stroke="#1a73e8" stroke-width="1.6" />
-              <rect x="38" y="158" width="176" height="28" rx="9" fill="#e8f0fe" />
-              <rect x="38" y="176" width="176" height="10" fill="#e8f0fe" />
-              <text x="126" y="177" text-anchor="middle" font-family="ui-sans-serif, system-ui, PingFang SC, sans-serif" font-size="12.5" font-weight="700" fill="#0b57d0">1. Design Environment</text>
-              <text x="126" y="205" text-anchor="middle" font-family="ui-sans-serif, system-ui, PingFang SC, sans-serif" font-size="11.2" fill="#334155">环境优先 · 场景与数据锚点</text>
-              <text x="126" y="224" text-anchor="middle" font-family="ui-sans-serif, system-ui, PingFang SC, sans-serif" font-size="11.2" fill="#334155">搭建 Harbor environment/</text>
-              <text x="126" y="252" text-anchor="middle" font-family="ui-monospace, Menlo, monospace" font-size="10" fill="#1e40af">02-design-env.md</text>
-            </g>
+  <text x="38" y="148" font-family="ui-monospace, Menlo, monospace" font-size="10.4" font-weight="600" fill="#1e40af" letter-spacing="0.05em">PARALLEL SYNTHESIS WORKERS · 4 大核心合成模块（顺序与返修路径开放，按数据形态自由组织）</text>
 
-            <!-- Step 2: Write Instruction -->
-            <g filter="url(#sh2)">
-              <rect x="242" y="158" width="176" height="108" rx="9" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.4" />
-              <rect x="242" y="158" width="176" height="28" rx="9" fill="#f1f5f9" />
-              <rect x="242" y="176" width="176" height="10" fill="#f1f5f9" />
-              <text x="330" y="177" text-anchor="middle" font-family="ui-sans-serif, system-ui, PingFang SC, sans-serif" font-size="12.5" font-weight="700" fill="#0f172a">2. 编写题面</text>
-              <text x="330" y="205" text-anchor="middle" font-family="ui-sans-serif, system-ui, PingFang SC, sans-serif" font-size="11.2" fill="#475569">紧贴已落地的真实环境</text>
-              <text x="330" y="224" text-anchor="middle" font-family="ui-sans-serif, system-ui, PingFang SC, sans-serif" font-size="11.2" fill="#475569">写 instruction.md · task.toml</text>
-              <text x="330" y="252" text-anchor="middle" font-family="ui-monospace, Menlo, monospace" font-size="10" fill="#64748b">03-write-instruction.md</text>
-            </g>
+  <!-- Block 1: Write Instruction -->
+  <g filter="url(#sh2)">
+    <rect x="38" y="164" width="180" height="114" rx="9" fill="#ffffff" stroke="#1a73e8" stroke-width="1.5" />
+    <rect x="38" y="164" width="180" height="28" rx="9" fill="#e8f0fe" />
+    <rect x="38" y="182" width="180" height="10" fill="#e8f0fe" />
+    <text x="128" y="183" text-anchor="middle" font-family="ui-sans-serif, system-ui, PingFang SC, sans-serif" font-size="12.5" font-weight="700" fill="#0b57d0">编写题面</text>
+    <text x="128" y="211" text-anchor="middle" font-family="ui-sans-serif, system-ui, PingFang SC, sans-serif" font-size="11.1" fill="#334155">写清目标、边界与交付物</text>
+    <text x="128" y="231" text-anchor="middle" font-family="ui-sans-serif, system-ui, PingFang SC, sans-serif" font-size="11.1" fill="#334155">instruction.md · task.toml</text>
+    <text x="128" y="262" text-anchor="middle" font-family="ui-monospace, Menlo, monospace" font-size="9.8" fill="#1e40af">03-write-instruction.md</text>
+  </g>
 
-            <!-- Step 3: Write Rubric & Verifier -->
-            <g filter="url(#sh2)">
-              <rect x="446" y="158" width="176" height="108" rx="9" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.4" />
-              <rect x="446" y="158" width="176" height="28" rx="9" fill="#f1f5f9" />
-              <rect x="446" y="176" width="176" height="10" fill="#f1f5f9" />
-              <text x="534" y="177" text-anchor="middle" font-family="ui-sans-serif, system-ui, PingFang SC, sans-serif" font-size="12.5" font-weight="700" fill="#0f172a">3. 写 Rubric / 评分机</text>
-              <text x="534" y="205" text-anchor="middle" font-family="ui-sans-serif, system-ui, PingFang SC, sans-serif" font-size="11.2" fill="#475569">严格对齐环境与题面要求</text>
-              <text x="534" y="224" text-anchor="middle" font-family="ui-sans-serif, system-ui, PingFang SC, sans-serif" font-size="11.2" fill="#475569">写参考解 · tests/ · Rubric</text>
-              <text x="534" y="252" text-anchor="middle" font-family="ui-monospace, Menlo, monospace" font-size="10" fill="#64748b">04-rubric-verifier.md</text>
-            </g>
+  <!-- Block 2: Rubric & Verifier -->
+  <g filter="url(#sh2)">
+    <rect x="242" y="164" width="180" height="114" rx="9" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.4" />
+    <rect x="242" y="164" width="180" height="28" rx="9" fill="#f1f5f9" />
+    <rect x="242" y="182" width="180" height="10" fill="#f1f5f9" />
+    <text x="332" y="183" text-anchor="middle" font-family="ui-sans-serif, system-ui, PingFang SC, sans-serif" font-size="12.5" font-weight="700" fill="#0f172a">Rubric &amp; 打分器</text>
+    <text x="332" y="211" text-anchor="middle" font-family="ui-sans-serif, system-ui, PingFang SC, sans-serif" font-size="11.1" fill="#475569">编写参考解 solve.sh</text>
+    <text x="332" y="231" text-anchor="middle" font-family="ui-sans-serif, system-ui, PingFang SC, sans-serif" font-size="11.1" fill="#475569">tests/test.sh · 评分 Rubric</text>
+    <text x="332" y="262" text-anchor="middle" font-family="ui-monospace, Menlo, monospace" font-size="9.8" fill="#64748b">04-rubric-verifier.md</text>
+  </g>
 
-            <!-- Step 4: Self-Review & Pre-Calibration -->
-            <g filter="url(#sh2)">
-              <rect x="650" y="158" width="192" height="108" rx="9" fill="#f0fdfa" stroke="#0f766e" stroke-width="1.6" />
-              <rect x="650" y="158" width="192" height="28" rx="9" fill="#ccfbf1" />
-              <rect x="650" y="176" width="192" height="10" fill="#ccfbf1" />
-              <text x="746" y="177" text-anchor="middle" font-family="ui-sans-serif, system-ui, PingFang SC, sans-serif" font-size="12.5" font-weight="700" fill="#0f766e">4. 自审与预校准</text>
-              <text x="664" y="205" font-family="ui-sans-serif, system-ui, PingFang SC, sans-serif" font-size="11.2" fill="#134e4a">• 自审：一致性 + 跑通检查</text>
-              <text x="664" y="224" font-family="ui-sans-serif, system-ui, PingFang SC, sans-serif" font-size="11.2" fill="#134e4a">• 预校准：试跑摸底难度</text>
-              <text x="746" y="252" text-anchor="middle" font-family="ui-monospace, Menlo, monospace" font-size="10" fill="#0f766e">05-review-calibrate.md</text>
-            </g>
+  <!-- Block 3: Environment Synthesis -->
+  <g filter="url(#sh2)">
+    <rect x="446" y="164" width="180" height="114" rx="9" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.4" />
+    <rect x="446" y="164" width="180" height="28" rx="9" fill="#f1f5f9" />
+    <rect x="446" y="182" width="180" height="10" fill="#f1f5f9" />
+    <text x="536" y="183" text-anchor="middle" font-family="ui-sans-serif, system-ui, PingFang SC, sans-serif" font-size="12.5" font-weight="700" fill="#0f172a">合成运行环境</text>
+    <text x="536" y="211" text-anchor="middle" font-family="ui-sans-serif, system-ui, PingFang SC, sans-serif" font-size="11.1" fill="#475569">可先建环境再写题或反向生成</text>
+    <text x="536" y="231" text-anchor="middle" font-family="ui-sans-serif, system-ui, PingFang SC, sans-serif" font-size="11.1" fill="#475569">Dockerfile · 沙箱素材零泄题</text>
+    <text x="536" y="262" text-anchor="middle" font-family="ui-monospace, Menlo, monospace" font-size="9.8" fill="#64748b">02-design-env.md</text>
+  </g>
 
-            <!-- Forward arrows 1 -> 2 -> 3 -> 4 -->
-            <line x1="214" y1="212" x2="238" y2="212" stroke="#1a73e8" stroke-width="1.6" marker-end="url(#m-blue)" />
-            <line x1="418" y1="212" x2="442" y2="212" stroke="#64748b" stroke-width="1.6" marker-end="url(#m-slate)" />
-            <line x1="622" y1="212" x2="646" y2="212" stroke="#0f766e" stroke-width="1.6" marker-end="url(#m-teal)" />
+  <!-- Block 4: Calibration & Review -->
+  <g filter="url(#sh2)">
+    <rect x="650" y="164" width="182" height="114" rx="9" fill="#f0fdfa" stroke="#0f766e" stroke-width="1.6" />
+    <rect x="650" y="164" width="182" height="28" rx="9" fill="#ccfbf1" />
+    <rect x="650" y="182" width="182" height="10" fill="#ccfbf1" />
+    <text x="741" y="183" text-anchor="middle" font-family="ui-sans-serif, system-ui, PingFang SC, sans-serif" font-size="12.5" font-weight="700" fill="#0f766e">校准与自审</text>
+    <text x="664" y="211" font-family="ui-sans-serif, system-ui, PingFang SC, sans-serif" font-size="11" fill="#134e4a">• 自审：一致性 + 跑通检查</text>
+    <text x="664" y="231" font-family="ui-sans-serif, system-ui, PingFang SC, sans-serif" font-size="11" fill="#134e4a">• 校准：轻量试跑摸底难度</text>
+    <text x="741" y="262" text-anchor="middle" font-family="ui-monospace, Menlo, monospace" font-size="9.8" fill="#0f766e">05-review-calibrate.md</text>
+  </g>
 
-            <!-- SINGLE Clear Feedback Loop from Step 4 (x=710) back ONLY to Step 1 Design Environment (x=126) -->
-            <path d="M 710 266 L 710 314 L 126 314 L 126 270" fill="none" stroke="#d97706" stroke-width="1.8" stroke-dasharray="5,3" marker-end="url(#m-amber)" />
-            <rect x="166" y="301" width="504" height="25" rx="12" fill="#fffbeb" stroke="#fbbf24" stroke-width="1.1" />
-            <text x="418" y="318" text-anchor="middle" font-family="ui-sans-serif, system-ui, PingFang SC, sans-serif" font-size="11.2" font-weight="600" fill="#92400e">↺ 发现缺陷 / 难度不对 → 唯一回流至 Step 1 并顺流同步刷新（≤ 2 轮；烂种子直接弃掉换新）</text>
+  <!-- Bidirectional flexible arrows -->
+  <text x="230" y="226" text-anchor="middle" font-family="ui-sans-serif, system-ui, sans-serif" font-size="15" font-weight="700" fill="#64748b">⇄</text>
+  <text x="434" y="226" text-anchor="middle" font-family="ui-sans-serif, system-ui, sans-serif" font-size="15" font-weight="700" fill="#64748b">⇄</text>
+  <text x="638" y="226" text-anchor="middle" font-family="ui-sans-serif, system-ui, sans-serif" font-size="15" font-weight="700" fill="#0f766e">⇄</text>
 
-            <!-- Pass Output Arrow (right-bottom x=796 straight down from Step 4) -->
-            <line x1="796" y1="266" x2="796" y2="358" stroke="#0f766e" stroke-width="1.8" marker-end="url(#m-teal)" />
-            <rect x="754" y="324" width="84" height="20" rx="4" fill="#f8fafc" />
-            <text x="796" y="338" text-anchor="middle" font-family="ui-sans-serif, system-ui, PingFang SC, sans-serif" font-size="10.8" font-weight="600" fill="#0f766e">通过校准 ↓</text>
+  <!-- Flexible Repair / Search Space Callout -->
+  <rect x="38" y="298" width="794" height="32" rx="8" fill="#fffbeb" stroke="#fbbf24" stroke-width="1.1" />
+  <text x="435" y="319" text-anchor="middle" font-family="ui-sans-serif, system-ui, PingFang SC, sans-serif" font-size="11.2" font-weight="600" fill="#92400e">↺ 灵活定向返修与并发容错：发现问题直接回修对应模块；单条坏种子丢弃换新不阻塞并行兄弟任务</text>
 
-            <!-- Output Publish Bar -->
-            <rect x="20" y="362" width="840" height="36" rx="8" fill="#ecfdf5" stroke="#34d399" stroke-width="1.2" />
-            <text x="440" y="385" text-anchor="middle" font-family="ui-sans-serif, system-ui, PingFang SC, sans-serif" font-size="12" font-weight="600" fill="#065f46">✓ 自审与预校准通过 → validate-harbor.mjs 校验发布 Harbor 1.0 包（published_benchmark/）→ 全新 Judge 原生评估</text>
+  <!-- Output arrow -->
+  <line x1="440" y1="356" x2="440" y2="376" stroke="#0f766e" stroke-width="1.8" marker-end="url(#m-teal)" />
 
-            <!-- Philosophy Callout Bar -->
-            <rect x="20" y="406" width="840" height="34" rx="8" fill="#0f172a" />
-            <text x="440" y="428" text-anchor="middle" font-family="ui-sans-serif, system-ui, PingFang SC, sans-serif" font-size="11.8" font-weight="600" fill="#f8fafc">💡 设计原则：Skill 刻意保持通用极简，不预埋特化机制；领域具体设计由 Meta 查外部知识库与互联网在 V1 → Vt 动态演进</text>
-          </svg>
+  <!-- Output Publish Bar -->
+  <rect x="20" y="380" width="840" height="36" rx="8" fill="#ecfdf5" stroke="#34d399" stroke-width="1.2" />
+  <text x="440" y="403" text-anchor="middle" font-family="ui-sans-serif, system-ui, PingFang SC, sans-serif" font-size="11.8" font-weight="600" fill="#065f46">✓ 并行汇总通过任务 → validate-harbor.mjs 校验发布 Harbor 1.0 包（published_benchmark/）→ 全新 Judge 独立评估</text>
+
+  <!-- Philosophy Callout Bar -->
+  <rect x="20" y="424" width="840" height="32" rx="8" fill="#0f172a" />
+  <text x="440" y="445" text-anchor="middle" font-family="ui-sans-serif, system-ui, PingFang SC, sans-serif" font-size="11.5" font-weight="600" fill="#f8fafc">💡 V0 不写死固定先后顺序或单路流转，把拓扑、并行分工与领域方法留给 Meta 基于 Judge 结果与 Trace 持续搜索演化</text>
+</svg>

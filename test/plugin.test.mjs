@@ -537,8 +537,50 @@ test("6. End-to-end Super -> Meta -> Judge -> Super lifecycle works without dead
   const sBack = JSON.parse(execFileSync("node", [WS_SCRIPT, "set-role", tmp, "super"], { encoding: "utf8" }));
   const superState = JSON.parse(fs.readFileSync(sBack.guard_state_file, "utf8"));
   assert.equal(
-    runHook({ hook: "pre_tool_use", tool_name: "read_file", arguments: JSON.stringify({ path: path.join(j0.public_traces_dir, "hard.jsonl") }) }, superState, { cwd: tmp }),
+    runHook({ hook: "pre_tool_use", tool_name: "read_file", arguments: JSON.stringify({ path: path.join(j0.public_traces_dir, "ruler3_rubric_traces/t1.json") }) }, superState, { cwd: tmp }),
     null
+  );
+  // Super MUST be allowed to copy full public_traces/ into Meta's traces/judge_traces/ via shell
+  const metaJudgeTraces = path.join(m0.meta_workspace, "traces/judge_traces");
+  assert.equal(
+    runHook(
+      {
+        hook: "pre_tool_use",
+        tool_name: "bash",
+        arguments: JSON.stringify({
+          command: `mkdir -p ${metaJudgeTraces} && cp -r ${j0.public_traces_dir}/. ${metaJudgeTraces}/`,
+        }),
+      },
+      superState,
+      { cwd: tmp }
+    ),
+    null,
+    "Super must be allowed to copy Judge public_traces/ into Meta traces/"
+  );
+  // Super MUST still be denied from mutating inside Judge public_traces/ or copying judge_private/
+  assert.equal(
+    runHook(
+      { hook: "pre_tool_use", tool_name: "bash", arguments: JSON.stringify({ command: `rm -rf ${j0.public_traces_dir}` }) },
+      superState,
+      { cwd: tmp }
+    )?.decision,
+    "deny"
+  );
+  assert.equal(
+    runHook(
+      { hook: "pre_tool_use", tool_name: "bash", arguments: JSON.stringify({ command: `echo hijack > ${path.join(j0.public_traces_dir, "fake.yaml")}` }) },
+      superState,
+      { cwd: tmp }
+    )?.decision,
+    "deny"
+  );
+  assert.equal(
+    runHook(
+      { hook: "pre_tool_use", tool_name: "bash", arguments: JSON.stringify({ command: `cp -r ${j0.judge_private_dir}/. ${metaJudgeTraces}/` }) },
+      superState,
+      { cwd: tmp }
+    )?.decision,
+    "deny"
   );
   const denyPriv = runHook(
     { hook: "pre_tool_use", tool_name: "read_file", arguments: JSON.stringify({ path: path.join(j0.judge_private_dir, "secret.txt") }) },
@@ -552,6 +594,16 @@ test("6. End-to-end Super -> Meta -> Judge -> Super lifecycle works without dead
   assert.equal(m1.readonly_history_dirs.length, 2); // meta/v0 + pipeline/v0
   execFileSync("node", [WS_SCRIPT, "set-snapshot", tmp, "true"], { encoding: "utf8" });
   const m1State = JSON.parse(fs.readFileSync(m1.guard_state_file, "utf8"));
+  // Meta MUST be able to read full Judge traces copied into v0/traces/judge_traces/!
+  assert.equal(
+    runHook(
+      { hook: "pre_tool_use", tool_name: "read_file", arguments: JSON.stringify({ path: path.join(metaJudgeTraces, "ruler1_solver_traces/t1.jsonl") }) },
+      m1State,
+      { cwd: tmp }
+    ),
+    null,
+    "Meta must be able to read copied full Judge traces inside its own historical traces/ folder"
+  );
   assert.equal(
     runHook({ hook: "pre_tool_use", tool_name: "edit_file", arguments: JSON.stringify({ path: path.join(initRes.spec_dir, "01-preprocess.md") }) }, m1State, { cwd: tmp }),
     null

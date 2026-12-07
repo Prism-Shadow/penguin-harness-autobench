@@ -1,61 +1,56 @@
 ---
 name: autobench-pipeline
-description: General Harbor 1.0 benchmark synthesis pipeline — one-time heuristic global Data Preprocess followed by a 4-step synthesis loop (Design Environment -> Write Instruction -> Write Rubric/Verifier -> Self-Review & Pre-Calibration with a single feedback arrow back to Design Environment).
-version: 2026.12.07.4
+description: Flexible, parallel-capable Harbor 1.0 benchmark synthesis pipeline — outlines essential V0 building blocks (data cleaning & task mining, instruction authoring, rubric/verifier construction, environment synthesis, calibration & review) while keeping topology, ordering, and fan-out open for V0 adaptation and V1+ search.
+version: 2026.12.07.6
 ---
 
 # AutoBench Harbor Synthesis Pipeline (`autobench-pipeline`)
 
-This Skill defines the **general-purpose V0 synthesis workflow** and bundles the initial **Textual Framework Spec** (`references/00..05*.md`). During an active AutoBench project run, read the project-local spec copy in `.autobench/spec/current/00..05*.md` (initialized by `workspace-lifecycle.mjs init-project`) so `Meta Agent` can evolve the spec safely without modifying installed plugin files.
+This Skill outlines the **essential building blocks** of a Harbor 1.0 benchmark synthesis pipeline and bundles the starter **Textual Framework Spec** (`references/00..05*.md`). During an active AutoBench project run, read the project-local spec copy in `.autobench/spec/current/00..05*.md` (initialized by `workspace-lifecycle.mjs init-project`) so `Meta Agent` can evolve the pipeline freely without modifying installed plugin files.
 
-**Design Philosophy**: Keep the initial `V0` pipeline skeleton **clean, minimal, and domain-agnostic** so it works out of the box on any seed data. On the first run (`V0`), the executing Agent **may inspect the actual input data format and attach lightweight, data-adaptive heuristic rules** (`workspace/v0_data_heuristics.md` alongside Step 0's `workspace/preprocess_plan.md`) so the base pipeline fits the concrete data modality naturally without hardcoding domain recipes into the Skill. Deeper, literature-backed domain specializations are discovered and promoted into `.autobench/spec/current/01..05*.md` by `Meta Agent` during `V1 → Vt` via the external AutoResearch KB and Web Search based on real Trace & Judge evidence.
+**Design Philosophy — Flexible V0 With Large Search Space**:
+- Treat `01..05*.md` as **modular synthesis capabilities**, NOT a rigid single-threaded lockstep order!
+- A working benchmark synthesis pipeline generally covers these essential building blocks:
+  1. **Data Cleaning & Task Mining (`01-preprocess.md`)** — inspect whatever free-form inputs the user supplied (traces, papers, repos, benchmarks, docs, logs, or mixed sources), clean noise, and mine candidate task ideas / slices / blueprints.
+  2. **Environment Synthesis (`02-design-env.md`)** — materialize runnable, reproducible Harbor `environment/` sandboxes (`Dockerfile`, workspace fixtures, mock services).
+  3. **Task Instruction Authoring (`03-write-instruction.md`)** — author realistic, clear, leak-free `instruction.md` and `task.toml`.
+  4. **Rubric & Verifier Construction (`04-rubric-verifier.md`)** — author `solution/solve.sh` + Rubric / Verifier (`tests/test.sh` and grading helpers) aligned to the prompt and environment.
+  5. **Calibration & Self-Review (`05-review-calibrate.md`)** — run executable sanity verification (`check-sanity.mjs`: Oracle=1, No-op=0), self-review consistency, and pre-calibrate difficulty before publishing.
+- **Parallelism & Open Topology Encouraged**:
+  - You do **NOT** have to execute strictly one task at a time or lock into a single fixed arrow!
+  - For example, an upstream **Miner / Planner Agent** can scan cleaned seeds and extract a diverse pool of candidate task blueprints, then fan out **multiple parallel synthesis pipelines / worker sub-agents** to construct, calibrate, and review tasks concurrently.
+  - Depending on the input modality, a pipeline may draft task ideas and rubrics before building environments, build environments before prompts, or co-design them iteratively and route feedback to whichever stage needs repair.
+  - Keep `V0` lightweight and heuristic (verify end-to-end wiring with 1 quick pilot task before fanning out in parallel), leaving generous search space for `Meta Agent` to optimize pipeline topology, division of labor, and domain methodology during `V1 → Vt`.
 
-## General V0 Pipeline (Global Preprocess + 4-Step Synthesis Loop)
+## Indicative Parallel-Capable V0 Architecture (Adaptable — Not Locked!)
 
 ```text
-  Any Free-Form Seed Input (raw data, repos, tables, logs, existing benchmark...)
+  Any Free-Form User Inputs (traces, papers, repos, benchmarks, docs, prompts...)
          │
          ▼
-  [Step 0 · Global One-Time] 启发式全量数据预处理 (`01-preprocess.md`)
-         │  -> Inspect data, design preprocess_plan.md, emit clean_seeds.jsonl
-         ▼
-  ┌────────────────────────────────────────────────────────────────────────────┐
-  │                 Core Synthesis Loop (Single Feedback Arrow)                │
-  │                                                                            │
-  │  [Step 1] Design Environment (`02-design-env.md`)                          │
-  │      │     -> environment/{Dockerfile, fixtures} + env_design.md           │
-  │      ▼                                                                     │
-  │  [Step 2] 编写题面 (`03-write-instruction.md`)                              │
-  │      │     -> task.toml + instruction.md (grounded strictly in Step 1 env) │
-  │      ▼                                                                     │
-  │  [Step 3] 编写 Rubric / 评分机 (`04-rubric-verifier.md`)                    │
-  │      │     -> solution/solve.sh + tests/test.sh (aligned to env + prompt)  │
-  │      ▼                                                                     │
-  │  [Step 4] 自审与预校准 (`05-review-calibrate.md`)                           │
-  │      │  ├─ Review: self-audit + scripts/check-sanity.mjs (Oracle=1, Noop=0)│
-  │      │  └─ Calibration: quick difficulty check (separate calibration model)│
-  │      │                                                                     │
-  │      ├──► [If defective or wrong difficulty] Single feedback arrow back    │
-  │      │    ONLY to Step 1 (Design Environment) to resync Env->Prompt->Grader│
-  │      │    (max 2 loops; drop unusable individual seeds instead of          │
-  │      │     re-running Step 0!)                                             │
-  └──────┼─────────────────────────────────────────────────────────────────────┘
-         ▼ [Pass]
+  [Data Cleaning & Task Mining (`01-preprocess.md`)]
+     • Clean/denoise raw inputs, avoid contamination, mine diverse candidate task specs
+         │
+         ├──► Worker Pipeline #1 ──┐
+         ├──► Worker Pipeline #2 ──┼──► Each worker covers the core synthesis capabilities:
+         └──► Worker Pipeline #N ──┘      • Write Instruction (`03-write-instruction.md`)
+                                          • Write Rubric & Verifier (`04-rubric-verifier.md`)
+                                          • Synthesize Environment (`02-design-env.md`)
+                                          • Calibrate & Self-Review (`05-review-calibrate.md`)
+                                          (order & repair loops flexible per task/domain!)
+         │
+         ▼ [All valid tasks collected]
   validate-harbor.mjs --publish ... --domain <domain> -> published_benchmark/
 ```
 
-## Execution Procedure
+## Core Guidelines
 
-Load `.autobench/spec/current/00-global-rules.md` (or bundled `references/00-global-rules.md` when standalone) first, then read each stage file immediately before executing that step:
+Load `.autobench/spec/current/00-global-rules.md` (or bundled `references/00-global-rules.md` when standalone) first, then consult `01..05*.md` as building-block guides:
 
-0. **Step 0 — Heuristic Global Data Preprocess (`01-preprocess.md`)**: Run **once globally across all raw seed inputs** recorded in `workspaces/super/run_config.yaml`. Inspect the actual dataset, heuristically design a tailored preprocessing plan (`workspace/preprocess_plan.md` — how to denoise, slice & group, set per-group task quotas, pair seeds with target environments via `env_hint`, and isolate splits), execute it once, and emit `workspace/clean_seeds.jsonl`. Never loop individual task failures back here.
-1. **Step 1 — Design Environment (`02-design-env.md`)**: Environment-First — design the scenario, capability target, and concrete runnable **Harbor `environment/`** (`Dockerfile` + data/workspace fixtures) before writing prompts or graders. (On feedback loops where `environment/` itself needs no change, verify and pass cleanly through to Step 2.)
-2. **Step 2 — Write Instruction (`03-write-instruction.md`)**: Grounded strictly in the concrete environment built in Step 1, author `task.toml` and `instruction.md` with clear, unambiguous goals and zero leakage.
-3. **Step 3 — Write Rubric & Verifier (`04-rubric-verifier.md`)**: Author the working reference solution (`solution/solve.sh`) and Rubric / Verifier (`tests/test.sh` + helper scripts) strictly aligned to both Step 1's environment state and Step 2's instruction.
-4. **Step 4 — Self-Review & Pre-Calibration (`05-review-calibrate.md`)**:
-   - **Review**: Self-audit consistency across Env, Instruction, and Grader; run `node "<this skill directory>/scripts/check-sanity.mjs" [--docker] <task_dir>` (`Oracle = 1`, `No-op = 0`).
-   - **Pre-Calibration**: Run a lightweight calibration rollout using `calibration_model` (distinct from Judge's pinned model ladder) to verify difficulty is neither trivially saturated nor broken/unsolvable.
-   - **Single Feedback Route**: If defects or difficulty mismatches appear, loop back **ONLY to Step 1 (`Design Environment`)** with diagnostic notes so Env → Instruction → Rubric/Verifier stay synchronized (max 2 loops per task; drop unusable individual seeds and draw a fresh seed from `clean_seeds.jsonl`).
+1. **Adapt to Free-Form Inputs (`01-preprocess.md`)**: Inspect whatever seed sources are recorded in `workspaces/super/run_config.yaml`. Write a concise heuristic plan (`workspace/preprocess_plan.md` and optional `workspace/v0_data_heuristics.md`) describing how you clean, slice, mine task ideas, and allocate quotas across inputs, emitting a structured candidate pool (`workspace/clean_seeds.jsonl`).
+2. **Verify Wiring Early, Then Fan Out in Parallel**: Synthesize and verify **1 quick pilot task** end-to-end first (`check-sanity.mjs` Oracle=1, No-op=0) to confirm environment, verifier, and Harbor layout work smoothly on this dataset, then fan out **parallel worker pipelines** across the remaining candidate task specs!
+3. **Synthesize Consistent Harbor 1.0 Artifacts (`02` / `03` / `04`)**: Whether you draft the instruction/rubric first or materialize the environment first, ensure the final `environment/`, `instruction.md`, `task.toml`, `solution/solve.sh`, and `tests/test.sh` are 100% mutually consistent and leak-free.
+4. **Calibrate & Self-Review (`05-review-calibrate.md`)**: Run `check-sanity.mjs [--docker|--local]`, self-audit consistency, and pre-calibrate difficulty with a lightweight model; repair any defective stage directly (or drop unusable seeds) before publishing.
 5. **Publish & Stage Logs**:
    ```bash
    node "<this skill directory>/scripts/validate-harbor.mjs" <round_dir>/harbor_tasks \
@@ -63,4 +58,4 @@ Load `.autobench/spec/current/00-global-rules.md` (or bundled `references/00-glo
      --benchmark-id <domain>-autobench-v<t> \
      --domain <domain>
    ```
-   Write all stage, review, and calibration logs strictly inside **`<round_dir>/stage_logs/`** (Super Agent collects them into `workspaces/meta/v<t>/traces/` and `.autobench/archive/traces/v<t>/` after the round completes).
+   Save pipeline plans, mining outputs, worker logs, and calibration/review summaries inside **`<round_dir>/stage_logs/`** so `Super Agent` organizes them into `Meta Agent`'s workspace for `V1+` analysis.

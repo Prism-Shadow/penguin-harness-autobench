@@ -1,5 +1,5 @@
 {
- "hash": "d9c607ea7b03d8ff447dd6b15403ea387ec841d87c76a0c2ab5a4acc2db2907d",
+ "hash": "507274919c70c7586ebe2412b12313a32755f0f1e858bb9b801c099ba697259b",
  "ifaces": {
   "@penguinharness/autobench#AutoBenchPlugin": {
    "name": "AutoBenchPlugin",
@@ -22,15 +22,15 @@
       "id": "autobench.card",
       "title": "AutoBench Pipeline & Judge",
       "titleZh": "AutoBench 自进化基准合成与评测套件",
-      "description": "Native Harbor 1.0 benchmark synthesis and fixed multi-ruler evaluation plugin on PenguinHarness: Super Agent orchestrates workspaces, snapshots, and trace delivery; Meta Agent builds V0 and evolves V1+ textual specs via AutoResearch KB and Web Search; and a fresh stateless Judge runs self-contained partial-order ([10%, 70%] band), RSI transfer, and Rubric audits.",
-      "descriptionZh": "由 Super Agent 做纯顶层总控的原生 Harbor 1.0 基准合成与评测插件：由 Meta Agent 统一负责建链与进化（V0 先按极简通用框架直接建链跑通，V1+ 读取工作区里整理好的全量 Trace 检索外部 AutoResearch 知识库与互联网改框重建），并由 Super 每轮新开全新自研 Judge Agent 独立评估。",
-      "shortDescription": "Super-controlled Harbor benchmark synthesis, fresh-instance fixed Judge & Meta KB evolution.",
-      "shortDescriptionZh": "Super 总控通用 Harbor 合成 Pipeline、固定 Judge 与 Meta 知识进化。",
+      "description": "Native Harbor 1.0 benchmark synthesis and fixed multi-ruler evaluation plugin on PenguinHarness: Super Agent accepts any free-form user inputs and orchestrates workspaces, snapshots, and full Judge trace delivery; Meta Agent builds a flexible parallel-capable V0 pipeline and evolves V1+ specs via full Judge results & traces + AutoResearch KB + Web Search; and a fresh stateless Judge runs self-contained partial-order ([10%, 70%] band), RSI transfer, and Rubric audits.",
+      "descriptionZh": "由 Super Agent 做纯顶层总控的原生 Harbor 1.0 基准合成与评测插件：支持用户自由输入任意原始素材（Trace、论文、Benchmark、代码库等）；Meta Agent 负责建链与进化（V0 构建灵活可并行的初始流水线，V1+ 读取完整 Judge 结果与完整 Judge Trace 并结合外部 AutoResearch 知识库与互联网持续演化）；Super 每轮新开全新自研 Judge Agent 独立评估。",
+      "shortDescription": "Super-controlled flexible Harbor benchmark synthesis, fresh-instance fixed Judge & full-trace Meta evolution.",
+      "shortDescriptionZh": "Super 总控灵活可并行 Harbor 合成、固定 Judge 与全量 Trace 驱动的 Meta 进化。",
       "category": "rsi",
       "icon": "icon.svg",
       "quickStart": {
-       "prompt": "Use the `autobench-super` Skill. Inspect the seed data in the current Workspace and check which models are actually connected in PenguinHarness (pausing to ask me if key strong/weak evaluation tiers are missing), propose a V0 Harbor benchmark synthesis & fixed Judge evaluation plan for this domain, and wait for my go-ahead before launching.",
-       "promptZh": "使用 `autobench-super` Skill。先自动检查当前工作区里的任意 Seed 数据并探查 PenguinHarness 实际已接入的模型（如缺少强/弱偏序梯队模型则先暂停找我补充或确认），给出面向该领域的 V0 Harbor 基准合成与固定 Judge 评测方案，等我确认后启动。",
+       "prompt": "Use the `autobench-super` Skill. Inspect the free-form inputs I provide (or in the current workspace) and check which models are actually connected in PenguinHarness (pausing to ask me only if fewer than 3 graded models are available), propose a flexible, parallel-capable V0 Harbor benchmark synthesis & fixed Judge evaluation plan, and wait for my go-ahead before launching.",
+       "promptZh": "使用 `autobench-super` Skill。读取我自由提供的任意输入素材并探查 PenguinHarness 实际已接入的模型（仅在可用分级模型不足 3 个时暂停找我补充或确认），先给出灵活可并行的 V0 Harbor 基准合成与固定 Judge 评测方案，等我确认后启动。",
        "skills": [
         "autobench-super"
        ]
@@ -62,7 +62,7 @@
     "PluginLibraryModule.hooks": [
      {
       "id": "autobench.hooks",
-      "version": "2026.12.07.2",
+      "version": "2026.12.07.3",
       "path": "hooks",
       "pre_tool_use": [
        {
