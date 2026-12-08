@@ -46,6 +46,7 @@ evaluation:
     - { name: frontier-model, expected_rank: 3, provider: <provider>, model_id: <model_id> }
   strong_model_healthy_band: [0.10, 0.70]  # >=10% anti-collapse floor, <=70% anti-saturation ceiling
   ruler1_runs_per_task: 3             # default @3 (3 independent trials per model-task: avg@3 primary + pass@3 / pass^3)
+  solver_thinking_level: "max"        # maximum reasoning effort (--thinking max) for all evaluated models
   mode: user                          # user (default: human sampling OFF) | dev_exp (optional sampling ON)
 ```
 
