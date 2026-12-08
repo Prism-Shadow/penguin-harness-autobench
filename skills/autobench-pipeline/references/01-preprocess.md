@@ -3,7 +3,7 @@
 ## Goal
 Turn **any free-form user seed inputs** (execution traces, coding/harness development traces, existing benchmarks, Hugging Face Daily Papers / research papers, code repositories, logs, tables, docs, or mixed sources) into a clean, deduplicated pool of candidate task blueprints ready for parallel synthesis.
 
-## Flexible V0 Guidance
+## Modular Stage Guidance (Designed by Meta from V0 Onward)
 
 1. **Inspect Whatever the User Provided**:
    - Read `workspaces/super/run_config.yaml` and sample across all `seed_inputs` to understand their actual format, scale, noise patterns, and implicit engineering/reasoning tasks.

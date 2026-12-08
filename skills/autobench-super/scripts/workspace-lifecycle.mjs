@@ -119,12 +119,24 @@ function initProject(projectRoot, bundledSpecDir, judgeSkillDir) {
   };
   writeJsonAtomic(manifestPath, manifest);
 
+  // Preserve baseline starter spec snapshot before Meta specializes V0
+  const starterSnap = path.join(archiveDir, "snapshots", "spec_starter");
+  if (!fs.existsSync(starterSnap) && fs.existsSync(specCurrent)) {
+    ensureDir(starterSnap);
+    for (const entry of fs.readdirSync(specCurrent, { withFileTypes: true })) {
+      if (entry.isFile() && entry.name.endsWith(".md")) {
+        fs.copyFileSync(path.join(specCurrent, entry.name), path.join(starterSnap, entry.name));
+      }
+    }
+  }
+
   return {
     ok: true,
     action: "init-project",
     project_root: root,
     super_workspace: superDir,
     spec_dir: specCurrent,
+    starter_snapshot: starterSnap,
     copied_spec_files: copiedSpecFiles,
     integrity_manifest: manifestPath,
   };
@@ -138,9 +150,11 @@ function initMetaRound(projectRoot, roundId) {
   const specCurrent = path.join(root, ".autobench", "spec", "current");
   const metaDir = path.join(metaRoot, roundId);
   const pipeDir = path.join(pipeRoot, roundId);
+  const pipeScriptsDir = path.join(pipeDir, "pipeline_scripts");
 
   ensureDir(path.join(metaDir, "traces"));
   ensureDir(path.join(metaDir, "spec_draft"));
+  ensureDir(pipeScriptsDir);
   ensureDir(path.join(pipeDir, "workspace"));
   ensureDir(path.join(pipeDir, "harbor_tasks"));
   ensureDir(path.join(pipeDir, "published_benchmark"));
@@ -149,12 +163,22 @@ function initMetaRound(projectRoot, roundId) {
   const prevMeta = listPreviousRounds(metaRoot, roundId);
   const prevPipe = listPreviousRounds(pipeRoot, roundId);
 
-  // Ready-to-use Docker bind-mount blueprint (Super can mount seeds `:ro` alongside these!)
-  const dockerMounts = [
+  // Separate Architect vs. Executor Docker bind-mount blueprints (applies identically to V0 and V1+!):
+  // 1) Meta Design phase: mounts spec/current `:rw` (00-global-rules.md protected via SHA-256 verify-integrity)
+  //    plus metaDir and pipeline_scripts `:rw` — Meta designs the pipeline then steps back!
+  const metaDesignMounts = [
     ...prevMeta.map((p) => `${p}:${p}:ro`),
     ...prevPipe.map((p) => `${p}:${p}:ro`),
-    `${specCurrent}:${specCurrent}:${roundId === "v0" ? "ro" : "rw"}`,
+    `${specCurrent}:${specCurrent}:rw`,
     `${metaDir}:${metaDir}:rw`,
+    `${pipeScriptsDir}:${pipeScriptsDir}:rw`,
+  ];
+
+  // 2) Clean Pipeline Execution phase: mounts spec/current `:ro` and ONLY pipeline workspace `:rw`
+  //    (Meta workspace is NOT mounted so clean Pipeline Workers run strictly from the designed Spec/scripts!)
+  const pipelineRunMounts = [
+    ...prevPipe.map((p) => `${p}:${p}:ro`),
+    `${specCurrent}:${specCurrent}:ro`,
     `${pipeDir}:${pipeDir}:rw`,
   ];
 
@@ -164,9 +188,12 @@ function initMetaRound(projectRoot, roundId) {
     round_id: roundId,
     meta_workspace: metaDir,
     pipeline_workspace: pipeDir,
+    pipeline_scripts_dir: pipeScriptsDir,
     spec_dir: specCurrent,
     readonly_history_dirs: [...prevMeta, ...prevPipe],
-    recommended_docker_mounts: dockerMounts,
+    recommended_meta_design_mounts: metaDesignMounts,
+    recommended_pipeline_run_mounts: pipelineRunMounts,
+    recommended_docker_mounts: metaDesignMounts,
   };
 }
 

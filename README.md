@@ -2,7 +2,7 @@
 
 **AutoBench** is a native **PenguinHarness** Skill plugin for **automated Harbor 1.0 benchmark synthesis, self-contained multi-ruler evaluation, and external-knowledge-driven pipeline evolution**.
 
-Instead of hardcoding brittle domain recipes, rigid input enums, or restrictive `pre_tool_use` regex hooks, AutoBench enforces clean **OS-level Docker & Harbor container isolation** orchestrated by `Super Agent`: users freely supply whatever inputs they want (agent/harness traces, Hugging Face Daily Papers, existing benchmarks, code repositories, docs, or mixed sources), `Meta Agent` builds a flexible, parallel-capable `V0` pipeline, and in `V1 → Vt` `Meta Agent` reads **Judge's full results AND full synthesized-benchmark Judge traces** plus [`AutoBench-Knowledge-Base`](https://github.com/Prism-Shadow/AutoBench-Knowledge-Base) and live Web Search to evolve both pipeline topology and domain methodology.
+Instead of hardcoding brittle domain recipes, rigid input enums, bare-bones V0 rough drafts, or restrictive `pre_tool_use` regex hooks, AutoBench enforces clean **OS-level Docker & Harbor container isolation** orchestrated by `Super Agent`: users freely supply whatever inputs they want (agent/harness traces, Hugging Face Daily Papers, existing benchmarks, code repositories, docs, or mixed sources); right from **`V0`**, `Meta Agent` combines our core pipeline process (`00..05*.md`), [`AutoBench-Knowledge-Base`](https://github.com/Prism-Shadow/AutoBench-Knowledge-Base), and live Web / recent benchmark papers to design a **high-standard synthesis pipeline** (including mandatory **Independent Review** and **Real Empirical Docker/Harbor Calibration**) and then **steps back** so clean Pipeline Workers execute end-to-end; in `V1 → Vt`, `Meta Agent` reads **Judge's full results AND full synthesized-benchmark Judge traces** plus KB/Web to upgrade the pipeline further and again steps back for clean execution.
 
 ---
 
@@ -15,7 +15,7 @@ AutoBench converges cleanly onto **3 Agent roles** with zero coupling to externa
 | Agent Role | Skill | Lifecycle | Dedicated Workspace | Core Responsibility |
 | :--- | :--- | :--- | :--- | :--- |
 | **Super Agent** | `autobench-super` | Persistent across `V0 → Vt` | `.autobench/workspaces/super/`<br>`.autobench/archive/` | Pure top-level orchestrator (never builds the synthesis pipeline itself): accepts any free-form user inputs, bootstraps its workspace from scratch, discovers connected models in PenguinHarness, orchestrates **Docker & Harbor container mount isolation**, manages atomic spec snapshots + post-round SHA-256 integrity checks, delivers **full Judge results & full Judge traces** into Meta's workspace, dispatches a brand-new Judge each round, and tracks the continuous `V0 → Vt` curve. |
-| **Meta Agent** | `autobench-meta`<br>*(drives `autobench-pipeline`)* | Persistent across `V0 → Vt` | `.autobench/workspaces/meta/v<t>/`<br>`.autobench/workspaces/pipeline/v<t>/` | End-to-end owner of **building and evolving** the synthesis pipeline: in `V0`, builds and runs a flexible, parallel-capable base pipeline adapted to whatever inputs the user supplied; in `V1+`, reads **full Judge results + full Judge traces** (Ruler 1 solver trajectories, Ruler 3 rubric auditor critiques/reasoning, Ruler 2 RSI traces on synthesized tasks, Judge logs), queries AutoResearch KB + Web Search, revises `.autobench/spec/current/01..05*.md`, and rebuilds/runs `v<t>`. |
+| **Meta Agent** | `autobench-meta`<br>*(architects `autobench-pipeline`)* | Persistent across `V0 → Vt` | `.autobench/workspaces/meta/v<t>/`<br>`.autobench/workspaces/pipeline/v<t>/` | Pure **Pipeline Architect & Evolution Engine**: in **`V0`**, combines core pipeline stages (`00..05*.md`), user seeds, AutoResearch KB, and web papers to design a **high-standard V0 pipeline** (`.autobench/spec/current/01..05*.md` + orchestration scripts), then **steps back** while clean Pipeline Workers run end-to-end (Meta never hand-edits tasks); in `V1+`, reads **full Judge results + full Judge traces** + KB/Web to upgrade the pipeline Spec and again steps back for clean worker execution. |
 | **Fixed Judge** | `autobench-judge` | **Brand-new stateless instance per round** | `.autobench/workspaces/judge/v<t>_<uid>/` | Self-contained 3-ruler evaluation suite dispatched exclusively by Super Agent inside a fresh unique folder & isolated Docker/Harbor runtime every round (prior Judge folders stay on disk for human audit and are simply never mounted). Directly runs parallel Harbor Solver containers, Rubric Auditor, and self-contained RSI Transfer (supporting both Harbor and custom external evaluators like `Doc2Harness`), exporting `judge_report.yaml` + full synthesized-benchmark traces to `public_traces/` (keeping external `eval_dev/` & `eval_heldout/` strictly inside `judge_private/`). |
 
 > **Workspace & Spec Hygiene**: At project startup (`workspace-lifecycle.mjs init-project`), bundled reference specs are copied into `.autobench/spec/current/` so installed plugin files are never mutated, and baseline SHA-256 hashes of `00-global-rules.md` and `skills/autobench-judge/` are recorded for non-intrusive post-round verification (`verify-integrity`).
@@ -37,9 +37,9 @@ Rather than locking `V0` into one rigid single-threaded ordering, `autobench-pip
      - **Task Instruction Authoring (`03-write-instruction.md`)**: Realistic, leak-free `instruction.md` and `task.toml`.
      - **Rubric & Verifier Authoring (`04-rubric-verifier.md`)**: Working `solution/solve.sh` + `tests/test.sh` (`deterministic` or `calibrated_rubric`) writing numeric `[0, 1]` scores to `/logs/verifier/reward.txt` (or `reward.json`).
      - **Environment Synthesis (`02-design-env.md`)**: Reproducible `environment/{Dockerfile, fixtures}` (supports multi-stage Dockerfiles; build `.git`/`node_modules` inside `Dockerfile RUN` steps; zero leakage).
-     - **Calibration & Self-Review (`05-review-calibrate.md`)**: Cross-artifact consistency audit, two-stage Docker sanity verification (`scripts/check-sanity.mjs --docker`), and lightweight pre-calibration with `calibration_model`.
-3. **Static Anti-Leakage Gate & Publish (`scripts/validate-harbor.mjs --publish`)**:
-   - Enforces canonical Harbor 1.0 structure, supports multi-stage `FROM <stage>` and delegated reward writes in `tests/` helpers, warns on `environment/.git` stripping, rejects symlinks, untagged base images, and broad `COPY .` / `COPY ./` / `COPY tests/` leaks, then emits a clean `published_benchmark/harbor_tasks/` bundle + SHA-256 `manifest.json`.
+     - **Independent Review & Empirical Calibration (`05-review-calibrate.md`)**: Two-stage Docker sanity check (`scripts/check-sanity.mjs --docker`), **independent Reviewer sub-agents** (never author self-stamps), and **real empirical Docker/Harbor solver calibration rollouts** with strong/mid models (zero `estimated_band` stubs; overlap with Judge models allowed), plus pipeline-internal repair/hardening loops.
+3. **Static Anti-Leakage + Calibration Gate & Publish (`scripts/validate-harbor.mjs --require-calibration --publish`)**:
+   - Enforces canonical Harbor 1.0 structure, supports multi-stage `FROM <stage>` and delegated reward writes in `tests/` helpers, rejects symlinks, untagged base images, broad `COPY .` / `COPY ./` / `COPY tests/` leaks, **and rejects missing independent reviews or hand-written `estimated_band` stubs**, then emits a clean `published_benchmark/harbor_tasks/` bundle + SHA-256 `manifest.json`.
 
 ---
 
@@ -78,7 +78,7 @@ Instead of brittle regex `pre_tool_use` hooks that break `pytest tests/`, `cp`, 
 
 ```text
 penguin-harness-autobench/
-├── package.json & tsconfig.json             # @penguinharness/autobench v0.2.0
+├── package.json & tsconfig.json             # @penguinharness/autobench v0.3.0
 ├── src/index.ts & ifaces.json               # 1 card, 4 Skills (zero hardcoded hooks!)
 ├── icon.svg & LICENSE & README.md
 ├── docs/assets/                             # Architecture, Pipeline & Judge/Docker Isolation SVGs
@@ -100,7 +100,7 @@ penguin-harness-autobench/
 │       ├── SKILL.md
 │       └── references/{kb-query-protocol.md, evolution-policy.md}
 └── test/
-    └── plugin.test.mjs                      # 8 end-to-end automated unit & integrity tests
+    └── plugin.test.mjs                      # 9 end-to-end automated unit & integrity tests
 ```
 
 Three explicit subsystem contracts are documented in [`skills/autobench-super/references/contracts.md`](skills/autobench-super/references/contracts.md):
@@ -125,16 +125,17 @@ Use the `autobench-super` Skill. Inspect the free-form inputs I provide and chec
 node --test test/plugin.test.mjs
 ```
 
-Expected output (**8/8 passing**):
+Expected output (**9/9 passing**):
 
 ```text
-✔ 1. Plugin manifest (v0.2.0, zero hooks), ifaces.json SHA-256, and all 4 SKILL.md frontmatters are valid
-✔ 2. Workspace lifecycle supports Docker bind-mount blueprints, atomic spec snapshots/restores, and fresh Judge folders
+✔ 1. Plugin manifest (v0.3.0, zero hooks), ifaces.json SHA-256, and all 4 SKILL.md frontmatters are valid
+✔ 2. Workspace lifecycle separates Meta Design (:rw spec) from Clean Pipeline Execution (:ro spec) across V0 and V1+
 ✔ 3. Post-round SHA-256 verify-integrity allows 01..05 edits and catches 00-global-rules or judge tampering
 ✔ 4. Harbor validator supports multi-stage Dockerfiles & delegated rewards, warns on .git, and rejects leaks
 ✔ 5. Sanity check verifies canonical /logs/verifier/reward.{txt,json}, --continuous, --timeout, and rejects false passes
 ✔ 6. Judge score-report handles tied ladder, [10%, 70%] band, needs_models metadata, and rejects NaN inputs
 ✔ 7. Skills and references contain zero stale hardcoded guard-hook references
 ✔ 8. Natural numeric round sorting orders v2 before v10
-ℹ tests 8 · pass 8 · fail 0
+✔ 9. Harbor validator enforces real independent_review and empirical_calibration under --require-calibration (rejecting estimated_band stubs)
+ℹ tests 9 · pass 9 · fail 0
 ```

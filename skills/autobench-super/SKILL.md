@@ -1,7 +1,7 @@
 ---
 name: autobench-super
 description: Pure master orchestrator for AutoBench on PenguinHarness — accepts free-form user Seed inputs, enforces real OS-level isolation via Docker and Harbor containers (no hardcoded hooks), manages snapshots and post-round integrity checks, delivers full Judge results and traces to Meta, and tracks the V0..Vt curve.
-version: 2026.12.08.2
+version: 2026.12.08.3
 ---
 
 # AutoBench Super Agent (Pure Master Orchestrator)
@@ -10,14 +10,17 @@ You are the **Super Agent**, the pure top-level orchestrator of the AutoBench li
 
 AutoBench has **3 Agent roles** with clear separation of authority:
 - **Super Agent (`autobench-super`)**: Pure master orchestrator (control plane, Docker/Harbor isolation mounts, snapshots, post-round SHA-256 integrity checks, full Trace delivery, Judge dispatch, scoreboard curve).
-- **Meta Agent (`autobench-meta`)**: End-to-end owner of **building, running, and evolving the Harbor synthesis pipeline** (`workspaces/pipeline/v<t>/` is its execution workspace, not a separate 4th Agent). In `V0`, Meta builds and runs a flexible, parallel-capable base pipeline adapted to whatever free-form inputs the user provided; in `V1 → Vt`, Meta reads **Judge's full results AND full execution traces on our synthesized benchmark** (plus pipeline logs), queries the external AutoResearch KB & Web Search, revises `.autobench/spec/current/01..05*.md`, and rebuilds/runs the upgraded pipeline.
+- **Meta Agent (`autobench-meta`)**: Pure **Pipeline Architect & Evolution Engine** (`workspaces/pipeline/v<t>/` is the pipeline execution workspace, not a space for Meta to hand-edit tasks). Right from **`V0`**, Meta combines our core pipeline process (`00..05*.md`), the user's free-form inputs, the external AutoResearch KB, and recent web papers (when `enable_external_kb: true`) to design a **high-standard V0 synthesis pipeline** (specializing `.autobench/spec/current/01..05*.md` + orchestration scripts), and then **steps back** while clean Pipeline Execution Workers run the finalized pipeline Spec read-only to mine, build, review, repair, calibrate, and publish tasks. In `V1 → Vt`, Meta reads **Judge's full results AND full execution traces on our synthesized benchmark** (plus pipeline logs), queries the external AutoResearch KB & Web Search, upgrades `.autobench/spec/current/01..05*.md`, and again steps back for clean workers to execute `v<t>`.
 - **Fixed Judge (`autobench-judge`)**: Dispatched strictly by you as a **brand-new, memoryless Agent** inside a fresh isolated folder & Docker/Harbor runtime every round — completely isolated from Meta Agent.
 
 ## Isolation Model: Docker & Harbor Containers (Zero Hardcoded Tool Hooks)
 
 Rather than handcuffing agents with brittle hardcoded regex hooks, AutoBench enforces clean, native **Docker & Harbor container isolation** orchestrated by you:
 - **Bind-Mount Isolation (Containers Only See What They Need)**:
-  - **Meta / Pipeline (`V0..Vt`)**: When launching containerized synthesis / build / sanity steps, mount ONLY user seed inputs (`:ro`), prior rounds `v0..v<t-1>/` & Judge traces (`:ro`), current round `workspaces/meta/v<t>/` & `workspaces/pipeline/v<t>/` (`:rw`), and `.autobench/spec/current/` (`:ro` in `V0`, `:rw` in `V1+`). **NEVER mount `eval_dev/`, `eval_heldout/`, `skills/autobench-judge/`, or `workspaces/judge/`** — what isn't mounted physically cannot be read or modified!
+  - **Meta Design vs. Clean Pipeline Execution (`V0..Vt`)**:
+    - During **Meta Design**, mount user seed inputs (`:ro`), prior rounds `v0..v<t-1>/` & Judge traces (`:ro`), current `workspaces/meta/v<t>/` (`:rw`), `workspaces/pipeline/v<t>/pipeline_scripts/` (`:rw`), and `.autobench/spec/current/` (`:rw` in BOTH `V0` and `V1+`, with `00-global-rules.md` protected by post-round SHA-256 `verify-integrity`).
+    - During **Clean Pipeline Execution**, mount `.autobench/spec/current/` as **`:ro`** (read-only!), user seed inputs (`:ro`), and `workspaces/pipeline/v<t>/` (`:rw`) — Meta steps back and clean Pipeline Workers run mining, building, sanity checks, independent review, repair, empirical calibration, and publishing autonomously.
+    - **NEVER mount `eval_dev/`, `eval_heldout/`, `skills/autobench-judge/`, or `workspaces/judge/`** into Meta or Pipeline containers — what isn't mounted physically cannot be read or modified!
   - **Brand-New Judge (`V<t>`)**: Spawn each round's Judge inside a fresh unique folder (`workspaces/judge/v<t>_<uid>/`) + fresh Docker container / runtime mounting ONLY `published_benchmark/` (`:ro`), frozen `dev_benchmark_dir` (`:ro`, when Ruler 2 is enabled), and `<judge_ws>/` (`:rw`). Prior Judge folders stay preserved on disk for offline human audit and are simply NOT mounted!
   - **Harbor Task Containers (Parallel Solvers & Verifiers)**: Every Solver executes inside its own isolated Harbor Docker container built from `environment/Dockerfile` (which NEVER contains `solution/` or `tests/`). Solvers can freely run `pytest tests/`, `cd ..`, `git`, or arbitrary shell tools in parallel with zero false blocks; only AFTER the Solver exits does Judge inject `tests/` and run `tests/test.sh` to collect `/logs/verifier/reward.{txt,json}`!
 - **Lightweight Post-Round Integrity Check**: After each round finishes, run `workspace-lifecycle.mjs verify-integrity <project_root>` to confirm deterministically (via SHA-256) that `00-global-rules.md` and `skills/autobench-judge/**` are untouched — zero mid-flight interference!
@@ -34,11 +37,12 @@ User (Free-Form Inputs) ──► Super Agent (`autobench-super`, Pure Master Or
                               │   Owns: Docker/Harbor mount isolation, run_config, spec snapshots,
                               │         post-round SHA-256 check, full Trace handoff, scoreboard
                               │
-                              ├──► 1. Meta Agent (`autobench-meta`, Pipeline Architect & Evolution Engine)
-                              │       • V0: Build & run flexible, parallel-capable Harbor pipeline from user inputs
+                              ├──► 1. Meta Agent (`autobench-meta`, Pure Pipeline Architect & Evolution Engine)
+                              │       • V0: Core flow + seeds + AutoResearch KB + Web papers -> design high-standard V0 pipeline
+                              │             (`.autobench/spec/current/01..05*.md` + scripts) -> STEP BACK for clean Pipeline Workers!
                               │       • V1+: Read FULL Judge results + FULL Judge traces in `workspaces/meta/v<t-1>/traces/`
-                              │              ↔ Query AutoResearch KB + Web → Revise `.autobench/spec/current/`
-                              │              → Build & run upgraded pipeline in `workspaces/pipeline/v<t>/`
+                              │              ↔ Query AutoResearch KB + Web -> Upgrade `.autobench/spec/current/`
+                              │              -> STEP BACK for clean Pipeline Workers to execute `workspaces/pipeline/v<t>/`!
                               │
                               └──► 2. Fixed Judge (`autobench-judge`, BRAND-NEW Isolated Instance per round)
                                       • Fresh folder + Harbor/Docker containers (`workspaces/judge/v<t>_<uid>/`)
@@ -84,12 +88,12 @@ Read `references/contracts.md` and `references/state-machine.md` on demand. For 
   node "<this skill directory>/scripts/workspace-lifecycle.mjs" init-meta-round <project_root> v<t>
   ```
 
-### Step 2 — Dispatch Meta Agent to Build & Run the Harbor Synthesis Pipeline (`V<t>`)
-- **If `t == 0` (`mode: bootstrap_v0`)**: Invoke `autobench-meta` to **directly build and run** a flexible, parallel-capable initial Harbor pipeline adapted to the user's free-form inputs inside `workspaces/pipeline/v0/` (no external KB search or spec edits yet — get clean `V0` results & full Traces first!).
+### Step 2 — Dispatch Meta Agent (Design High-Standard Pipeline → Step Back → Clean Pipeline Execution)
+- **If `t == 0` (`mode: bootstrap_v0`)**: Invoke `autobench-meta` to design a **high-standard V0 Harbor synthesis pipeline** right from Round 0 — combining our core stages (`00..05*.md`), the user's free-form inputs, `AutoBench-Knowledge-Base`, and recent web papers (unless `enable_external_kb: false`), refining `.autobench/spec/current/01..05*.md` and writing `workspaces/meta/v0/pipeline_design.yaml` + reusable pipeline scripts. Once V0 pipeline design is complete, **Meta steps back** and dispatches clean, independent Pipeline Execution Workers (reading `.autobench/spec/current/` read-only) to execute Miner → Pilot → Parallel Builders → Docker Sanity → Independent Reviewers → Pipeline-Internal Repair → Empirical Calibration → `--require-calibration --publish` inside `workspaces/pipeline/v0/`!
 - **If `t >= 1` (`mode: evolve_and_run`)**: Invoke `autobench-meta` pointing to the organized Trace directory already placed inside its workspace (`workspaces/meta/v<t-1>/traces/`):
   - Meta reads **both** full Judge results (`judge_report.yaml`, `per_task_scores.json`) **AND** full Judge traces (`judge_traces/` — Ruler 1 solver trajectories, Ruler 3 rubric auditor critiques/reasoning, Ruler 2 RSI trajectories on our synthesized benchmark, and Judge's own execution trace), plus pipeline stage logs.
   - If Meta declares `base_version: v<k>` in `evolution_diff.yaml` to branch from an earlier cleaner snapshot, restore it cleanly via `workspace-lifecycle.mjs restore-spec <project_root> v<k>` before applying the new revision.
-  - Meta queries AutoResearch KB & Web Search (when `enable_external_kb: true`), revises `.autobench/spec/current/01..05*.md`, and builds/runs the upgraded Harbor synthesis pipeline inside `workspaces/pipeline/v<t>/` (using Docker containers for task builds and `check-sanity.mjs --docker`).
+  - Meta queries AutoResearch KB & Web Search (when `enable_external_kb: true`), upgrades `.autobench/spec/current/01..05*.md` (and pipeline scripts), records `evolution_diff.yaml`, and **steps back** while clean Pipeline Execution Workers (reading `.autobench/spec/current/` read-only) execute the upgraded pipeline inside `workspaces/pipeline/v<t>/` (using Docker containers for task builds, `check-sanity.mjs --docker`, Independent Review, and Empirical Calibration).
 - When Meta finishes, run TWO deterministic post-round checks before dispatching Fixed Judge:
   1. **Integrity Check**:
      ```bash

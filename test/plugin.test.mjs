@@ -81,10 +81,10 @@ function makeHarborTask(
   return taskDir;
 }
 
-test("1. Plugin manifest (v0.2.1, zero hooks), ifaces.json SHA-256, and all 4 SKILL.md frontmatters are valid", () => {
+test("1. Plugin manifest (v0.3.0, zero hooks), ifaces.json SHA-256, and all 4 SKILL.md frontmatters are valid", () => {
   const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, "package.json"), "utf8"));
   const ifaces = JSON.parse(fs.readFileSync(path.join(ROOT, "ifaces.json"), "utf8"));
-  assert.equal(pkg.version, "0.2.1");
+  assert.equal(pkg.version, "0.3.0");
   assert.ok(pkg.files.includes("docs"), "package.json files must include docs/ for README SVGs");
   assert.ok(!pkg.files.includes("hooks"), "package.json files must not include removed hooks/");
   assert.equal(fs.existsSync(path.join(ROOT, "hooks")), false, "hooks/ directory must be removed");
@@ -118,7 +118,7 @@ test("1. Plugin manifest (v0.2.1, zero hooks), ifaces.json SHA-256, and all 4 SK
   }
 });
 
-test("2. Workspace lifecycle supports Docker bind-mount blueprints, atomic spec snapshots/restores, and fresh Judge folders", () => {
+test("2. Workspace lifecycle separates Meta Design (:rw spec) from Clean Pipeline Execution (:ro spec) across V0 and V1+", () => {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "autobench-ws-"));
   const bundledSpec = path.join(ROOT, "skills/autobench-pipeline/references");
   const judgeSkillDir = path.join(ROOT, "skills/autobench-judge");
@@ -128,12 +128,17 @@ test("2. Workspace lifecycle supports Docker bind-mount blueprints, atomic spec 
   );
   assert.equal(initRes.ok, true);
   assert.ok(fs.existsSync(initRes.integrity_manifest));
+  assert.ok(fs.existsSync(initRes.starter_snapshot));
   assert.ok(fs.existsSync(path.join(initRes.spec_dir, "00-global-rules.md")));
   assert.ok(fs.existsSync(path.join(initRes.spec_dir, "01-preprocess.md")));
 
-  // V0 meta round mounts spec read-only; V1 mounts spec read-write and v0 read-only!
+  // In BOTH V0 and V1+, Meta Design mounts /spec/current :rw (to design high-standard V0 and evolve V1+),
+  // while Clean Pipeline Execution mounts /spec/current :ro and NEVER mounts Meta workspace!
   const m0 = JSON.parse(execFileSync("node", [WS_SCRIPT, "init-meta-round", tmp, "v0"], { encoding: "utf8" }));
-  assert.ok(m0.recommended_docker_mounts.some((m) => m.endsWith(":ro") && m.includes("/spec/current")));
+  assert.ok(m0.recommended_meta_design_mounts.some((m) => m.endsWith(":rw") && m.includes("/spec/current")));
+  assert.ok(m0.recommended_pipeline_run_mounts.some((m) => m.endsWith(":ro") && m.includes("/spec/current")));
+  assert.ok(!m0.recommended_pipeline_run_mounts.some((m) => m.includes("/workspaces/meta/")));
+  assert.ok(fs.existsSync(m0.pipeline_scripts_dir));
   assert.ok(fs.existsSync(path.join(m0.pipeline_workspace, "stage_logs/review_calibration")));
 
   const snap0 = JSON.parse(execFileSync("node", [WS_SCRIPT, "snapshot-spec", tmp, "v0"], { encoding: "utf8" }));
@@ -147,8 +152,9 @@ test("2. Workspace lifecycle supports Docker bind-mount blueprints, atomic spec 
 
   const m1 = JSON.parse(execFileSync("node", [WS_SCRIPT, "init-meta-round", tmp, "v1"], { encoding: "utf8" }));
   assert.equal(m1.readonly_history_dirs.length, 2);
-  assert.ok(m1.recommended_docker_mounts.some((m) => m.endsWith(":rw") && m.includes("/spec/current")));
-  assert.ok(m1.recommended_docker_mounts.some((m) => m.endsWith(":ro") && m.includes("/pipeline/v0")));
+  assert.ok(m1.recommended_meta_design_mounts.some((m) => m.endsWith(":rw") && m.includes("/spec/current")));
+  assert.ok(m1.recommended_pipeline_run_mounts.some((m) => m.endsWith(":ro") && m.includes("/spec/current")));
+  assert.ok(m1.recommended_meta_design_mounts.some((m) => m.endsWith(":ro") && m.includes("/pipeline/v0")));
 
   const restored = JSON.parse(execFileSync("node", [WS_SCRIPT, "restore-spec", tmp, "v0"], { encoding: "utf8" }));
   assert.equal(restored.ok, true);

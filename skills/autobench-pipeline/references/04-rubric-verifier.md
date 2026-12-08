@@ -3,7 +3,7 @@
 ## Goal
 Author a verified working reference solution (`solution/solve.sh`) and a reliable Rubric / Verifier (`tests/test.sh` and supporting grading scripts) aligned to the task's environment and instruction.
 
-## Flexible V0 Guidance
+## Modular Stage Guidance (Designed by Meta from V0 Onward)
 For each task `harbor_tasks/<task_id>/`:
 1. **`solution/solve.sh`**:
    - Write a clean, reproducible reference solution that legitimately solves the task strictly from the agent-visible environment and instruction (never hardcoding answers or peeking at hidden paths).

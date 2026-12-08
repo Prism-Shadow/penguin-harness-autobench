@@ -1,26 +1,25 @@
 ---
 name: autobench-pipeline
 description: Flexible, parallel-capable Harbor 1.0 benchmark synthesis pipeline — outlines essential V0 building blocks (data cleaning & task mining, instruction authoring, rubric/verifier construction, environment synthesis, calibration & review) while keeping topology, ordering, and fan-out open for V0 adaptation and V1+ search.
-version: 2026.12.08.2
+version: 2026.12.08.3
 ---
 
 # AutoBench Harbor Synthesis Pipeline (`autobench-pipeline`)
 
 This Skill outlines the **essential building blocks** of a Harbor 1.0 benchmark synthesis pipeline and bundles the starter **Textual Framework Spec** (`references/00..05*.md`). During an active AutoBench project run, read the project-local spec copy in `.autobench/spec/current/00..05*.md` (initialized by `workspace-lifecycle.mjs init-project`) so `Meta Agent` can evolve the pipeline freely without modifying installed plugin files.
 
-**Design Philosophy — Flexible V0 With Large Search Space**:
+**Design Philosophy — High-Standard Modular Pipeline With Clean Execution**:
 - Treat `01..05*.md` as **modular synthesis capabilities**, NOT a rigid single-threaded lockstep order!
-- A working benchmark synthesis pipeline generally covers these essential building blocks:
-  1. **Data Cleaning & Task Mining (`01-preprocess.md`)** — inspect whatever free-form inputs the user supplied (traces, papers, repos, benchmarks, docs, logs, or mixed sources), clean noise, and mine candidate task ideas / slices / blueprints.
-  2. **Environment Synthesis (`02-design-env.md`)** — materialize runnable, reproducible Harbor `environment/` sandboxes (`Dockerfile`, workspace fixtures, mock services).
-  3. **Task Instruction Authoring (`03-write-instruction.md`)** — author realistic, clear, leak-free `instruction.md` and `task.toml`.
-  4. **Rubric & Verifier Construction (`04-rubric-verifier.md`)** — author `solution/solve.sh` + Rubric / Verifier (`tests/test.sh` and grading helpers) aligned to the prompt and environment.
-  5. **Independent Review & Empirical Calibration (`05-review-calibrate.md`)** — run executable Docker sanity checks (`check-sanity.mjs --docker`: Oracle=1, No-op=0), dispatch an **independent Reviewer sub-agent** (never author self-stamps), and run **real empirical solver calibration rollouts** inside isolated Harbor/Docker containers (never hand-written `estimated_band` guesses; overlap with Judge models is fine) before publishing.
-- **Parallelism & Open Topology Encouraged**:
+- A high-standard benchmark synthesis pipeline covers these 5 essential building blocks (designed and specialized by `Meta Agent` from `V0` onward using the AutoResearch KB + recent papers + seed inputs, then executed cleanly by standalone Pipeline Workers with `.autobench/spec/current/` mounted read-only):
+  1. **Data Cleaning & Task Mining (`01-preprocess.md`)** — inspect whatever free-form inputs the user supplied (traces, papers, repos, benchmarks, docs, logs, or mixed sources), clean noise, and mine diverse, authentic candidate task blueprints.
+  2. **Environment Synthesis (`02-design-env.md`)** — materialize realistic, reproducible Harbor `environment/` sandboxes (`Dockerfile`, multi-module workspace fixtures, mock services) with **zero spoiler comments and zero hidden-test leakage**.
+  3. **Task Instruction Authoring (`03-write-instruction.md`)** — author realistic, behavior/invariant-driven, leak-free `instruction.md` and `task.toml` (never pseudocode recipes).
+  4. **Rubric & Verifier Construction (`04-rubric-verifier.md`)** — author `solution/solve.sh` + Rubric / Verifier (`tests/test.sh` and grading helpers) testing real behavior and edge cases.
+  5. **Independent Review & Empirical Calibration (`05-review-calibrate.md`)** — run executable Docker sanity checks (`check-sanity.mjs --docker`: Oracle=1, No-op=0), dispatch **independent Reviewer sub-agents** (never author self-stamps), run **real empirical solver calibration rollouts** inside isolated Harbor/Docker containers (never hand-written `estimated_band` guesses; overlap with Judge models is fine), and loop failed/too-easy tasks through pipeline-internal repair/hardening workers before publishing.
+- **Parallelism, Open Topology & Strict Architect/Executor Separation**:
   - You do **NOT** have to execute strictly one task at a time or lock into a single fixed arrow!
-  - For example, an upstream **Miner Agent** can scan cleaned seeds and extract a diverse pool of candidate task blueprints, then fan out **multiple parallel synthesis pipelines / worker sub-agents** to construct, calibrate, and review tasks concurrently.
-  - Depending on the input modality, a pipeline may draft task ideas and rubrics before building environments, build environments before prompts, or co-design them iteratively and route feedback to whichever stage needs repair.
-  - Keep `V0` lightweight and heuristic (verify end-to-end wiring with 1 quick pilot task before fanning out in parallel), leaving generous search space for `Meta Agent` to optimize pipeline topology, division of labor, and domain methodology during `V1 → Vt`.
+  - `Meta Agent` designs the high-standard pipeline (Spec + orchestration scripts + worker prompts) and then **steps back** — clean Pipeline Workers (Miner → Parallel Builders → Independent Reviewers → Calibration Runner → Repair Workers) execute the full synthesis loop end-to-end without Meta hand-writing or hand-patching individual tasks!
+  - Verify end-to-end pipeline wiring (including sanity, independent review, and calibration) on **1 pilot task** first, then fan out parallel workers across the full target batch.
 
 ## Indicative Parallel-Capable V0 Architecture (Adaptable — Not Locked!)
 

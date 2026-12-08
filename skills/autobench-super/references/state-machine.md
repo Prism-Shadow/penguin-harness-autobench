@@ -36,10 +36,10 @@ AutoBench isolates **3 Agent roles** using **Docker bind mounts, Harbor containe
 
 | Execution Stage | Mounted Read-Only (`:ro`) | Mounted Read-Write (`:rw`) | Omitted From Container (Physically Invisible) |
 | :--- | :--- | :--- | :--- |
-| **Meta & Pipeline (`V0`)** | User `seed_inputs`, `.autobench/spec/current/` | `workspaces/meta/v0/`, `workspaces/pipeline/v0/` | `eval_dev/`, `eval_heldout/`, `skills/autobench-judge/`, `workspaces/judge/` |
-| **Meta & Pipeline (`V1+`)** | User `seed_inputs`, prior `v0..v<t-1>/` & `traces/judge_traces/` | `workspaces/meta/v<t>/`, `workspaces/pipeline/v<t>/`, `.autobench/spec/current/` | `eval_dev/`, `eval_heldout/`, `skills/autobench-judge/`, `workspaces/judge/` |
+| **Meta Design (`V0` & `V1+`)** | User `seed_inputs`, prior `v0..v<t-1>/` & `traces/judge_traces/` (`V1+`) | `workspaces/meta/v<t>/`, `workspaces/pipeline/v<t>/pipeline_scripts/`, `.autobench/spec/current/` | `eval_dev/`, `eval_heldout/`, `skills/autobench-judge/`, `workspaces/judge/` |
+| **Clean Pipeline Execution (`V0` & `V1+`)** | User `seed_inputs`, `.autobench/spec/current/`, prior `pipeline/v0..v<t-1>/` | `workspaces/pipeline/v<t>/` | `workspaces/meta/` (Meta design memory), `eval_dev/`, `eval_heldout/`, `skills/autobench-judge/`, `workspaces/judge/` |
 | **Fresh Fixed Judge (`V<t>`)** | `published_benchmark/`, frozen `dev_benchmark_dir` (if Ruler 2 ON) | `<judge_ws>/` (`env/`, `logs/`, `judge_private/`, `public_traces/`) | Prior Judge folders `v0_*..v<t-1>_*`, `eval_heldout/`, `.autobench/spec/` |
-| **Harbor Solver (Ruler 1/2)** | Task image built solely from `environment/Dockerfile` | Container-local ephemeral workspace | `solution/`, `tests/`, `/logs/verifier`, `eval_dev/`, `eval_heldout/`, `<judge_ws>/logs/` |
+| **Harbor Solver (Ruler 1/2 & Calibration)** | Task image built solely from `environment/Dockerfile` | Container-local ephemeral workspace | `solution/`, `tests/`, `/logs/verifier`, `eval_dev/`, `eval_heldout/`, `<judge_ws>/logs/` |
 
 ## Round Lifecycle (`workspace-lifecycle.mjs`)
 
