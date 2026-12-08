@@ -1,7 +1,7 @@
 # AutoBench System Interface Contracts
 
 These three contracts define clean subsystem boundaries across the AutoBench stack:
-- **Pipeline & Judge**: `@penguinharness/autobench`
+- **Pipeline & Judge**: `@penguinharness/autobench` (isolated via Docker & Harbor containers, zero hardcoded tool hooks)
 - **AutoResearch KB**: `AutoBench-Knowledge-Base` retrieval interface
 - **Free-Form User Seed Inputs**: Any traces, papers, repos, benchmarks, docs, or prompts supplied by the user
 
@@ -26,16 +26,17 @@ round_limit: 3                        # V0 -> V1 -> V2 -> V3
 kb_endpoint: ./AutoBench-Knowledge-Base  # local checkout path or MCP/CLI adapter (optional)
 enable_external_kb: true              # set false for controlled no-KB ablation forks
 calibration_model: claude-sonnet-latest  # separate from Judge's pinned model ladder when available
-split_hints:
-  train_pool_ratio: 0.7
-  heldout_guard: ./eval_heldout       # optional; NEVER readable by Super/Meta/Pipeline
+isolation:
+  mode: docker_harbor                 # OS-level Docker bind-mount + Harbor container isolation (zero pre_tool_use hook)
+  heldout_dir: ./eval_heldout         # optional; NEVER mounted into Meta/Pipeline/Judge containers
 evaluation:
   enable_rsi_transfer: auto           # auto (run if dev_benchmark_dir exists, else skip) | true | false
-  dev_benchmark_dir: ./eval_dev/dev-v1  # optional frozen external Dev benchmark for Ruler 2
+  dev_benchmark_dir: ./eval_dev/doc2harness  # optional frozen external Dev benchmark (mounted :ro ONLY into Judge!)
+  dev_benchmark_format: harbor        # harbor (standard Harbor tasks) | custom (external evaluator such as Doc2Harness)
+  dev_eval_cmd: null                  # required when format == custom; receives artifact & output_dir, prints/writes [0,1] score
   # Cross-model partial-order ladder: discovered from PenguinHarness's actual connected models at startup.
-  # Any >= 3 available models with a clear capability gradient suffice (not restricted to the examples below);
+  # Any >= 3 available models with a clear capability gradient suffice (not restricted to any specific brands);
   # pause and ask the user ONLY if < 3 usable models are connected or no clear strong-vs-weak gradient exists.
-  # Judge may consult recent papers/leaderboards to confirm expected_rank for whatever models are connected.
   model_ladder:
     - { name: weak-model,     expected_rank: 1, provider: <provider>, model_id: <model_id> }
     - { name: mid-model,      expected_rank: 2, provider: <provider>, model_id: <model_id> }
@@ -44,7 +45,7 @@ evaluation:
   mode: user                          # user (default: human sampling OFF) | dev_exp (optional sampling ON)
 ```
 
-> **Note on Eval Config Isolation**: Pipeline workers read only the seed/goal/calibration fields (`domain`, `task_goal`, `seed_inputs`, `seed_notes`, `cutoff_date`, `calibration_model`) and never inspect `dev_benchmark_dir` or `heldout_guard`.
+> **Isolation by Mount Boundary**: Pipeline/Meta containers mount ONLY `seed_inputs` (`:ro`), prior rounds/traces (`:ro`), and current round output dirs (`:rw`). Neither `dev_benchmark_dir` nor `heldout_dir` is ever mounted into Meta or Pipeline containers.
 
 ---
 
@@ -82,7 +83,7 @@ Regardless of the internal representation used by `AutoBench-Knowledge-Base`, Me
 ├── instruction.md           # Clean, concise, leak-free prompt
 ├── environment/
 │   ├── Dockerfile           # Version/digest-pinned image; deterministic deps; no solution/test leakage
-│   └── ...                  # Seed assets, DBs, mock APIs
+│   └── ...                  # Seed assets, DBs, mock APIs (no .git/node_modules fixtures — build in Dockerfile RUN)
 ├── solution/
 │   └── solve.sh             # Executable oracle reference solution
 └── tests/
@@ -111,12 +112,10 @@ cpus = 2
 memory_mb = 4096
 ```
 
-*(Optional sidecars or debug logs are always stripped before publishing agent-facing containers.)*
-
 ### C.2 Self-Contained Benchmark Bundle (`published_benchmark/`)
 
 Emitted automatically by `validate-harbor.mjs --publish <out_dir>` (alias `--emit-penguin`):
-- Clean copy of validated `harbor_tasks/<task_id>/` (excluding debug sidecars / `.git` / `__pycache__`) + SHA-256 `manifest.json` consumed directly by `autobench-judge` (zero coupling to external evaluation/RSI plugins);
+- Clean copy of validated `harbor_tasks/<task_id>/` (excluding debug sidecars / `.git` / `__pycache__` / `node_modules`) + SHA-256 `manifest.json` consumed directly by `autobench-judge` (zero coupling to external evaluation/RSI plugins);
 - Optional PenguinHarness-compatible `benchmark_config.toml` & `CASE-001-<task_id>/` wrappers for standalone browsing/export.
 
 ### C.3 Full Judge Trace Export (`<judge_workspace>/public_traces/` → `workspaces/meta/v<t>/traces/judge_traces/`)
@@ -133,7 +132,7 @@ To help Meta Agent diagnose weaknesses and craft the strongest possible benchmar
 └── judge_execution_trace/         # Judge's own step-by-step evaluation log (external Dev/Held-out redacted)
 ```
 
-> **Strict Isolation Boundary**: Raw external `eval_dev/` & `eval_heldout/` task contents, Dev-side solver trajectories, and offline `dev_exp` human-audit packs stay strictly inside `<judge_workspace>/judge_private/` and are NEVER copied into `public_traces/`.
+> **Isolation Boundary**: Raw external `eval_dev/` & `eval_heldout/` task contents, Dev-side solver trajectories, and offline `dev_exp` human-audit packs stay strictly inside `<judge_workspace>/judge_private/` and are NEVER copied into `public_traces/`.
 
 ### C.4 Raw Judge Input JSON (`<judge_workspace>/logs/judge_raw_inputs.json`)
 
@@ -174,7 +173,7 @@ Passed directly to `skills/autobench-judge/scripts/score-report.mjs`:
   ]
 }
 ```
-*(When multi-trial runs are used per task, provide `pass_rate` or `task_pass_rates` per tier so `strongest_tier_pass_rate` reflects true per-trial pass rate. When no frozen Dev benchmark exists, set `"rsi_transfer": { "enabled": false }`.)*
+*(For `status: "needs_models"`, include `"message"` and `"discovered_models": [...]` — `score-report.mjs` preserves both fields cleanly in YAML. When no frozen Dev benchmark exists, set `"rsi_transfer": { "enabled": false }`.)*
 
 ### C.5 Judge Protocol YAML (`judge_report.yaml`)
 

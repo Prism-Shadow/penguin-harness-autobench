@@ -34,6 +34,7 @@ function sha256File(filePath) {
 function walkFilesAndDetectSymlinks(dir, baseDir = dir) {
   const files = [];
   const symlinks = [];
+  const strippedDirs = [];
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
     const full = path.join(dir, entry.name);
     const rel = path.relative(baseDir, full).replace(/\\/g, "/");
@@ -42,17 +43,22 @@ function walkFilesAndDetectSymlinks(dir, baseDir = dir) {
       continue;
     }
     if (entry.isDirectory()) {
-      if (IGNORED_DIRS.has(entry.name)) continue;
+      if (IGNORED_DIRS.has(entry.name)) {
+        strippedDirs.push(rel);
+        continue;
+      }
       const sub = walkFilesAndDetectSymlinks(full, baseDir);
       files.push(...sub.files);
       symlinks.push(...sub.symlinks);
+      strippedDirs.push(...sub.strippedDirs);
     } else if (entry.isFile()) {
       files.push(rel);
     }
   }
   files.sort();
   symlinks.sort();
-  return { files, symlinks };
+  strippedDirs.sort();
+  return { files, symlinks, strippedDirs };
 }
 
 function copyFilteredDir(srcDir, destDir) {
@@ -155,9 +161,16 @@ function validateTask(taskDir, taskId) {
   if (errors.length > 0) return { taskId, ok: false, errors, warnings, hashes: {}, budget: { cpus: 2, ramGb: 4 } };
 
   // 0. Reject any symlinks anywhere inside the task directory (prevents anti-leakage bypasses)
-  const { files, symlinks } = walkFilesAndDetectSymlinks(taskDir);
+  const { files, symlinks, strippedDirs } = walkFilesAndDetectSymlinks(taskDir);
   if (symlinks.length > 0) {
     errors.push(`Symlinks are forbidden inside Harbor tasks: ${symlinks.join(", ")}`);
+  }
+  for (const rel of strippedDirs) {
+    if (rel.startsWith("environment/") && /(\/|^)(\.git|node_modules)$/.test(rel)) {
+      warnings.push(
+        `environment/ contains '${rel}', which is stripped during --publish; initialize git repos or install packages in Dockerfile RUN steps instead.`
+      );
+    }
   }
 
   // 1. Validate task.toml required sections (stripping comments)
@@ -185,28 +198,42 @@ function validateTask(taskDir, taskId) {
     errors.push("instruction.md leaks internal verifier/solution paths.");
   }
 
-  // 3. Validate Dockerfile hygiene & anti-leakage (comment/continuation aware)
+  // 3. Validate Dockerfile hygiene & anti-leakage (comment/continuation & multi-stage aware)
   const dockerfile = fs.readFileSync(path.join(taskDir, "environment/Dockerfile"), "utf8");
   const dockerCmds = stripDockerfileCommentsAndContinuations(dockerfile);
   const fromLines = dockerCmds.filter((l) => /^FROM\s+/i.test(l));
   if (fromLines.length === 0) {
     errors.push("environment/Dockerfile missing FROM statement.");
   }
+  const declaredStages = new Set();
   for (const fl of fromLines) {
-    const imgMatch = fl.match(/^FROM\s+(?:--platform=\S+\s+)?(\S+)/i);
+    const imgMatch = fl.match(/^FROM\s+(?:--platform=\S+\s+)?(\S+)(?:\s+AS\s+([a-z0-9._-]+))?/i);
     const img = imgMatch ? imgMatch[1] : "";
+    const alias = imgMatch && imgMatch[2] ? imgMatch[2].toLowerCase() : null;
+    const isPriorStage = img && declaredStages.has(img.toLowerCase());
     if (/:latest$/i.test(img)) {
       errors.push(`environment/Dockerfile uses floating ':latest' tag (${fl}); pin version or digest.`);
-    } else if (img && img.toLowerCase() !== "scratch" && !img.includes(":") && !img.includes("@sha256:") && !img.startsWith("$")) {
+    } else if (
+      img &&
+      !isPriorStage &&
+      img.toLowerCase() !== "scratch" &&
+      !img.includes(":") &&
+      !img.includes("@sha256:") &&
+      !img.startsWith("$")
+    ) {
       errors.push(`environment/Dockerfile uses untagged image (${fl}); pin an explicit version or @sha256 digest.`);
     }
+    if (alias) declaredStages.add(alias);
   }
   for (const cmd of dockerCmds) {
     if (/^(COPY|ADD)\s+/i.test(cmd)) {
       if (/(^|[\s"'\[,])(\.\/)?(tests|solution|mill)(\/|$|[\s"',\]])/i.test(cmd)) {
         errors.push(`environment/Dockerfile copies hidden tests/, solution/, or mill/ into agent image (${cmd})!`);
       }
-      if (/^(COPY|ADD)\s+(?:--\S+\s+)*(\.\s|\.\.\/)/i.test(cmd)) {
+      const isBroadContext =
+        /^(COPY|ADD)\s+(?:--\S+\s+)*(\.\/?\s|\.\.\/)/i.test(cmd) ||
+        /^(COPY|ADD)\s+(?:--\S+\s+)*\[\s*["'](\.\/?|\.\.\/[^"']*)["']\s*,/i.test(cmd);
+      if (isBroadContext) {
         errors.push(`environment/Dockerfile copies parent or broad '.' context (${cmd}); copy only explicit agent fixtures.`);
       }
     }
@@ -215,7 +242,7 @@ function validateTask(taskDir, taskId) {
     }
   }
 
-  // 4. Validate solution/solve.sh non-empty & tests/test.sh writes Harbor reward file (non-comment)
+  // 4. Validate solution/solve.sh non-empty & tests/ writes Harbor reward file (direct or via helper script)
   const solveSh = fs
     .readFileSync(path.join(taskDir, "solution/solve.sh"), "utf8")
     .split(/\r?\n/)
@@ -225,13 +252,21 @@ function validateTask(taskDir, taskId) {
     errors.push("solution/solve.sh has no executable commands.");
   }
 
-  const testActiveLines = fs
-    .readFileSync(path.join(taskDir, "tests/test.sh"), "utf8")
-    .split(/\r?\n/)
-    .map((l) => l.trim())
-    .filter((l) => l && !l.startsWith("#"));
-  if (!testActiveLines.some((l) => /reward\.(txt|json)/i.test(l))) {
-    errors.push("tests/test.sh must write /logs/verifier/reward.txt or reward.json.");
+  const testsDir = path.join(taskDir, "tests");
+  const testScripts = fs
+    .readdirSync(testsDir, { withFileTypes: true })
+    .filter((e) => e.isFile() && /\.(sh|py|js|mjs|ts|rb)$/i.test(e.name))
+    .map((e) => path.join(testsDir, e.name));
+  const writesReward = testScripts.some((scriptPath) =>
+    fs
+      .readFileSync(scriptPath, "utf8")
+      .split(/\r?\n/)
+      .map((l) => l.trim())
+      .filter((l) => l && !l.startsWith("#") && !l.startsWith("//"))
+      .some((l) => /reward\.(txt|json)/i.test(l))
+  );
+  if (!writesReward) {
+    errors.push("tests/test.sh (or a helper script in tests/) must write /logs/verifier/reward.txt or reward.json.");
   }
 
   // 5. Compute SHA-256 manifest of agent/verifier Harbor files

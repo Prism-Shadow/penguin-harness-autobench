@@ -36,6 +36,14 @@ function toFiniteScore(v, label) {
   return n;
 }
 
+function toFiniteNumber(v, label) {
+  const n = Number(v);
+  if (v === "" || v === null || v === undefined || !Number.isFinite(n)) {
+    throw new Error(`Invalid numeric value '${v}' for ${label} (expected finite number)`);
+  }
+  return n;
+}
+
 /**
  * Partial-order concordance (Somers' D_{obs|exp}):
  * - Reduces to exact Kendall's tau when expected_ranks are strictly distinct (weak < mid < strong).
@@ -146,7 +154,7 @@ function main() {
   const weakestMean = bottomTiers.length ? mean(bottomTiers.map((x) => x.mean)) : 0;
 
   const strongestScoreRaw = strongestEntry ? strongestEntry.mean : 0;
-  const strongestPassRateRaw = topTiers.length ? Math.max(...topTiers.map(computeTierPassRate)) : 0;
+  const strongestPassRateRaw = strongestEntry ? computeTierPassRate(strongestEntry) : 0;
   const strongestScore = r4(strongestScoreRaw);
   const strongestPassRate = r4(strongestPassRateRaw);
   const tierSpread = tiers.length >= 2 ? r4(strongestScoreRaw - weakestMean) : 0;
@@ -196,19 +204,26 @@ function main() {
 
   const rsi = raw.rsi_transfer || {};
   const rsiEnabled = rsi.enabled !== false && (rsi.dev_baseline !== undefined || rsi.dev_after_rsi !== undefined || rsi.train_gain !== undefined);
-  const devBaseline = rsiEnabled ? r4(rsi.dev_baseline ?? 0) : null;
-  const devAfterRsi = rsiEnabled ? r4(rsi.dev_after_rsi ?? 0) : null;
-  const devDelta = rsiEnabled ? r4((rsi.dev_after_rsi ?? 0) - (rsi.dev_baseline ?? 0)) : null;
-  const trainGain = rsiEnabled ? r4(rsi.train_gain ?? 0) : null;
+  const devBaseline = rsiEnabled ? r4(toFiniteScore(rsi.dev_baseline ?? 0, "rsi_transfer.dev_baseline")) : null;
+  const devAfterRsi = rsiEnabled ? r4(toFiniteScore(rsi.dev_after_rsi ?? 0, "rsi_transfer.dev_after_rsi")) : null;
+  const devDelta = rsiEnabled ? r4(devAfterRsi - devBaseline) : null;
+  const trainGain = rsiEnabled ? r4(toFiniteNumber(rsi.train_gain ?? 0, "rsi_transfer.train_gain")) : null;
 
   const rub = raw.rubric_audit || {};
   const mode = rub.mode === "dev_exp" ? "dev_exp" : "user";
-  const rubQuality = r4(rub.mean_quality_score ?? 0);
-  const rubPass = r4(rub.pass_rate ?? 0);
+  const rubQuality = status === "ok" && rub.mean_quality_score !== undefined
+    ? r4(toFiniteScore(rub.mean_quality_score, "rubric_audit.mean_quality_score"))
+    : r4(rub.mean_quality_score ?? 0);
+  const rubPass = status === "ok" && rub.pass_rate !== undefined
+    ? r4(toFiniteScore(rub.pass_rate, "rubric_audit.pass_rate"))
+    : r4(rub.pass_rate ?? 0);
   const defectTags = Array.isArray(rub.top_defect_tags) ? rub.top_defect_tags : [];
 
   // Automatic diagnostic flags surfaced cleanly to Meta Agent
   const autoDiagnostics = [];
+  if (status === "ok" && tiers.length > 0 && tiers.length < 3) {
+    autoDiagnostics.push("insufficient_model_tiers_under_3");
+  }
   if (strongModelSaturated) autoDiagnostics.push("strong_model_saturated_over_70pct");
   if (strongModelCollapsed) autoDiagnostics.push("strong_model_collapsed_under_10pct");
   if (rsiEnabled && trainGain > 0.05 && devDelta <= 0) autoDiagnostics.push("rsi_no_transfer");
@@ -262,9 +277,22 @@ function main() {
       ? ["diagnostic_trace_refs:", ...traceRefs.map((r) => `  - ${yStr(r)}`)]
       : ["diagnostic_trace_refs: []"];
 
+  const extraMetaLines = [];
+  if (raw.message) {
+    extraMetaLines.push(`message: ${yStr(raw.message)}`);
+  }
+  if (Array.isArray(raw.discovered_models)) {
+    extraMetaLines.push(
+      raw.discovered_models.length > 0
+        ? `discovered_models:\n${raw.discovered_models.map((m) => `  - ${yStr(m)}`).join("\n")}`
+        : "discovered_models: []"
+    );
+  }
+
   const yaml = [
     "protocol_version: 1",
     `status: ${yStr(status)}`,
+    ...extraMetaLines,
     `round_id: ${yStr(raw.round_id || "v0")}`,
     `domain: ${yStr(raw.domain || "general")}`,
     `task_count: ${taskCount}`,

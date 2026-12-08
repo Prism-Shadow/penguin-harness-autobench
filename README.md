@@ -2,7 +2,7 @@
 
 **AutoBench** is a native **PenguinHarness** Skill plugin for **automated Harbor 1.0 benchmark synthesis, self-contained multi-ruler evaluation, and external-knowledge-driven pipeline evolution**.
 
-Instead of hardcoding rigid domain recipes, fixed input types, or lockstep sequential steps into a static generator, AutoBench keeps `V0` **lightweight, flexible, and parallel-capable**: users freely provide whatever inputs they want (agent/harness traces, Hugging Face Daily Papers, existing benchmarks, code repositories, docs, or mixed sources), `Meta Agent` builds a parallel-capable heuristic pipeline covering the essential synthesis building blocks, and in `V1 → Vt` `Meta Agent` reads **Judge's full results AND full synthesized-benchmark Judge traces** plus [`AutoBench-Knowledge-Base`](https://github.com/Prism-Shadow/AutoBench-Knowledge-Base) and live Web Search to evolve both pipeline topology and domain methodology.
+Instead of hardcoding brittle domain recipes, rigid input enums, or restrictive `pre_tool_use` regex hooks, AutoBench enforces clean **OS-level Docker & Harbor container isolation** orchestrated by `Super Agent`: users freely supply whatever inputs they want (agent/harness traces, Hugging Face Daily Papers, existing benchmarks, code repositories, docs, or mixed sources), `Meta Agent` builds a flexible, parallel-capable `V0` pipeline, and in `V1 → Vt` `Meta Agent` reads **Judge's full results AND full synthesized-benchmark Judge traces** plus [`AutoBench-Knowledge-Base`](https://github.com/Prism-Shadow/AutoBench-Knowledge-Base) and live Web Search to evolve both pipeline topology and domain methodology.
 
 ---
 
@@ -10,15 +10,15 @@ Instead of hardcoding rigid domain recipes, fixed input types, or lockstep seque
 
 ![AutoBench System Architecture Overview](docs/assets/architecture.svg)
 
-AutoBench converges cleanly onto **3 Agent roles** with strict authority and workspace separation (zero coupling to external evaluation or RSI plugins):
+AutoBench converges cleanly onto **3 Agent roles** with zero coupling to external evaluation or RSI plugins and zero hardcoded tool-intercept hooks:
 
 | Agent Role | Skill | Lifecycle | Dedicated Workspace | Core Responsibility |
 | :--- | :--- | :--- | :--- | :--- |
-| **Super Agent** | `autobench-super` | Persistent across `V0 → Vt` | `.autobench/workspaces/super/`<br>`.autobench/archive/` | Pure top-level orchestrator (never builds the synthesis pipeline itself): accepts any free-form user inputs, creates its own workspace from scratch, discovers models connected in PenguinHarness, initializes `.autobench/spec/current/`, manages pre-edit snapshots, delivers **full Judge results & full Judge traces** into Meta's workspace, dispatches a brand-new Judge each round, and tracks the continuous `V0 → Vt` curve. |
+| **Super Agent** | `autobench-super` | Persistent across `V0 → Vt` | `.autobench/workspaces/super/`<br>`.autobench/archive/` | Pure top-level orchestrator (never builds the synthesis pipeline itself): accepts any free-form user inputs, bootstraps its workspace from scratch, discovers connected models in PenguinHarness, orchestrates **Docker & Harbor container mount isolation**, manages atomic spec snapshots + post-round SHA-256 integrity checks, delivers **full Judge results & full Judge traces** into Meta's workspace, dispatches a brand-new Judge each round, and tracks the continuous `V0 → Vt` curve. |
 | **Meta Agent** | `autobench-meta`<br>*(drives `autobench-pipeline`)* | Persistent across `V0 → Vt` | `.autobench/workspaces/meta/v<t>/`<br>`.autobench/workspaces/pipeline/v<t>/` | End-to-end owner of **building and evolving** the synthesis pipeline: in `V0`, builds and runs a flexible, parallel-capable base pipeline adapted to whatever inputs the user supplied; in `V1+`, reads **full Judge results + full Judge traces** (Ruler 1 solver trajectories, Ruler 3 rubric auditor critiques/reasoning, Ruler 2 RSI traces on synthesized tasks, Judge logs), queries AutoResearch KB + Web Search, revises `.autobench/spec/current/01..05*.md`, and rebuilds/runs `v<t>`. |
-| **Fixed Judge** | `autobench-judge` | **Brand-new stateless Agent per round** | `.autobench/workspaces/judge/v<t>_<uid>/` | Self-contained 3-ruler evaluation suite dispatched exclusively by Super Agent inside a fresh unique folder + fresh `env/` every round (prior folders remain on disk for human audit, blocked from cross-run reads). Directly spawns isolated Solver / Auditor / Optimizer sub-agents on native Harbor 1.0 benchmarks and exports `judge_report.yaml` + full synthesized-benchmark traces to `public_traces/` (isolating ONLY external `eval_dev/` & `eval_heldout/` contents inside `judge_private/`). |
+| **Fixed Judge** | `autobench-judge` | **Brand-new stateless instance per round** | `.autobench/workspaces/judge/v<t>_<uid>/` | Self-contained 3-ruler evaluation suite dispatched exclusively by Super Agent inside a fresh unique folder & isolated Docker/Harbor runtime every round (prior Judge folders stay on disk for human audit and are simply never mounted). Directly runs parallel Harbor Solver containers, Rubric Auditor, and self-contained RSI Transfer (supporting both Harbor and custom external evaluators like `Doc2Harness`), exporting `judge_report.yaml` + full synthesized-benchmark traces to `public_traces/` (keeping external `eval_dev/` & `eval_heldout/` strictly inside `judge_private/`). |
 
-> **Workspace & Spec Hygiene**: At project startup (`workspace-lifecycle.mjs init-project`), bundled reference specs are copied into `.autobench/spec/current/` so installed plugin files are never mutated. Prior version directories (`v0..v<t-1>/`) remain read-only for cross-round traceability.
+> **Workspace & Spec Hygiene**: At project startup (`workspace-lifecycle.mjs init-project`), bundled reference specs are copied into `.autobench/spec/current/` so installed plugin files are never mutated, and baseline SHA-256 hashes of `00-global-rules.md` and `skills/autobench-judge/` are recorded for non-intrusive post-round verification (`verify-integrity`).
 
 ---
 
@@ -29,50 +29,48 @@ AutoBench converges cleanly onto **3 Agent roles** with strict authority and wor
 Rather than locking `V0` into one rigid single-threaded ordering, `autobench-pipeline` defines **5 modular building blocks** with open topology and parallel execution so both `V0` and `V1+` keep a rich search space:
 
 1. **Free-Form User Inputs → Data Cleaning & Task Mining (`01-preprocess.md`)**:
-   - Users freely supply any combination of execution traces, harness-development traces, Hugging Face Daily Papers / arXiv links, existing benchmarks, repositories, logs, or prompts — no fixed `source_type` enum or hand-written manifest required.
+   - Users freely supply any combination of execution traces, harness-development traces, Hugging Face Daily Papers / arXiv links, existing benchmarks, repositories, logs, or prompts — no fixed input enum or hand-written manifest required.
    - Clean/denoise raw inputs, prevent contamination, and optionally use an upstream **Miner Agent** to extract diverse candidate task blueprints into `workspace/clean_seeds.jsonl` (saving the heuristic plan in `workspace/preprocess_plan.md` / `v0_data_heuristics.md`).
 2. **1-Task Canary Pilot → Parallel Worker Fan-Out (`02..05*.md`)**:
-   - Verify end-to-end wiring on **1 quick pilot Harbor task first** (`check-sanity.mjs`: Oracle=1, No-op=0), then fan out **multiple parallel synthesis worker pipelines** concurrently across the remaining candidate task specs!
+   - Verify end-to-end wiring on **1 quick pilot Harbor task first** (`check-sanity.mjs --docker`: two-stage container isolation verifying Oracle=1, No-op=0), then fan out **multiple parallel synthesis worker pipelines** concurrently across disjoint `task_id`s!
    - Each synthesis worker covers the core capabilities in whichever order fits the seed data best:
      - **Task Instruction Authoring (`03-write-instruction.md`)**: Realistic, leak-free `instruction.md` and `task.toml`.
      - **Rubric & Verifier Authoring (`04-rubric-verifier.md`)**: Working `solution/solve.sh` + `tests/test.sh` (`deterministic` or `calibrated_rubric`) writing numeric `[0, 1]` scores to `/logs/verifier/reward.txt` (or `reward.json`).
-     - **Environment Synthesis (`02-design-env.md`)**: Reproducible `environment/{Dockerfile, fixtures}` with zero leakage.
-     - **Calibration & Self-Review (`05-review-calibrate.md`)**: Cross-artifact consistency audit, executable sanity verification (`scripts/check-sanity.mjs` `--docker` or `--local`), and lightweight pre-calibration with `calibration_model`.
-   - Defects route directly to whichever stage needs repair; unusable seeds are dropped and replaced cleanly without blocking sibling parallel workers.
+     - **Environment Synthesis (`02-design-env.md`)**: Reproducible `environment/{Dockerfile, fixtures}` (supports multi-stage Dockerfiles; build `.git`/`node_modules` inside `Dockerfile RUN` steps; zero leakage).
+     - **Calibration & Self-Review (`05-review-calibrate.md`)**: Cross-artifact consistency audit, two-stage Docker sanity verification (`scripts/check-sanity.mjs --docker`), and lightweight pre-calibration with `calibration_model`.
 3. **Static Anti-Leakage Gate & Publish (`scripts/validate-harbor.mjs --publish`)**:
-   - Enforces canonical Harbor 1.0 structure, rejects symlinks, unpinned base images (`FROM python` / `:latest`), and `COPY tests/` or `COPY .` leaks, then emits a clean `published_benchmark/harbor_tasks/` bundle + SHA-256 `manifest.json` (plus PenguinHarness `benchmark_config.toml` & `CASE-*` wrappers).
+   - Enforces canonical Harbor 1.0 structure, supports multi-stage `FROM <stage>` and delegated reward writes in `tests/` helpers, warns on `environment/.git` stripping, rejects symlinks, untagged base images, and broad `COPY .` / `COPY ./` / `COPY tests/` leaks, then emits a clean `published_benchmark/harbor_tasks/` bundle + SHA-256 `manifest.json`.
 
 ---
 
-## 3. Self-Contained Fixed Judge, Full Trace Handoff & Anti-Cheating Guard
+## 3. Self-Contained Fixed Judge, Full Trace Handoff & Docker/Harbor Isolation
 
-![Self-Contained 3-Ruler Fixed Judge and Fail-Closed Guard Hook](docs/assets/judge-and-guard.svg)
+![Self-Contained 3-Ruler Fixed Judge and Docker/Harbor Container Isolation](docs/assets/judge-and-isolation.svg)
 
 ### Model Discovery Before Launch
-Before running `V0`, `Super Agent` creates its own project workspace from scratch and probes which models are actually connected in the current PenguinHarness runtime (never echoing raw API secrets). **Any `>= 3` usable models with a clear capability gradient** (same-family or cross-model — e.g., Gemini tiers, or GPT / Claude / DeepSeek / Qwen & small models) are sufficient to run Ruler 1; if fewer than 3 usable models are available or no clear gradient exists, the system pauses cleanly (`status: "needs_models"`) and asks the user before burning compute.
+Before running `V0`, `Super Agent` creates its own project workspace from scratch and probes which models are actually connected in the current PenguinHarness runtime (never echoing raw API secrets). **Any `>= 3` usable models with a clear capability gradient** are sufficient to run Ruler 1; if fewer than 3 usable models are available or no clear gradient exists, the system pauses cleanly (`status: "needs_models"`, preserving `message` and `discovered_models`) and asks the user before burning compute.
 
 ### Three Fixed Rulers (`autobench-judge`) & Full Trace Visibility for Meta
 
 | Ruler | Execution Order | What It Measures | Key Controls & Traces Exported to Meta |
 | :--- | :---: | :--- | :--- |
-| **1. Partial Order & Difficulty Band** | 1st *(Always ON)* | Strong-vs.-weak model partial-order concordance (**Somers' $D$ / Kendall's $\tau$**, natively supporting peer frontier ties), tier spread, and per-item inversion rate. | Enforces strong-model **`[10%, 70%]` healthy band** (`>= 10%` anti-collapse floor + `<= 70%` anti-saturation cap); exports `per_task_scores.json` & **full `ruler1_solver_traces/`** to Meta. |
+| **1. Partial Order & Difficulty Band** | 1st *(Always ON)* | Strong-vs.-weak model partial-order concordance (**Somers' $D$ / Kendall's $\tau$**, natively supporting peer frontier ties), tier spread, and per-item inversion rate. | Runs **parallel Harbor Docker Solver containers** (zero `solution/` or `tests/` inside container; Verifier injected post-solve); enforces strong-model **`[10%, 70%]` healthy band**; exports `per_task_scores.json` & **full `ruler1_solver_traces/`** to Meta. |
 | **3. Strong-Model Rubric Audit** | 2nd *(Always ON)* | Isolated frontier model audits every task on a fixed 6-axis Rubric using **both static task files and Ruler 1 solver trajectories**. | **Anti-Leakage (Axis 3)** & **Verifier Soundness (Axis 4)** are hard veto gates; `mode: user` keeps human sampling OFF by default; exports **full `ruler3_rubric_traces/`** (reasoning, 6-axis scores, critiques) to Meta. |
-| **2. Self-Contained RSI Transfer** | 3rd *(Auto)* | Runs a bounded self-contained prompt/skill optimization loop on synthesized tasks (`V<t>`), then evaluates the frozen evolved agent on an independent frozen `Dev` benchmark (`dev_delta`). | `enable_rsi_transfer: auto` skips gracefully if no frozen `Dev` benchmark is configured; exports **full `ruler2_rsi_traces/` on our synthesized benchmark** + aggregate `dev_delta` to Meta (keeping raw `eval_dev/` contents strictly inside `judge_private/`). |
+| **2. Self-Contained RSI Transfer** | 3rd *(Auto)* | Runs a bounded self-contained prompt/skill optimization loop on synthesized tasks (`V<t>`), then evaluates the frozen evolved agent on an independent frozen `Dev` benchmark (`dev_delta`). | Supports BOTH Harbor `dev_benchmark_dir` AND custom external evaluators (`dev_benchmark_format: custom` + `dev_eval_cmd`, e.g., `Doc2Harness`), plus `V0` `dev_baseline` caching; exports **full `ruler2_rsi_traces/` on synthesized tasks** + aggregate `dev_delta` to Meta (keeping raw `eval_dev/` strictly inside `judge_private/`). |
 
-### Fail-Closed Guard Interceptor (`hooks/guard-isolation.mjs`)
-Executed automatically on every `pre_tool_use` call (inert outside active AutoBench workspaces, **fail-closed** if `.autobench/guard_state.json` is malformed):
-- **`GUARD_SELF_PROTECTED`**: Blocks non-Super modification of `guard-isolation.mjs`, `guard_state.json`, and `00-global-rules.md`.
-- **`FIXED_JUDGE_PROTECTED`**: Protects `skills/autobench-judge/` from edits while permitting read/execution (e.g., `score-report.mjs`).
-- **`HELDOUT_CONTAMINATION_BLOCKED` & `SOLVER_CHEATING_BLOCKED`**: Isolates external `eval_heldout/`, `eval_dev/`, and `<judge_ws>/judge_private/` (while allowing Super to copy full `<judge_ws>/public_traces/` into Meta's workspace without mutating Judge); blocks `solver` and `optimizer` sub-roles from reading `solution/` or `tests/`.
-- **`JUDGE_CROSS_RUN_ISOLATION`**: Blocks a newly spawned Judge (and its child Solvers/Optimizers) from reading prior Judge folders via direct paths, symlinks, `..` traversal, or shell commands.
-- **`SNAPSHOT_REQUIRED_BEFORE_EDIT` & `WORKSPACE_BOUNDARY_VIOLATION`**: Requires `snapshot_ready: true` before Meta edits `.autobench/spec/current/01..05*.md` and enforces per-round write jails across both file tools and shell redirections.
+### Real OS-Level Docker & Harbor Container Isolation (Zero Hardcoded Hooks)
+Instead of brittle regex `pre_tool_use` hooks that break `pytest tests/`, `cp`, `cd ..`, and parallel workers:
+- **Bind-Mount Boundary (`recommended_docker_mounts`)**: Meta/Pipeline containers mount ONLY user seeds (`:ro`), prior rounds/traces (`:ro`), and current round outputs (`:rw`) — `eval_dev/`, `eval_heldout/`, `skills/autobench-judge/`, and `workspaces/judge/` are never mounted.
+- **Harbor Task Sandboxes**: Every Solver runs inside its own container built strictly from `environment/Dockerfile`, completely free to run tests, git, and build tools in parallel; `/tests` is injected ONLY after the Solver exits.
+- **Fresh Judge Container per Round**: Prior Judge directories stay on disk for offline audit and are never mounted into new Judge runs.
+- **Post-Round SHA-256 Verification**: `workspace-lifecycle.mjs verify-integrity` verifies after every round that `00-global-rules.md` and `skills/autobench-judge/**` were never modified, without ever interrupting agents mid-turn.
 
 ---
 
 ## 4. Continuous `V0 → Vt` Evolution Policy
 
 - **Full Judge Traces + External Knowledge (`V1+`)**: `Meta Agent` inspects **both** full Judge results (`judge_report.yaml`, `per_task_scores.json`) **AND** full synthesized-benchmark Judge traces (`workspaces/meta/v<t-1>/traces/judge_traces/`) alongside pipeline logs, queries `AutoBench-Knowledge-Base` + targeted Web Search, revises `.autobench/spec/current/01..05*.md` (supporting `methodology_upgrade`, `architecture_upgrade`, or `engineering_fix`), logs `evolution_diff.yaml`, and spawns clean parallel pipeline workers. Set `enable_external_kb: false` for controlled no-KB ablation forks.
-- **No Rigid Threshold Rollback (Plan A)**: Real benchmark evolution is non-monotonic; Super Agent records every round's full curve in `autobench_scoreboard.yaml`. Meta may optionally declare `base_version: v<k>` to branch from an earlier clean snapshot, while Super triggers automatic snapshot restoration **only on hard crashes** (`status: "benchmark_invalid"`, `task_count == 0`, or contamination).
+- **No Rigid Threshold Rollback (Plan A)**: Real benchmark evolution is non-monotonic; Super Agent records every round's full curve in `autobench_scoreboard.yaml`. Meta may optionally declare `base_version: v<k>` (restored cleanly via `workspace-lifecycle.mjs restore-spec`), while Super restores the last runnable snapshot **only on hard crashes** (`status: "benchmark_invalid"`, `task_count == 0`, or an integrity violation).
 
 ---
 
@@ -80,17 +78,15 @@ Executed automatically on every `pre_tool_use` call (inert outside active AutoBe
 
 ```text
 penguin-harness-autobench/
-├── package.json & tsconfig.json             # @penguinharness/autobench v0.1.1
-├── src/index.ts & ifaces.json               # 1 card, 4 Skills, 1 pre_tool_use hook
+├── package.json & tsconfig.json             # @penguinharness/autobench v0.2.0
+├── src/index.ts & ifaces.json               # 1 card, 4 Skills (zero hardcoded hooks!)
 ├── icon.svg & LICENSE & README.md
-├── docs/assets/                             # Architecture, Pipeline & Judge SVG diagrams
-├── hooks/
-│   └── guard-isolation.mjs                  # Fail-closed workspace & anti-cheating interceptor
+├── docs/assets/                             # Architecture, Pipeline & Judge/Docker Isolation SVGs
 ├── skills/
-│   ├── autobench-super/                     # Super Agent orchestrator + contracts + state machine
+│   ├── autobench-super/                     # Super Agent orchestrator + contracts + Docker/Harbor state machine
 │   │   ├── SKILL.md
 │   │   ├── references/{contracts.md, state-machine.md}
-│   │   └── scripts/workspace-lifecycle.mjs
+│   │   └── scripts/workspace-lifecycle.mjs  # Versioned dirs, Docker mount blueprints, snapshots & SHA-256 check
 │   ├── autobench-pipeline/                  # Flexible, parallel-capable Harbor synthesis building blocks
 │   │   ├── SKILL.md
 │   │   ├── references/{00-global-rules, 01-preprocess, 02-design-env,
@@ -104,11 +100,11 @@ penguin-harness-autobench/
 │       ├── SKILL.md
 │       └── references/{kb-query-protocol.md, evolution-policy.md}
 └── test/
-    └── plugin.test.mjs                      # 8 end-to-end automated unit & security tests
+    └── plugin.test.mjs                      # 8 end-to-end automated unit & integrity tests
 ```
 
 Three explicit subsystem contracts are documented in [`skills/autobench-super/references/contracts.md`](skills/autobench-super/references/contracts.md):
-- **Contract A**: Free-form user inputs → auto-generated `.autobench/workspaces/super/run_config.yaml` (no rigid input enums; connected model discovery & `enable_rsi_transfer` / `enable_external_kb` switches).
+- **Contract A**: Free-form user inputs → auto-generated `.autobench/workspaces/super/run_config.yaml` (Docker/Harbor isolation config, connected model discovery, Harbor + custom `dev_eval_cmd` RSI switches).
 - **Contract B**: `AutoBench-Knowledge-Base` structured query & index-grep fallback protocol.
 - **Contract C**: Canonical Harbor 1.0 task layout, `published_benchmark/` bundle, full synthesized-benchmark `public_traces/` export to Meta, `judge_raw_inputs.json`, and deterministic `judge_report.yaml`.
 
@@ -120,10 +116,10 @@ Three explicit subsystem contracts are documented in [`skills/autobench-super/re
 Enable `@penguinharness/autobench` and freely give Super Agent whatever inputs you have (local trace archives, Hugging Face Daily Papers / URLs, existing benchmarks, code repos, or prompts):
 
 ```text
-Use the `autobench-super` Skill. Inspect the free-form inputs I provide and check which models are actually connected in PenguinHarness (pausing to ask me only if fewer than 3 graded models are available), propose a flexible, parallel-capable V0 Harbor benchmark synthesis & fixed Judge evaluation plan, and wait for my go-ahead before launching.
+Use the `autobench-super` Skill. Inspect the free-form inputs I provide and check which models are actually connected in PenguinHarness (pausing to ask me only if fewer than 3 graded models are available), propose a flexible, parallel-capable V0 Harbor benchmark synthesis & Docker/Harbor-isolated Judge evaluation plan, and wait for my go-ahead before launching.
 ```
 
-### Run Local Unit & Security Tests (Zero External Dependencies)
+### Run Local Unit & Integrity Tests (Zero External Dependencies)
 
 ```bash
 node --test test/plugin.test.mjs
@@ -132,13 +128,13 @@ node --test test/plugin.test.mjs
 Expected output (**8/8 passing**):
 
 ```text
-✔ 1. Plugin manifest, ifaces.json, and all 4 SKILL.md frontmatters are valid
-✔ 2. Guard hook enforces fail-closed security, self-protection, held-out & solver isolation, and snapshot discipline
-✔ 3. Harbor validator publishes clean harbor_tasks/, rejects leaks/symlinks/untagged images, and escapes TOML
-✔ 4. Sanity check verifies canonical /logs/verifier/reward.txt, reward.json, and rejects false passes
-✔ 5. Judge score-report handles tied cross-model ladder, [10%, 70%] band, inversion rate, and RSI skip
-✔ 6. End-to-end Super -> Meta -> Judge -> Super lifecycle works without deadlock
-✔ 7. Judge cross-run isolation blocks sibling folders via path, relative traversal, symlinks, and shell
+✔ 1. Plugin manifest (v0.2.0, zero hooks), ifaces.json SHA-256, and all 4 SKILL.md frontmatters are valid
+✔ 2. Workspace lifecycle supports Docker bind-mount blueprints, atomic spec snapshots/restores, and fresh Judge folders
+✔ 3. Post-round SHA-256 verify-integrity allows 01..05 edits and catches 00-global-rules or judge tampering
+✔ 4. Harbor validator supports multi-stage Dockerfiles & delegated rewards, warns on .git, and rejects leaks
+✔ 5. Sanity check verifies canonical /logs/verifier/reward.{txt,json}, --continuous, --timeout, and rejects false passes
+✔ 6. Judge score-report handles tied ladder, [10%, 70%] band, needs_models metadata, and rejects NaN inputs
+✔ 7. Skills and references contain zero stale hardcoded guard-hook references
 ✔ 8. Natural numeric round sorting orders v2 before v10
 ℹ tests 8 · pass 8 · fail 0
 ```

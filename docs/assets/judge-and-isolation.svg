@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<svg width="880" height="318" viewBox="0 0 880 318" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="自研独立 Judge 三维评估与自动防作弊拦截脚本图">
+<svg width="880" height="318" viewBox="0 0 880 318" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="自研独立 Judge 三维评估与 Docker/Harbor 容器隔离架构图">
   <defs>
     <marker id="j-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
       <path d="M 0 1.4 L 8.6 5 L 0 8.6 z" fill="#1a73e8" />
@@ -24,18 +24,18 @@
 
   <!-- Center Fixed Judge (3-Ruler balanced layout) -->
   <rect x="224" y="18" width="388" height="282" rx="12" fill="#fffbeb" stroke="#f59e0b" stroke-width="1.5" />
-  <text x="242" y="43" font-family="ui-sans-serif, system-ui, PingFang SC, sans-serif" font-size="13.2" font-weight="700" fill="#92400e">autobench-judge（全新独立 Agent · 3 尺子零耦合）</text>
+  <text x="242" y="43" font-family="ui-sans-serif, system-ui, PingFang SC, sans-serif" font-size="13.2" font-weight="700" fill="#92400e">autobench-judge（全新独立实例 · 3 尺子零耦合）</text>
 
   <!-- Ruler 1 -->
   <rect x="240" y="58" width="356" height="58" rx="7" fill="#ffffff" stroke="#fde68a" stroke-width="1.2" />
   <text x="254" y="80" font-family="ui-sans-serif, system-ui, PingFang SC, sans-serif" font-size="12.2" font-weight="700" fill="#0b57d0">尺子 1 · 强弱偏序 &amp; 10%~70% 区间</text>
-  <text x="486" y="80" font-family="ui-sans-serif, system-ui, PingFang SC, sans-serif" font-size="10.2" fill="#64748b">自研 · 解题 Agent</text>
+  <text x="480" y="80" font-family="ui-sans-serif, system-ui, PingFang SC, sans-serif" font-size="10.2" fill="#64748b">Harbor 并行容器</text>
   <text x="254" y="102" font-family="ui-sans-serif, system-ui, PingFang SC, sans-serif" font-size="10.8" fill="#475569">≥3 梯度模型实考(不限厂商) · 强模型 10%~70% 防塌陷/饱和</text>
 
   <!-- Ruler 2 -->
   <rect x="240" y="126" width="356" height="58" rx="7" fill="#ffffff" stroke="#fde68a" stroke-width="1.2" />
   <text x="254" y="148" font-family="ui-sans-serif, system-ui, PingFang SC, sans-serif" font-size="12.2" font-weight="700" fill="#0b57d0">尺子 2 · RSI 闭环迁移</text>
-  <text x="434" y="148" font-family="ui-sans-serif, system-ui, PingFang SC, sans-serif" font-size="10.5" fill="#64748b">自研 · 无 Dev 自动跳过</text>
+  <text x="424" y="148" font-family="ui-sans-serif, system-ui, PingFang SC, sans-serif" font-size="10.2" fill="#64748b">支持 Harbor / 外部基准</text>
   <text x="254" y="170" font-family="ui-sans-serif, system-ui, PingFang SC, sans-serif" font-size="11.1" fill="#475569">在合成基准爬坡优化 → 在冻结独立 Dev 基准测真实 Δ</text>
 
   <!-- Ruler 3 -->
@@ -49,28 +49,28 @@
 
   <text x="418" y="289" text-anchor="middle" font-family="ui-sans-serif, system-ui, PingFang SC, sans-serif" font-size="10.5" font-weight="700" fill="#92400e">→ 输出 judge_report.yaml + 完整合成基准 Judge Trace 给 Meta</text>
 
-  <!-- Right Panel: 5 Anti-Cheating Interceptor Rules -->
+  <!-- Right Panel: Docker & Harbor OS-Level Isolation (Zero Hardcoded Hooks!) -->
   <rect x="636" y="18" width="224" height="282" rx="12" fill="#0f172a" />
-  <text x="748" y="42" text-anchor="middle" font-family="ui-sans-serif, system-ui, PingFang SC, sans-serif" font-size="13" font-weight="700" fill="#ffffff">🛡️ 自动防作弊拦截脚本</text>
-  <text x="748" y="60" text-anchor="middle" font-family="ui-monospace, Menlo, monospace" font-size="10" fill="#93c5fd">hooks/guard-isolation.mjs</text>
+  <text x="748" y="42" text-anchor="middle" font-family="ui-sans-serif, system-ui, PingFang SC, sans-serif" font-size="13" font-weight="700" fill="#ffffff">🐳 Docker &amp; Harbor 隔离</text>
+  <text x="748" y="60" text-anchor="middle" font-family="ui-sans-serif, system-ui, PingFang SC, sans-serif" font-size="10.2" fill="#93c5fd">零硬编码 Hook · 容器挂载边界</text>
 
   <rect x="652" y="72" width="192" height="39" rx="6" fill="#1e293b" />
-  <text x="664" y="88" font-family="ui-monospace, Menlo, monospace" font-size="10" font-weight="700" fill="#a7f3d0">0. SELF_PROTECTED</text>
-  <text x="664" y="103" font-family="ui-sans-serif, system-ui, PingFang SC, sans-serif" font-size="10.4" fill="#cbd5e1">禁改守卫、状态与 00 全局规则</text>
+  <text x="664" y="88" font-family="ui-monospace, Menlo, monospace" font-size="10" font-weight="700" fill="#a7f3d0">1. MOUNT_BOUNDARY</text>
+  <text x="664" y="103" font-family="ui-sans-serif, system-ui, PingFang SC, sans-serif" font-size="10.3" fill="#cbd5e1">按需挂 :ro / :rw，不挂即物理不可见</text>
 
   <rect x="652" y="117" width="192" height="39" rx="6" fill="#1e293b" />
-  <text x="664" y="133" font-family="ui-monospace, Menlo, monospace" font-size="10" font-weight="700" fill="#fbbf24">1. FIXED_JUDGE</text>
-  <text x="664" y="148" font-family="ui-sans-serif, system-ui, PingFang SC, sans-serif" font-size="10.4" fill="#cbd5e1">保护固定 Judge 不被篡改</text>
+  <text x="664" y="133" font-family="ui-monospace, Menlo, monospace" font-size="10" font-weight="700" fill="#fbbf24">2. HARBOR_SANDBOX</text>
+  <text x="664" y="148" font-family="ui-sans-serif, system-ui, PingFang SC, sans-serif" font-size="10.3" fill="#cbd5e1">解题容器不含 tests/，完赛后注入验分</text>
 
   <rect x="652" y="162" width="192" height="39" rx="6" fill="#1e293b" />
-  <text x="664" y="178" font-family="ui-monospace, Menlo, monospace" font-size="10" font-weight="700" fill="#f87171">2. NO_LEAK_&amp;_CHEAT</text>
-  <text x="664" y="193" font-family="ui-sans-serif, system-ui, PingFang SC, sans-serif" font-size="10.4" fill="#cbd5e1">仅隔外部 Dev/Heldout 与解题作弊</text>
+  <text x="664" y="178" font-family="ui-monospace, Menlo, monospace" font-size="10" font-weight="700" fill="#f87171">3. EXTERNAL_BENCH_RO</text>
+  <text x="664" y="193" font-family="ui-sans-serif, system-ui, PingFang SC, sans-serif" font-size="10.3" fill="#cbd5e1">Dev/Heldout 绝不挂载进 Meta 容器</text>
 
   <rect x="652" y="207" width="192" height="39" rx="6" fill="#1e293b" />
-  <text x="664" y="223" font-family="ui-monospace, Menlo, monospace" font-size="10" font-weight="700" fill="#93c5fd">3. JUDGE_ISOLATION</text>
-  <text x="664" y="238" font-family="ui-sans-serif, system-ui, PingFang SC, sans-serif" font-size="10.4" fill="#cbd5e1">新 Judge 严禁读旧 Judge 目录</text>
+  <text x="664" y="223" font-family="ui-monospace, Menlo, monospace" font-size="10" font-weight="700" fill="#93c5fd">4. FRESH_JUDGE_RUN</text>
+  <text x="664" y="238" font-family="ui-sans-serif, system-ui, PingFang SC, sans-serif" font-size="10.3" fill="#cbd5e1">每轮全新 Judge 容器，不挂旧目录</text>
 
   <rect x="652" y="252" width="192" height="39" rx="6" fill="#1e293b" />
-  <text x="664" y="268" font-family="ui-monospace, Menlo, monospace" font-size="10" font-weight="700" fill="#5eead4">4. WORKSPACE_&amp;_SNAP</text>
-  <text x="664" y="283" font-family="ui-sans-serif, system-ui, PingFang SC, sans-serif" font-size="10.4" fill="#cbd5e1">当轮目录写隔离 + 改前必快照</text>
+  <text x="664" y="268" font-family="ui-monospace, Menlo, monospace" font-size="10" font-weight="700" fill="#5eead4">5. POST_SHA256_CHECK</text>
+  <text x="664" y="283" font-family="ui-sans-serif, system-ui, PingFang SC, sans-serif" font-size="10.3" fill="#cbd5e1">轮末轻哈希核验 + 改前原子快照</text>
 </svg>

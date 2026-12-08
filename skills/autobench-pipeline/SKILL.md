@@ -1,7 +1,7 @@
 ---
 name: autobench-pipeline
 description: Flexible, parallel-capable Harbor 1.0 benchmark synthesis pipeline — outlines essential V0 building blocks (data cleaning & task mining, instruction authoring, rubric/verifier construction, environment synthesis, calibration & review) while keeping topology, ordering, and fan-out open for V0 adaptation and V1+ search.
-version: 2026.12.07.6
+version: 2026.12.08.1
 ---
 
 # AutoBench Harbor Synthesis Pipeline (`autobench-pipeline`)
