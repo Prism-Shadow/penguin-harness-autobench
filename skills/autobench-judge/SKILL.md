@@ -1,7 +1,7 @@
 ---
 name: autobench-judge
 description: Self-contained fixed 3-ruler Judge skill for AutoBench — runs inside a fresh isolated instance with Harbor/Docker container isolation (zero coupling to external plugins, zero hardcoded hooks) and exports full synthesized-benchmark results and Judge traces to Meta while keeping external Dev/Held-out isolated.
-version: 2026.12.08.1
+version: 2026.12.08.2
 ---
 
 # AutoBench Fixed Judge (`autobench-judge`)
@@ -15,7 +15,7 @@ During an entire evolution generation (`V0 → Vt`), your rulers, rubrics, and g
 1. **Brand-new Agent + fresh folder & Docker/Harbor container isolation on every run**: Execute strictly inside your newly created `judge_workspace` (`.autobench/workspaces/judge/<round>_<uid>/`). Never read or reuse state from any previous Judge folder; prior Judge folders stay preserved on disk strictly for offline human inspection and are never mounted into your container.
 2. **Harbor Container Isolation for Solvers & Verifiers**:
    - Every Solver executes inside a fresh Harbor Docker container built solely from the task's `environment/Dockerfile` (which NEVER contains `solution/` or `tests/`). Multiple models and tasks can run in **full parallel** with zero false restrictions on `pytest tests/`, `cd ..`, or `git`!
-   - Inject `tests/` and execute `tests/test.sh` ONLY **after** the Solver finishes (collecting `/logs/verifier/reward.{txt,json}` cleanly outside Solver reach).
+   - **No Tight Wall-Clock Solver Time Budgets**: Let every Solver run to **natural completion** (`completed` / `idle`) before grading — never cut off an actively reasoning model with a short wall-clock timeout (e.g., `180s`–`300s`), which conflates thinking/API speed with true engineering capability. Inject `tests/` and execute `tests/test.sh` ONLY **after** the Solver naturally finishes (collecting `/logs/verifier/reward.{txt,json}` cleanly outside Solver reach).
 3. **Full Synthesized-Benchmark Results & Judge Trace Export (`public_traces/`)**:
    - Because our goal is to build the strongest possible benchmark, `Meta Agent` MUST see **both Judge's full results AND Judge's full execution traces on our synthesized benchmark**!
    - Write ALL synthesized-benchmark evaluation artifacts cleanly into `<judge_workspace>/public_traces/` so Super Agent hands them straight into `workspaces/meta/v<t>/traces/judge_traces/`:
