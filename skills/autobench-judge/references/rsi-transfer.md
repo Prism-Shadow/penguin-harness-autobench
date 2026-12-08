@@ -15,15 +15,24 @@ Measure **genuine downstream utility** directly inside the Judge without couplin
    - Parse the resulting normalized score in `[0, 1]` (e.g., `pass / (pass + fail)` from `catalog_receipt.json` in `Doc2Harness`).
 
 ## Self-Contained Execution (Docker / Harbor Isolated)
-1. **Clean Baseline Measurement (`dev_baseline`)**:
-   - Initialize a clean, minimal baseline Test Agent artifact (a fixed, concise starter system-prompt / skill file — kept identical across `V0 → Vt`) inside `<judge_workspace>/env/rsi_eval/`.
-   - **Baseline Caching**: If Super Agent passes a verified `dev_baseline` cached from `V0` (since neither the starter Test Agent nor the frozen `dev_benchmark_dir` changes across rounds), reuse it directly; otherwise measure it cleanly on `dev_benchmark_dir` inside `<judge_workspace>/judge_private/dev_eval/baseline/`.
-2. **Lightweight Self-Contained RSI Loop on Synthesized Benchmark (`V<t>`)**:
-   - Spawn an isolated **Optimizer sub-agent** paired with a clean clone of the baseline Test Agent, using ONLY our synthesized Harbor benchmark (`benchmark_dir/harbor_tasks`, executed in Harbor Docker containers where Solvers never see `solution/` or `tests/` and NEVER have `dev_benchmark_dir` mounted!) for a fixed small round budget (e.g., `3` bounded prompt/skill optimization iterations with pinned model settings).
-   - Record `train_gain = best_train_score - initial_train_score`, and export the Optimizer's full trajectories and prompt/skill edits performed **on our synthesized benchmark** into `<judge_workspace>/public_traces/ruler2_rsi_traces/` so Meta Agent can see what capability (or shortcut) the synthesized benchmark actually taught!
-3. **Frozen Dev Transfer Measurement (`dev_after_rsi`)**:
-   - Freeze the evolved Test Agent artifact (prompt/skill edits produced on `V<t>`) and evaluate it on the independent frozen `dev_benchmark_dir` (`harbor` or `custom` via `dev_eval_cmd`) → record `dev_after_rsi` (keep all raw `eval_dev/` files, custom evaluator logs, and Dev-side solver trajectories strictly inside `<judge_workspace>/judge_private/`, exporting ONLY aggregate `dev_baseline`, `dev_after_rsi`, `dev_delta` to `public_traces/`).
-4. **Transfer Signal**:
+
+> **Critical Controlled-Comparison Invariant (Applies to BOTH `harbor` and `custom` Dev Formats)**:
+> - **NEVER** evaluate an unimplemented empty starter skeleton (e.g., a stub raising `NotImplementedError`) as `dev_baseline`, and **NEVER** let Judge itself read the Dev specification and hand-code the `dev_after_rsi` artifact! Doing so compares an empty stub against Judge-written code and creates a meaningless fake transfer gain.
+> - `dev_baseline` and `dev_after_rsi` MUST be produced by the **EXACT SAME target Solver model** (running at its highest supported thinking intensity to natural completion, with identical starter environment and task inputs), differing **ONLY** in whether the frozen RSI guidance/playbook/skills learned solely from our synthesized benchmark are attached!
+> - **Zero Dev Leakage into the RSI Playbook**: The RSI Optimizer MUST run as a **fresh, isolated sub-agent** that sees ONLY our synthesized benchmark (`benchmark_dir/harbor_tasks`) and Solver trajectories on those synthesized tasks — NEVER Judge's conversation history (if Judge touched `dev_benchmark_dir`) and NEVER any file, CLI flag, hook name, filename, or requirement from `dev_benchmark_dir`.
+
+1. **Isolated RSI Loop on Synthesized Benchmark (`V<t>`) — Run BEFORE Any Dev Spec Exposure**:
+   - Pin a clean target Solver model (typically a mid-tier model from the ladder with meaningful headroom, running at its highest supported thinking intensity to natural completion) and a minimal baseline Test Agent prompt/skill artifact (kept identical across `V0 → Vt`).
+   - Measure `initial_train_score` of this baseline target Solver on `benchmark_dir/harbor_tasks` (reusing the clean Ruler 1 score of that same model when settings match).
+   - Spawn a **brand-new isolated RSI Optimizer sub-agent** (zero `dev_benchmark_dir` access or mention!) to analyze Solver failures strictly on our synthesized Harbor tasks and synthesize a compact, domain-general evolved guidance artifact (prompt/playbook/skills) over a bounded optimization budget (e.g., `1–3` iterations).
+   - Measure `best_train_score` of the **exact same target Solver** with the frozen evolved guidance attached on `benchmark_dir/harbor_tasks` → record `train_gain = best_train_score - initial_train_score`, and export the Optimizer's full trajectories and clean evolved playbook/skill edits into `<judge_workspace>/public_traces/ruler2_rsi_traces/`.
+2. **Controlled Apples-to-Apples Frozen Dev Measurement (`dev_baseline` vs. `dev_after_rsi`)**:
+   - **Standard `harbor` Dev benchmark**: Run the **same target Solver** on `dev_benchmark_dir` in two isolated sweeps — once with the baseline prompt (`dev_baseline`, cacheable across rounds since neither starter prompt nor frozen Dev changes) and once with the frozen evolved guidance attached (`dev_after_rsi`).
+   - **Custom build-from-spec Dev benchmark (e.g., `Doc2Harness`)**: Spawn **two fresh, independent runs of the exact same target Solver model** (at highest thinking intensity, natural completion), each starting from an identical clean copy of the Dev starter skeleton + Dev spec inside `<judge_workspace>/judge_private/dev_eval/`:
+     - **Baseline Build (`dev_baseline`)**: Target Solver receives ONLY the Dev starter skeleton + Dev spec (no RSI playbook) → builds `baseline_built_artifact/` → graded by `dev_eval_cmd` (cacheable across rounds).
+     - **After-RSI Build (`dev_after_rsi`)**: Exact same Target Solver receives the identical Dev starter skeleton + Dev spec **plus the frozen, leak-free RSI playbook/skills** induced strictly from our synthesized benchmark → builds `evolved_built_artifact/` → graded by `dev_eval_cmd`.
+   - Keep all raw `eval_dev/` files, custom evaluator logs, and Dev-side solver build trajectories strictly inside `<judge_workspace>/judge_private/`, exporting ONLY aggregate `dev_baseline`, `dev_after_rsi`, and `dev_delta` to `public_traces/`.
+3. **Transfer Signal**:
    - `dev_delta = dev_after_rsi - dev_baseline`.
    - Diagnostic interpretation:
      - `train_gain > 0` AND `dev_delta > 0`: genuine generalizable benchmark signal.
