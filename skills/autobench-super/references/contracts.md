@@ -45,6 +45,7 @@ evaluation:
     - { name: mid-model,      expected_rank: 2, provider: <provider>, model_id: <model_id> }
     - { name: frontier-model, expected_rank: 3, provider: <provider>, model_id: <model_id> }
   strong_model_healthy_band: [0.10, 0.70]  # >=10% anti-collapse floor, <=70% anti-saturation ceiling
+  ruler1_runs_per_task: 3             # default @3 (3 independent trials per model-task: avg@3 primary + pass@3 / pass^3)
   mode: user                          # user (default: human sampling OFF) | dev_exp (optional sampling ON)
 ```
 
@@ -146,10 +147,11 @@ Passed directly to `skills/autobench-judge/scripts/score-report.mjs`:
   "status": "ok",
   "round_id": "v0",
   "domain": "harness",
+  "runs_per_task": 3,
   "tiers": [
-    { "name": "weak-model",     "expected_rank": 1, "task_scores": [0, 0, 1, 0], "pass_rate": 0.25 },
-    { "name": "mid-model",      "expected_rank": 2, "task_scores": [1, 0, 1, 0], "pass_rate": 0.50 },
-    { "name": "frontier-model", "expected_rank": 3, "task_scores": [1, 1, 1, 0], "pass_rate": 0.65 }
+    { "name": "weak-model",     "expected_rank": 1, "task_trials": [[0, 0, 0], [0, 0, 0], [1, 0, 0], [0, 0, 0]] },
+    { "name": "mid-model",      "expected_rank": 2, "task_trials": [[1, 1, 0], [0, 1, 0], [1, 1, 1], [0, 0, 0]] },
+    { "name": "frontier-model", "expected_rank": 3, "task_trials": [[1, 1, 1], [1, 1, 0], [1, 1, 1], [0, 0, 0]] }
   ],
   "rsi_transfer": {
     "enabled": true,
@@ -190,12 +192,21 @@ domain: "harness"
 task_count: 20
 rulers:
   partial_order:
+    runs_per_task: 3
     kendall_tau: 1
     tier_spread: 0.4
     scores_by_tier:
       "weak-model": 0.2
       "mid-model": 0.42
       "frontier-model": 0.6
+    pass_at_3_by_tier:
+      "weak-model": 0.25
+      "mid-model": 0.75
+      "frontier-model": 0.75
+    pass_all_3_by_tier:
+      "weak-model": 0
+      "mid-model": 0.25
+      "frontier-model": 0.5
     strongest_tier: "frontier-model"
     strongest_tier_score: 0.6        # Healthy band: [0.10, 0.70]
     strongest_tier_pass_rate: 0.6    # Must stay <= 0.70 (anti-saturation cap)

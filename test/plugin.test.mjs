@@ -274,3 +274,35 @@ test("6. Natural numeric round sorting orders v2 before v10", () => {
   assert.deepEqual(names, ["v0", "v1", "v2", "v9", "v10"]);
   fs.rmSync(tmp, { recursive: true, force: true });
 });
+
+test("7. Judge score-report natively aggregates @3 task_trials into avg@3, pass@3, and pass^3", () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "autobench-at3-"));
+  const at3Json = path.join(tmp, "at3.json");
+  fs.writeFileSync(
+    at3Json,
+    JSON.stringify({
+      status: "ok",
+      round_id: "v0",
+      domain: "harness",
+      runs_per_task: 3,
+      tiers: [
+        { name: "weak", expected_rank: 1, task_trials: [[0, 0, 0], [0, 0, 0], [1, 0, 0], [0, 0, 0]] },
+        { name: "mid", expected_rank: 2, task_trials: [[1, 1, 0], [0, 1, 0], [1, 1, 1], [0, 0, 0]] },
+        { name: "strong", expected_rank: 3, task_trials: [[1, 1, 1], [1, 1, 0], [1, 1, 1], [0, 0, 0]] },
+      ],
+      rsi_transfer: { enabled: false },
+      rubric_audit: { mode: "user", mean_quality_score: 0.9, pass_rate: 0.85, top_defect_tags: [] },
+    })
+  );
+  const yamlOut = execFileSync("node", [SCORE_SCRIPT, at3Json], { encoding: "utf8" });
+  assert.match(yamlOut, /runs_per_task: 3\b/);
+  assert.match(yamlOut, /kendall_tau: 1\b/);
+  assert.match(yamlOut, /"weak": 0\.0833\b/);
+  assert.match(yamlOut, /"mid": 0\.5\b/);
+  assert.match(yamlOut, /"strong": 0\.6667\b/);
+  assert.match(yamlOut, /strongest_tier_pass_rate: 0\.6667\b/);
+  assert.match(yamlOut, /strong_model_saturated: false/);
+  assert.match(yamlOut, /pass_at_3_by_tier:/);
+  assert.match(yamlOut, /pass_all_3_by_tier:/);
+  fs.rmSync(tmp, { recursive: true, force: true });
+});

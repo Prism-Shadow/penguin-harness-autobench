@@ -94,23 +94,56 @@ function main() {
 
   const status = raw.status || "ok";
   const rawTiers = Array.isArray(raw.tiers) ? raw.tiers : [];
+  let inferredRuns = Number.isInteger(raw.runs_per_task) && raw.runs_per_task > 0 ? raw.runs_per_task : null;
   const tiers = rawTiers.map((t, idx) => {
     const name = String(t.name || `tier_${idx + 1}`);
     const expectedRank = Number(t.expected_rank ?? idx + 1);
     if (!Number.isFinite(expectedRank)) {
       throw new Error(`Invalid expected_rank for tier '${name}'`);
     }
-    const scores = (t.task_scores || []).map((s, si) => toFiniteScore(s, `${name}[${si}]`));
+    const taskTrials = Array.isArray(t.task_trials)
+      ? t.task_trials.map((trials, si) => {
+          if (!Array.isArray(trials) || trials.length === 0) {
+            throw new Error(`Invalid task_trials for ${name}[${si}] (expected non-empty array)`);
+          }
+          if (inferredRuns === null) inferredRuns = trials.length;
+          return trials.map((r, ri) => toFiniteScore(r, `${name}[${si}].trial[${ri}]`));
+        })
+      : null;
+    const scores = Array.isArray(t.task_scores)
+      ? t.task_scores.map((s, si) => toFiniteScore(s, `${name}[${si}]`))
+      : taskTrials
+        ? taskTrials.map((trials) => mean(trials))
+        : [];
+    const passAtK =
+      t.pass_at_k !== undefined && t.pass_at_k !== null
+        ? toFiniteScore(t.pass_at_k, `${name}.pass_at_k`)
+        : taskTrials && taskTrials.length > 0
+          ? mean(taskTrials.map((trials) => (trials.some((r) => r >= 1) ? 1 : 0)))
+          : null;
+    const passAllK =
+      t.pass_all_k !== undefined && t.pass_all_k !== null
+        ? toFiniteScore(t.pass_all_k, `${name}.pass_all_k`)
+        : taskTrials && taskTrials.length > 0
+          ? mean(taskTrials.map((trials) => (trials.every((r) => r >= 1) ? 1 : 0)))
+          : null;
+    const trialPassRates = taskTrials
+      ? taskTrials.map((trials) => mean(trials.map((r) => (r >= 1 ? 1 : 0))))
+      : null;
     return {
       name,
       expected_rank: expectedRank,
       task_scores: scores,
+      task_trials: taskTrials,
       pass_rate: t.pass_rate !== undefined && t.pass_rate !== null ? toFiniteScore(t.pass_rate, `${name}.pass_rate`) : null,
       task_pass_rates: Array.isArray(t.task_pass_rates)
         ? t.task_pass_rates.map((s, si) => toFiniteScore(s, `${name}.task_pass_rates[${si}]`))
-        : null,
+        : trialPassRates,
+      pass_at_k: passAtK,
+      pass_all_k: passAllK,
     };
   });
+  const runsPerTask = inferredRuns ?? 1;
 
   // Validate uniform task_scores length across all tiers when tiers exist
   const taskCount = tiers.length > 0 ? tiers[0].task_scores.length : Number(raw.task_count || 0);
@@ -261,6 +294,21 @@ function main() {
       ? ["    scores_by_tier:", ...tiers.map((t, idx) => `      ${yStr(t.name)}: ${tierMeans[idx]}`)]
       : ["    scores_by_tier: {}"];
 
+  const hasPassAtK = tiers.length > 0 && tiers.some((t) => t.pass_at_k !== null);
+  const passAtKLines = hasPassAtK
+    ? [
+        `    pass_at_${runsPerTask}_by_tier:`,
+        ...tiers.map((t) => `      ${yStr(t.name)}: ${t.pass_at_k !== null ? r4(t.pass_at_k) : "null"}`),
+      ]
+    : [];
+  const hasPassAllK = tiers.length > 0 && tiers.some((t) => t.pass_all_k !== null);
+  const passAllKLines = hasPassAllK
+    ? [
+        `    pass_all_${runsPerTask}_by_tier:`,
+        ...tiers.map((t) => `      ${yStr(t.name)}: ${t.pass_all_k !== null ? r4(t.pass_all_k) : "null"}`),
+      ]
+    : [];
+
   const defectLines =
     defectTags.length > 0
       ? ["    top_defect_tags:", ...defectTags.map((d) => `      - { tag: ${yStr(d.tag)}, count: ${Number(d.count || 0)} }`)]
@@ -298,9 +346,12 @@ function main() {
     `task_count: ${taskCount}`,
     "rulers:",
     "  partial_order:",
+    `    runs_per_task: ${runsPerTask}`,
     `    kendall_tau: ${tau}`,
     `    tier_spread: ${tierSpread}`,
     ...tierMapLines,
+    ...passAtKLines,
+    ...passAllKLines,
     `    strongest_tier: ${strongestEntry ? yStr(strongestEntry.t.name) : "null"}`,
     `    strongest_tier_score: ${strongestScore}`,
     `    strongest_tier_pass_rate: ${strongestPassRate}`,

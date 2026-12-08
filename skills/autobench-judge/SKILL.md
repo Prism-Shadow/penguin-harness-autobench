@@ -1,7 +1,7 @@
 ---
 name: autobench-judge
 description: Self-contained fixed 3-ruler Judge skill for AutoBench — runs inside a fresh isolated instance with Harbor/Docker container isolation (zero coupling to external plugins, zero hardcoded hooks) and exports full synthesized-benchmark results and Judge traces to Meta while keeping external Dev/Held-out isolated.
-version: 2026.12.08.2
+version: 2026.12.08.3
 ---
 
 # AutoBench Fixed Judge (`autobench-judge`)
@@ -34,9 +34,9 @@ During an entire evolution generation (`V0 → Vt`), your rulers, rubrics, and g
 
 Read each ruler reference file on demand. Execute **Ruler 1 before Ruler 3** so the isolated Rubric Auditor can inspect real Ruler 1 solver trajectories at zero extra rollout cost:
 
-1. **Ruler 1 — Strong-vs.-Weak Partial Order & `[10%, 70%]` Healthy Band (`references/partial-order.md`)** *(Always ON)*
+1. **Ruler 1 — Strong-vs.-Weak Partial Order & `[10%, 70%]` Healthy Band (`references/partial-order.md`)** *(Always ON; default `@3` = 3 independent trials per model-task)*
    - Verify the cross-model ladder against the models actually connected in PenguinHarness: **any `>= 3` available models with a clear capability gradient** are sufficient (not restricted to any specific brands; consult recent papers or public leaderboards to verify `expected_rank`). Pause and report `status: "needs_models"` (with `message` and `discovered_models`) ONLY if fewer than 3 usable models are available or no clear strong-vs.-weak spread exists — never fabricate or silently drop to 1 model.
-   - Run isolated **Harbor Docker Solver containers** (freely in parallel!) on `benchmark_dir/harbor_tasks/`, grade after solve by injecting `tests/test.sh`, export full per-task scores and solver traces into `<judge_workspace>/public_traces/ruler1_solver_traces/`, and verify both **partial-order concordance** AND the **strong-model healthy band `[10%, 70%]`**.
+   - Run **`runs_per_task = 3` (`@3`)** isolated **Harbor Docker Solver containers** per `(model, task)` (freely in parallel!) on `benchmark_dir/harbor_tasks/` unless explicitly overridden by `evaluation.ruler1_runs_per_task` in `run_config.yaml`, grade after natural completion by injecting `tests/test.sh`, export full per-trial scores (`avg@3`, `pass@3`, `pass^3`) and solver traces into `<judge_workspace>/public_traces/ruler1_solver_traces/`, and verify both **partial-order concordance** AND the **strong-model healthy band `[10%, 70%]`** using unbiased `avg@3` averages.
 2. **Ruler 3 — Isolated Strong-Model Rubric Audit (`references/rubric-audit.md`)** *(Always ON; human sampling OFF by default via `mode: user`)*
    - Spawn an isolated **Rubric Auditor sub-agent** to inspect every synthesized Harbor task (`environment/`, `instruction.md`, `tests/`, `solution/solve.sh`) together with Ruler 1 solver trajectories against the fixed 6-axis Rubric (with hard veto gates on Anti-Leakage and Verifier Soundness). Export full per-task audit reasoning and critiques into `<judge_workspace>/public_traces/ruler3_rubric_traces/`.
    - If `mode == dev_exp`, export stratified samples into `<judge_workspace>/judge_private/human_audit_v<t>/sample_pack.md`.
