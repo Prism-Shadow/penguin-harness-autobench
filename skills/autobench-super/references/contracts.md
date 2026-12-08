@@ -131,12 +131,18 @@ To help Meta Agent diagnose weaknesses and craft the strongest possible benchmar
 ```text
 <judge_workspace>/public_traces/
 ├── judge_report.yaml              # Full 3-ruler protocol YAML
-├── per_task_scores.json           # Per-task x per-model score matrix & inversion flags
+├── per_task_scores.json           # Per-task x per-model score matrix, inversion flags & per-trial MMSP cost
+├── cost_summary.json              # Judge cost summary (by Ruler & model) via Penguin's MMSP 3-bucket algorithm
 ├── ruler1_solver_traces/          # Full solver trajectories & verifier outputs on synthesized tasks
 ├── ruler3_rubric_traces/          # Full Rubric Auditor reasoning, 6-axis scores & per-task critiques
 ├── ruler2_rsi_traces/             # Full RSI Optimizer trajectories on synthesized tasks + aggregate Dev metrics
 └── judge_execution_trace/         # Judge's own step-by-step evaluation log (external Dev/Held-out redacted)
 ```
+
+> **MMSP Cost Accounting Convention (Aligned with Penguin Official Pricing)**: Every round's synthesis (`stage_logs/cost_summary.json`), Judge evaluation (`public_traces/cost_summary.json`), and Super scoreboard (`autobench_scoreboard.yaml`) record token usage and USD cost using Penguin's official **MMSP three-bucket pricing algorithm** (matching `penguin cost` and Penguin's model catalog `/docs/models`):
+> - **Three token buckets** (USD per million tokens): `cache_read` (cache-hit input rate), `cache_write` (cache-write rate, or standard input rate for vendors without a separate cache-write fee), and `output` (thinking + reply output rate).
+> - **Formula**: `(cache_read * rate_cache_read + cache_write * rate_cache_write + output * rate_output) / 1e6`, applying off-peak rates when the model's MMSP/Penguin catalog entry specifies an off-peak discount window and the request timestamp falls outside peak hours (peak rates otherwise).
+> - On PenguinHarness, agents can directly query `penguin cost --by session --json` / `--by model --json` or sum per-request `token_usage` buckets against the Project's MMSP pricing table so per-task solve cost, Judge cost, Synthesis cost, and cost per valid task stay 100% consistent with Penguin's Cost Center.
 
 > **Isolation Boundary**: Raw external `eval_dev/` & `eval_heldout/` task contents, Dev-side solver trajectories, and offline `dev_exp` human-audit packs stay strictly inside `<judge_workspace>/judge_private/` and are NEVER copied into `public_traces/`.
 

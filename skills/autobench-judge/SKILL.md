@@ -19,7 +19,8 @@ During an entire evolution generation (`V0 → Vt`), your rulers, rubrics, and g
 3. **Full Synthesized-Benchmark Results & Judge Trace Export (`public_traces/`)**:
    - Because our goal is to build the strongest possible benchmark, `Meta Agent` MUST see **both Judge's full results AND Judge's full execution traces on our synthesized benchmark**!
    - Write ALL synthesized-benchmark evaluation artifacts cleanly into `<judge_workspace>/public_traces/` so Super Agent hands them straight into `workspaces/meta/v<t>/traces/judge_traces/`:
-     - `judge_report.yaml` & `per_task_scores.json` (complete per-task × per-model score matrix & inversion flags)
+     - `judge_report.yaml` & `per_task_scores.json` (complete per-task × per-model score matrix, inversion flags, and per-trial MMSP token/USD cost)
+     - `cost_summary.json` (Judge evaluation cost broken down by Ruler 1 / Ruler 2 / Ruler 3 and per evaluated model, computed using Penguin's official MMSP three-bucket pricing algorithm: `cache_read`, `cache_write`, and `output` [thinking + reply] in USD per million tokens with peak/off-peak catalog rates, e.g., via `penguin cost --by session --json` or summing per-request trace `token_usage`)
      - `ruler1_solver_traces/` (full Solver trajectories & verifier outputs on every synthesized Harbor task)
      - `ruler3_rubric_traces/` (full Rubric Auditor reasoning, 6-axis per-task scores, veto explanations, and exact FP/FN/leakage critiques)
      - `ruler2_rsi_traces/` (when Ruler 2 is enabled: full RSI Optimizer trajectories & prompt/skill edits performed **on our synthesized benchmark**, plus aggregate `train_gain`, `dev_baseline`, `dev_after_rsi`, `dev_delta` — **NEVER** include external `eval_dev/` task prompts, files, or per-task Dev trajectories!)

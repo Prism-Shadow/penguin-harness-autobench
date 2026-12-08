@@ -16,7 +16,8 @@ Even in `V0`, the synthesis pipeline MUST own its own quality bar before handing
      - **Too Easy / Saturated**: Trivially solved with minimal reasoning (risks pushing Judge strong-model scores > 70%) → harden engineering depth, remove hints, add realistic cross-module edge cases, and re-verify.
      - **Broken / Ambiguous**: Strong model fails due to unclear prompt, broken environment, or false-negative verifier → repair the offending stage (bounded retries) or drop and replace from `clean_seeds.jsonl`.
      - **Healthy Band**: Solvable via careful engineering reasoning while genuinely differentiating weaker vs. stronger agents → keep.
-4. **Emit Clean Harbor 1.0 Output (`<round_dir>/published_benchmark/`)**:
+4. **Emit Clean Harbor 1.0 Output (`<round_dir>/published_benchmark/`) & Cost Summary**:
    - Design whatever packaging/hygiene checks fit your domain (e.g., stripping `.git`/`__pycache__`/`node_modules`, checking Dockerfiles for leakage, writing an optional `manifest.json`) and emit the clean runnable Harbor 1.0 task directories to `<round_dir>/published_benchmark/harbor_tasks/<task_id>/`, saving your review and calibration logs under `<round_dir>/stage_logs/` for `V1+` analysis.
+   - Record the round's synthesis, review, and calibration token usage and USD cost in `<round_dir>/stage_logs/cost_summary.json`, calculated via Penguin's official MMSP three-bucket pricing algorithm (`cache_read`, `cache_write`, and `output` [thinking + reply] in USD per million tokens with peak/off-peak catalog rates — e.g., via `penguin cost --by session --json` or summing trace `token_usage` records) so Super Agent and Meta Agent can track cost per valid task across rounds.
 
 > **Open Design Space (`V0` & `V1+`)**: Meta Agent has 100% freedom over script architecture, review protocols, calibration schemas, multi-model ladders, adversarial red-teaming, and repair routing — judged solely by real Harbor execution and the Fixed Judge's three rulers.
