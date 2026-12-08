@@ -18,7 +18,7 @@ This Skill outlines the **essential building blocks** of a Harbor 1.0 benchmark 
   5. **Calibration & Self-Review (`05-review-calibrate.md`)** — run executable sanity verification (`check-sanity.mjs`: Oracle=1, No-op=0), self-review consistency, and pre-calibrate difficulty before publishing.
 - **Parallelism & Open Topology Encouraged**:
   - You do **NOT** have to execute strictly one task at a time or lock into a single fixed arrow!
-  - For example, an upstream **Miner / Planner Agent** can scan cleaned seeds and extract a diverse pool of candidate task blueprints, then fan out **multiple parallel synthesis pipelines / worker sub-agents** to construct, calibrate, and review tasks concurrently.
+  - For example, an upstream **Miner Agent** can scan cleaned seeds and extract a diverse pool of candidate task blueprints, then fan out **multiple parallel synthesis pipelines / worker sub-agents** to construct, calibrate, and review tasks concurrently.
   - Depending on the input modality, a pipeline may draft task ideas and rubrics before building environments, build environments before prompts, or co-design them iteratively and route feedback to whichever stage needs repair.
   - Keep `V0` lightweight and heuristic (verify end-to-end wiring with 1 quick pilot task before fanning out in parallel), leaving generous search space for `Meta Agent` to optimize pipeline topology, division of labor, and domain methodology during `V1 → Vt`.
 

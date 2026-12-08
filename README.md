@@ -30,7 +30,7 @@ Rather than locking `V0` into one rigid single-threaded ordering, `autobench-pip
 
 1. **Free-Form User Inputs → Data Cleaning & Task Mining (`01-preprocess.md`)**:
    - Users freely supply any combination of execution traces, harness-development traces, Hugging Face Daily Papers / arXiv links, existing benchmarks, repositories, logs, or prompts — no fixed `source_type` enum or hand-written manifest required.
-   - Clean/denoise raw inputs, prevent contamination, and optionally use an upstream **Miner / Planner Agent** to extract diverse candidate task blueprints into `workspace/clean_seeds.jsonl` (saving the heuristic plan in `workspace/preprocess_plan.md` / `v0_data_heuristics.md`).
+   - Clean/denoise raw inputs, prevent contamination, and optionally use an upstream **Miner Agent** to extract diverse candidate task blueprints into `workspace/clean_seeds.jsonl` (saving the heuristic plan in `workspace/preprocess_plan.md` / `v0_data_heuristics.md`).
 2. **1-Task Canary Pilot → Parallel Worker Fan-Out (`02..05*.md`)**:
    - Verify end-to-end wiring on **1 quick pilot Harbor task first** (`check-sanity.mjs`: Oracle=1, No-op=0), then fan out **multiple parallel synthesis worker pipelines** concurrently across the remaining candidate task specs!
    - Each synthesis worker covers the core capabilities in whichever order fits the seed data best:

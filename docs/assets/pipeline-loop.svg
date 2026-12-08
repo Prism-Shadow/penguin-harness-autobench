@@ -23,7 +23,7 @@
   <text x="113" y="50" text-anchor="middle" font-family="ui-sans-serif, system-ui, PingFang SC, sans-serif" font-size="11.2" font-weight="700" fill="#ffffff">自由输入 · 不限形态</text>
   <text x="113" y="64" text-anchor="middle" font-family="ui-sans-serif, system-ui, PingFang SC, sans-serif" font-size="9.5" fill="#d2e3fc">Trace / 论文 / 基准 / 仓库</text>
 
-  <text x="208" y="46" font-family="ui-sans-serif, system-ui, PingFang SC, sans-serif" font-size="13.5" font-weight="700" fill="#0f172a">数据清洗与题面挖掘（可由上游 Miner / Planner Agent 负责）</text>
+  <text x="208" y="46" font-family="ui-sans-serif, system-ui, PingFang SC, sans-serif" font-size="13.5" font-weight="700" fill="#0f172a">数据清洗与题面挖掘（可由上游 Miner Agent 负责）</text>
   <text x="208" y="68" font-family="ui-sans-serif, system-ui, PingFang SC, sans-serif" font-size="11.2" fill="#475569">按用户实际提供的任意素材去噪、防泄题并挖掘多样题面蓝图 → 导出候选任务池（clean_seeds.jsonl）</text>
   <text x="786" y="56" text-anchor="middle" font-family="ui-monospace, Menlo, monospace" font-size="10" fill="#64748b">01-preprocess.md</text>
 

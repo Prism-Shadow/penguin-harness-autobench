@@ -27,7 +27,7 @@ In Round `V0`, **do NOT query the external AutoResearch KB or rewrite `.autobenc
    - Keep `V0` purely data-driven (zero external KB/paper search in `V0`) and preserve the plan inside `workspaces/pipeline/v0/workspace/` for transparent `V0 → V1+` comparison.
 3. **Build a Flexible, Parallel-Capable V0 Pipeline (1-Task Canary Pilot → Parallel Fan-Out)**:
    - You have **full architectural freedom** in how to arrange the core building blocks (data cleaning & task mining, instruction authoring, rubric/verifier writing, environment synthesis, calibration & review):
-     - For example, an upstream **Miner / Planner Agent** can mine a diverse pool of candidate task blueprints (`workspace/clean_seeds.jsonl`), then dispatch **multiple parallel synthesis worker pipelines** concurrently!
+     - For example, an upstream **Miner Agent** can mine a diverse pool of candidate task blueprints (`workspace/clean_seeds.jsonl`), then dispatch **multiple parallel synthesis worker pipelines** concurrently!
      - Stage ordering and repair loops are flexible — choose whichever flow fits the seed data best (e.g., task blueprint → environment + instruction + rubric/verifier → sanity & calibration, or environment-first → instruction → verifier → calibration).
    - **1-Task Canary Pilot First**: Synthesize and verify **1 complete pilot Harbor task** end-to-end (`check-sanity.mjs` Oracle=1, No-op=0) before fanning out to the full target batch (e.g., 20 tasks), so any wiring or data-format issue is caught immediately on Task #1!
    - **Parallel Scale-Out**: Once the pilot passes cleanly, fan out parallel worker pipelines to synthesize, self-review, and pre-calibrate the remaining target tasks concurrently. Save all logs under `workspaces/pipeline/v0/stage_logs/`.
