@@ -46,9 +46,10 @@ evaluation:
     - { name: frontier-model, expected_rank: 3, provider: <provider>, model_id: <model_id> }
   strong_model_healthy_band: [0.10, 0.70]  # >=10% anti-collapse floor, <=70% anti-saturation ceiling
   ruler1_runs_per_task: 3             # default @3 (3 independent trials per model-task: avg@3 primary + pass@3 / pass^3)
-  solver_thinking_level: "max"        # maximum reasoning effort (--thinking max) for all evaluated models
   mode: user                          # user (default: human sampling OFF) | dev_exp (optional sampling ON)
 ```
+
+> **Solver Reasoning Intensity**: Across both synthesis calibration and Fixed Judge evaluation, run evaluated solver models at their **highest supported thinking/reasoning intensity (extra high or max)** and wait for natural completion rather than throttling them at a lower default effort.
 
 > **Isolation by Mount Boundary**: Pipeline/Meta containers mount ONLY `seed_inputs` (`:ro`), prior rounds/traces (`:ro`), and current round output dirs (`:rw`). Neither `dev_benchmark_dir` nor `heldout_dir` is ever mounted into Meta or Pipeline containers.
 
