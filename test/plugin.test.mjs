@@ -9,8 +9,6 @@ import { fileURLToPath } from "node:url";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const WS_SCRIPT = path.join(ROOT, "skills/autobench-super/scripts/workspace-lifecycle.mjs");
-const VALIDATE_SCRIPT = path.join(ROOT, "skills/autobench-pipeline/scripts/validate-harbor.mjs");
-const SANITY_SCRIPT = path.join(ROOT, "skills/autobench-pipeline/scripts/check-sanity.mjs");
 const SCORE_SCRIPT = path.join(ROOT, "skills/autobench-judge/scripts/score-report.mjs");
 
 function parseFrontmatter(filePath) {
@@ -27,69 +25,20 @@ function parseFrontmatter(filePath) {
   return kv;
 }
 
-function makeHarborTask(
-  baseDir,
-  taskId,
-  { dockerfile = null, solveSh = null, testSh = null, extraTestFile = null, extraEnvFile = false, envGitDir = false } = {}
-) {
-  const taskDir = path.join(baseDir, taskId);
-  fs.mkdirSync(path.join(taskDir, "environment/workspace"), { recursive: true });
-  fs.mkdirSync(path.join(taskDir, "solution"), { recursive: true });
-  fs.mkdirSync(path.join(taskDir, "tests"), { recursive: true });
-
-  fs.writeFileSync(
-    path.join(taskDir, "task.toml"),
-    `version = "1.0"\n\n[metadata]\ndomain = "harness"\ndifficulty = "hard"\nverifier_type = "deterministic"\n\n[verifier]\ntimeout_sec = 60.0\n\n[agent]\ntimeout_sec = 300.0\n\n[environment]\ncpus = 2\nmemory_mb = 2048\n`
-  );
-  fs.writeFileSync(
-    path.join(taskDir, "instruction.md"),
-    "Compute the total revenue from `sales.csv`, excluding rows marked `VOID`, and write the integer total into `answer.txt` without modifying `audit_log.txt`.\n"
-  );
-  fs.writeFileSync(
-    path.join(taskDir, "environment/Dockerfile"),
-    dockerfile ?? "FROM python:3.12-slim\nWORKDIR /srv/ledger\nCOPY workspace/ /srv/ledger/\n"
-  );
-  fs.writeFileSync(
-    path.join(taskDir, "environment/workspace/sales.csv"),
-    "id,amount,status\n1,100,OK\n2,250,OK\n3,999,VOID\n"
-  );
-  fs.writeFileSync(path.join(taskDir, "environment/workspace/audit_log.txt"), "FIXED_AUDIT_RECORD\n");
-  if (extraEnvFile) {
-    fs.writeFileSync(path.join(taskDir, "environment/extra_seed.txt"), "EXTRA_SEED\n");
-  }
-  if (envGitDir) {
-    fs.mkdirSync(path.join(taskDir, "environment/workspace/.git"), { recursive: true });
-    fs.writeFileSync(path.join(taskDir, "environment/workspace/.git/HEAD"), "ref: refs/heads/main\n");
-  }
-
-  fs.writeFileSync(
-    path.join(taskDir, "solution/solve.sh"),
-    solveSh ??
-      `#!/usr/bin/env bash\nset -euo pipefail\nawk -F, 'NR>1 && $3=="OK" {s+=$2} END {print s}' sales.csv > answer.txt\n`
-  );
-
-  fs.writeFileSync(
-    path.join(taskDir, "tests/test.sh"),
-    testSh ??
-      `#!/usr/bin/env bash\nset -u\nmkdir -p /logs/verifier\nif [ -f answer.txt ] && [ "$(cat answer.txt | tr -d '[:space:]')" = "350" ] && [ "$(cat audit_log.txt | tr -d '[:space:]')" = "FIXED_AUDIT_RECORD" ]; then\n  echo "1" > /logs/verifier/reward.txt\nelse\n  echo "0" > /logs/verifier/reward.txt\nfi\n`
-  );
-
-  if (extraTestFile) {
-    fs.writeFileSync(path.join(taskDir, "tests", extraTestFile.name), extraTestFile.content);
-  }
-
-  return taskDir;
-}
-
-test("1. Plugin manifest (v0.3.0, zero hooks), ifaces.json SHA-256, and all 4 SKILL.md frontmatters are valid", () => {
+test("1. Plugin manifest (v0.4.0, zero hooks, zero pipeline gatekeeper scripts), ifaces.json SHA-256, and all 4 SKILL.md frontmatters are valid", () => {
   const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, "package.json"), "utf8"));
   const ifaces = JSON.parse(fs.readFileSync(path.join(ROOT, "ifaces.json"), "utf8"));
-  assert.equal(pkg.version, "0.3.0");
+  assert.equal(pkg.version, "0.4.0");
   assert.ok(pkg.files.includes("docs"), "package.json files must include docs/ for README SVGs");
   assert.ok(!pkg.files.includes("hooks"), "package.json files must not include removed hooks/");
   assert.equal(fs.existsSync(path.join(ROOT, "hooks")), false, "hooks/ directory must be removed");
+  assert.equal(
+    fs.existsSync(path.join(ROOT, "skills/autobench-pipeline/scripts")),
+    false,
+    "skills/autobench-pipeline/scripts/ must be removed (zero hardcoded pipeline gatekeeper scripts)"
+  );
 
-  // Verify genuine penguin-gen-ifaces table format + SHA-256 hash integrity!
+  // Verify genuine penguin-gen-ifaces table format + SHA-256 hash integrity
   const { hash, ...body } = ifaces;
   assert.match(hash, /^[0-9a-f]{64}$/, "ifaces.json must carry a 64-hex SHA-256 hash");
   const expectedHash = crypto.createHash("sha256").update(JSON.stringify(body)).digest("hex");
@@ -188,7 +137,7 @@ test("3. Post-round SHA-256 verify-integrity allows 01..05 edits and catches 00-
   assert.equal(cleanCheck.ok, true);
   assert.deepEqual(cleanCheck.violations, []);
 
-  // Tampering with 00-global-rules.md AND mockJudgeDir/SKILL.md is deterministically caught!
+  // Tampering with 00-global-rules.md AND mockJudgeDir/SKILL.md is deterministically caught
   fs.appendFileSync(path.join(initRes.spec_dir, "00-global-rules.md"), "\n# tamper\n");
   fs.appendFileSync(path.join(mockJudgeDir, "SKILL.md"), "\n# tamper\n");
   let errOut = null;
@@ -205,123 +154,10 @@ test("3. Post-round SHA-256 verify-integrity allows 01..05 edits and catches 00-
   fs.rmSync(tmp, { recursive: true, force: true });
 });
 
-test("4. Harbor validator supports multi-stage Dockerfiles & delegated rewards, warns on .git, and rejects leaks", () => {
-  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "autobench-harbor-"));
-  const tasksDir = path.join(tmp, "harbor_tasks");
-  const outDir = path.join(tmp, "published_benchmark");
-  fs.mkdirSync(tasksDir);
-
-  // Multi-stage Dockerfile + delegated reward write in test_outputs.py + env/.git warning
-  const taskDir = makeHarborTask(tasksDir, "harness-multistage-001", {
-    dockerfile:
-      "FROM python:3.12-slim AS builder\nWORKDIR /srv/app\nCOPY workspace/ /srv/app/\nFROM builder AS runtime\nWORKDIR /srv/app\n",
-    testSh: `#!/usr/bin/env bash\npython3 "$(dirname "$0")/test_outputs.py"\n`,
-    extraTestFile: {
-      name: "test_outputs.py",
-      content: `from pathlib import Path\nPath('/logs/verifier').mkdir(parents=True, exist_ok=True)\nPath('/logs/verifier/reward.txt').write_text('1\\n')\n`,
-    },
-    envGitDir: true,
-  });
-  fs.mkdirSync(path.join(taskDir, "__pycache__"), { recursive: true });
-  fs.writeFileSync(path.join(taskDir, "__pycache__/junk.pyc"), "junk");
-  fs.mkdirSync(path.join(outDir, "CASE-999-stale-task"), { recursive: true });
-
-  const out = execFileSync(
-    "node",
-    [VALIDATE_SCRIPT, tasksDir, "--publish", outDir, "--benchmark-id", "harness-autobench-v0", "--domain", "harness"],
-    { encoding: "utf8" }
-  );
-  const parsed = JSON.parse(out);
-  assert.equal(parsed.valid_tasks, 1);
-  assert.equal(parsed.failed_tasks, 0);
-  assert.ok(
-    parsed.results[0].warnings.some((w) => w.includes(".git")),
-    "Must warn when environment/ contains .git that will be stripped on publish"
-  );
-  assert.ok(fs.existsSync(path.join(outDir, "harbor_tasks/harness-multistage-001/task.toml")));
-  assert.equal(fs.existsSync(path.join(outDir, "harbor_tasks/harness-multistage-001/__pycache__")), false);
-  assert.equal(fs.existsSync(path.join(outDir, "CASE-999-stale-task")), false, "Stale CASE dirs must be cleaned");
-  assert.ok(fs.existsSync(path.join(outDir, "benchmark_config.toml")));
-  assert.ok(fs.existsSync(path.join(outDir, "manifest.json")));
-
-  // Negative checks: untagged FROM, COPY tests, COPY ., COPY ./, JSON COPY ["."], empty solve.sh, symlink
-  const badCases = [
-    ["untagged-from", { dockerfile: "FROM python\nWORKDIR /app\n" }],
-    ["copy-tests", { dockerfile: "FROM python:3.12-slim\nCOPY tests/ /app/tests/\n" }],
-    ["copy-dot", { dockerfile: "FROM python:3.12-slim\nCOPY . /app\n" }],
-    ["copy-dot-slash", { dockerfile: "FROM python:3.12-slim\nCOPY ./ /app\n" }],
-    ["copy-json-dot", { dockerfile: 'FROM python:3.12-slim\nCOPY [".", "/app"]\n' }],
-    ["empty-solve", { solveSh: "#!/usr/bin/env bash\n# only comments\n" }],
-  ];
-  for (const [id, opts] of badCases) {
-    const badRoot = path.join(tmp, `bad_${id}`);
-    fs.mkdirSync(badRoot);
-    makeHarborTask(badRoot, id, opts);
-    assert.throws(() => execFileSync("node", [VALIDATE_SCRIPT, badRoot], { stdio: "pipe" }), `Expected failure for ${id}`);
-  }
-
-  const symRoot = path.join(tmp, "bad_sym");
-  fs.mkdirSync(symRoot);
-  const symTask = makeHarborTask(symRoot, "sym-task");
-  fs.symlinkSync("/etc/hosts", path.join(symTask, "environment/workspace/escape_link"));
-  assert.throws(() => execFileSync("node", [VALIDATE_SCRIPT, symRoot], { stdio: "pipe" }), "Symlinks must be rejected");
-
-  fs.rmSync(tmp, { recursive: true, force: true });
-});
-
-test("5. Sanity check verifies canonical /logs/verifier/reward.{txt,json}, --continuous, --timeout, and rejects false passes", () => {
-  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "autobench-sanity-"));
-
-  const goodTask = makeHarborTask(tmp, "sound-task", { extraEnvFile: true });
-  const goodOut = JSON.parse(execFileSync("node", [SANITY_SCRIPT, "--local", "--timeout", "30", goodTask], { encoding: "utf8" }));
-  assert.equal(goodOut.passed, true);
-  assert.equal(goodOut.oracle_ok, true);
-  assert.equal(goodOut.noop_ok, true);
-
-  const jsonTask = makeHarborTask(tmp, "json-reward-task", {
-    testSh: `#!/usr/bin/env bash\nmkdir -p /logs/verifier\nif [ -f answer.txt ] && [ "$(cat answer.txt)" = "350" ]; then echo '{"reward": 0.95}' > /logs/verifier/reward.json; else echo '{"reward": 0.05}' > /logs/verifier/reward.json; fi\n`,
-  });
-  const jsonOut = JSON.parse(execFileSync("node", [SANITY_SCRIPT, "--local", "--continuous", jsonTask], { encoding: "utf8" }));
-  assert.equal(jsonOut.passed, true);
-
-  // Empty reward.txt must FAIL
-  const emptyRewardTask = makeHarborTask(tmp, "empty-reward-task", {
-    testSh: `#!/usr/bin/env bash\nmkdir -p /logs/verifier\n: > /logs/verifier/reward.txt\n`,
-  });
-  let emptyErr;
-  try {
-    execFileSync("node", [SANITY_SCRIPT, "--local", emptyRewardTask], { encoding: "utf8" });
-  } catch (e) {
-    emptyErr = JSON.parse(e.stdout);
-  }
-  assert.equal(emptyErr.passed, false);
-  assert.equal(emptyErr.noop_ok, false);
-
-  // Free-pass No-op must FAIL
-  const freePassTask = makeHarborTask(tmp, "free-pass-task", {
-    testSh: `#!/usr/bin/env bash\nmkdir -p /logs/verifier\necho "1" > /logs/verifier/reward.txt\n`,
-  });
-  let noopErr;
-  try {
-    execFileSync("node", [SANITY_SCRIPT, "--local", freePassTask], { encoding: "utf8" });
-  } catch (e) {
-    noopErr = JSON.parse(e.stdout);
-  }
-  assert.equal(noopErr.passed, false);
-  assert.equal(noopErr.noop_ok, false);
-
-  // Dry-run reports dry_run_valid without falsely setting passed=true
-  const dryOut = JSON.parse(execFileSync("node", [SANITY_SCRIPT, "--dry-run", goodTask], { encoding: "utf8" }));
-  assert.equal(dryOut.dry_run_valid, true);
-  assert.equal(dryOut.passed, null);
-
-  fs.rmSync(tmp, { recursive: true, force: true });
-});
-
-test("6. Judge score-report handles tied ladder, [10%, 70%] band, needs_models metadata, and rejects NaN inputs", () => {
+test("4. Judge score-report handles tied ladder, [10%, 70%] band, needs_models metadata, and rejects NaN inputs", () => {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "autobench-judge-"));
 
-  // 6a. Healthy cross-model ladder with tied frontier peers
+  // 4a. Healthy cross-model ladder with tied frontier peers
   const healthyJson = path.join(tmp, "healthy.json");
   fs.writeFileSync(
     healthyJson,
@@ -351,7 +187,7 @@ test("6. Judge score-report handles tied ladder, [10%, 70%] band, needs_models m
   assert.match(yamlHealthy, /item_inversion_rate: 0\b/);
   assert.match(yamlHealthy, /auto_diagnostics: \[\]/);
 
-  // 6b. Saturated strong model (> 70%) + <3 tiers diagnostic
+  // 4b. Saturated strong model (> 70%) + <3 tiers diagnostic
   const satJson = path.join(tmp, "sat.json");
   fs.writeFileSync(
     satJson,
@@ -371,7 +207,7 @@ test("6. Judge score-report handles tied ladder, [10%, 70%] band, needs_models m
   assert.match(yamlSat, /"strong_model_saturated_over_70pct"/);
   assert.match(yamlSat, /"insufficient_model_tiers_under_3"/);
 
-  // 6c. needs_models preserves message & discovered_models
+  // 4c. needs_models preserves message & discovered_models
   const needsJson = path.join(tmp, "needs.json");
   fs.writeFileSync(
     needsJson,
@@ -389,7 +225,7 @@ test("6. Judge score-report handles tied ladder, [10%, 70%] band, needs_models m
   assert.match(yamlNeeds, /message: "Only 2 usable models found/);
   assert.match(yamlNeeds, /"gemini-4-argon"/);
 
-  // 6d. Non-finite string like "86%" must throw cleanly instead of printing NaN
+  // 4d. Non-finite string like "86%" must throw cleanly instead of printing NaN
   const nanJson = path.join(tmp, "nan.json");
   fs.writeFileSync(
     nanJson,
@@ -409,7 +245,7 @@ test("6. Judge score-report handles tied ladder, [10%, 70%] band, needs_models m
   fs.rmSync(tmp, { recursive: true, force: true });
 });
 
-test("7. Skills and references contain zero stale hardcoded guard-hook references", () => {
+test("5. Skills and references contain zero stale hardcoded guard-hook or pipeline gatekeeper script references", () => {
   const skillsRoot = path.join(ROOT, "skills");
   const walk = (dir) => {
     for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -417,14 +253,18 @@ test("7. Skills and references contain zero stale hardcoded guard-hook reference
       if (entry.isDirectory()) walk(full);
       else if (entry.isFile() && /\.(md|mjs)$/.test(entry.name)) {
         const txt = fs.readFileSync(full, "utf8");
-        assert.doesNotMatch(txt, /guard-isolation\.mjs|guard_state\.json|\bset-role\b|\bset-snapshot\b/, `Stale guard reference in ${full}`);
+        assert.doesNotMatch(
+          txt,
+          /guard-isolation\.mjs|guard_state\.json|\bset-role\b|\bset-snapshot\b|validate-harbor\.mjs|check-sanity\.mjs|--require-calibration/,
+          `Stale hardcoded guard or pipeline gatekeeper reference in ${full}`
+        );
       }
     }
   };
   walk(skillsRoot);
 });
 
-test("8. Natural numeric round sorting orders v2 before v10", () => {
+test("6. Natural numeric round sorting orders v2 before v10", () => {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "autobench-sort-"));
   for (const r of ["v0", "v1", "v2", "v9", "v10"]) {
     execFileSync("node", [WS_SCRIPT, "init-versioned", tmp, "pipeline", r], { encoding: "utf8" });
@@ -432,100 +272,5 @@ test("8. Natural numeric round sorting orders v2 before v10", () => {
   const v11 = JSON.parse(execFileSync("node", [WS_SCRIPT, "init-versioned", tmp, "pipeline", "v11"], { encoding: "utf8" }));
   const names = v11.readonly_history_dirs.map((p) => path.basename(p));
   assert.deepEqual(names, ["v0", "v1", "v2", "v9", "v10"]);
-  fs.rmSync(tmp, { recursive: true, force: true });
-});
-
-test("9. Harbor validator enforces real independent_review and empirical_calibration under --require-calibration (rejecting estimated_band stubs)", () => {
-  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "autobench-calgate-"));
-  const tasksDir = path.join(tmp, "harbor_tasks");
-  const calDir = path.join(tmp, "stage_logs", "review_calibration");
-  const outDir = path.join(tmp, "published_benchmark");
-  fs.mkdirSync(tasksDir, { recursive: true });
-  fs.mkdirSync(calDir, { recursive: true });
-
-  makeHarborTask(tasksDir, "harness-cal-check-001");
-
-  // 9a. Stub-only estimated_band (no independent_review, no empirical_calibration) -> warning in non-strict mode, ERROR under --require-calibration!
-  fs.writeFileSync(
-    path.join(calDir, "harness-cal-check-001.json"),
-    JSON.stringify({
-      task_id: "harness-cal-check-001",
-      self_review: { cross_artifact_consistency: "pass" },
-      pre_calibration: { calibration_model: "penguin-go/gemini-3.8-flash", estimated_band: "healthy" },
-    })
-  );
-  const nonStrict = JSON.parse(execFileSync("node", [VALIDATE_SCRIPT, tasksDir], { encoding: "utf8" }));
-  assert.equal(nonStrict.valid_tasks, 1);
-  assert.deepEqual(nonStrict.review_calibration_summary.stub_only_tasks, ["harness-cal-check-001"]);
-  assert.ok(nonStrict.results[0].warnings.some((w) => w.includes("estimated_band")));
-
-  let strictStubErr = null;
-  try {
-    execFileSync("node", [VALIDATE_SCRIPT, tasksDir, "--require-calibration", "--publish", outDir], { encoding: "utf8" });
-  } catch (e) {
-    strictStubErr = JSON.parse(e.stdout);
-  }
-  assert.ok(strictStubErr, "--require-calibration must fail on estimated_band stub");
-  assert.equal(strictStubErr.failed_tasks, 1);
-  assert.equal(strictStubErr.published_dir, null);
-  assert.ok(strictStubErr.results[0].errors.some((e) => e.includes("estimated_band")));
-  assert.ok(strictStubErr.results[0].errors.some((e) => e.includes("independent_review")));
-
-  // 9b. independent_review verdict=revise must also be blocked under --require-calibration
-  fs.writeFileSync(
-    path.join(calDir, "harness-cal-check-001.json"),
-    JSON.stringify({
-      task_id: "harness-cal-check-001",
-      independent_review: { executed: true, reviewer_id: "reviewer-subagent-1", verdict: "revise", findings: ["ambiguous flag"] },
-      empirical_calibration: {
-        executed: true,
-        method: "docker_agent_rollout",
-        models_tested: [{ model: "penguin-go/gemini-4-argon", reward: 1, passed: true }],
-      },
-    })
-  );
-  assert.throws(
-    () => execFileSync("node", [VALIDATE_SCRIPT, tasksDir, "--require-calibration"], { stdio: "pipe" }),
-    "verdict=revise must fail --require-calibration"
-  );
-
-  // 9c. Full real independent_review (pass) + real empirical_calibration (finite [0,1] rewards) passes and publishes cleanly!
-  fs.writeFileSync(
-    path.join(calDir, "harness-cal-check-001.json"),
-    JSON.stringify({
-      task_id: "harness-cal-check-001",
-      independent_review: {
-        executed: true,
-        reviewer_id: "reviewer-subagent-1",
-        verdict: "pass",
-        findings: [],
-        revisions_applied: ["clarified edge case"],
-      },
-      empirical_calibration: {
-        executed: true,
-        method: "docker_agent_rollout",
-        models_tested: [
-          { model: "penguin-go/gemini-3.8-flash", reward: 0, passed: false, failure_mode: "genuine_difficulty" },
-          { model: "penguin-go/gemini-4-argon", reward: 1, passed: true, failure_mode: "none" },
-        ],
-        empirical_band: "healthy",
-        action: "keep",
-      },
-    })
-  );
-  const strictOk = JSON.parse(
-    execFileSync(
-      "node",
-      [VALIDATE_SCRIPT, tasksDir, "--review-calibration-dir", calDir, "--require-calibration", "--publish", outDir],
-      { encoding: "utf8" }
-    )
-  );
-  assert.equal(strictOk.valid_tasks, 1);
-  assert.equal(strictOk.failed_tasks, 0);
-  assert.equal(strictOk.review_calibration_summary.independent_review_passed, 1);
-  assert.equal(strictOk.review_calibration_summary.empirical_calibration_passed, 1);
-  assert.deepEqual(strictOk.review_calibration_summary.stub_only_tasks, []);
-  assert.ok(fs.existsSync(path.join(outDir, "manifest.json")));
-
   fs.rmSync(tmp, { recursive: true, force: true });
 });

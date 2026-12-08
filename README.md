@@ -31,15 +31,16 @@ Rather than locking `V0` into one rigid single-threaded ordering, `autobench-pip
 1. **Free-Form User Inputs → Data Cleaning & Task Mining (`01-preprocess.md`)**:
    - Users freely supply any combination of execution traces, harness-development traces, Hugging Face Daily Papers / arXiv links, existing benchmarks, repositories, logs, or prompts — no fixed input enum or hand-written manifest required.
    - Clean/denoise raw inputs, prevent contamination, and optionally use an upstream **Miner Agent** to extract diverse candidate task blueprints into `workspace/clean_seeds.jsonl` (saving the heuristic plan in `workspace/preprocess_plan.md` / `v0_data_heuristics.md`).
-2. **1-Task Canary Pilot → Parallel Worker Fan-Out (`02..05*.md`)**:
-   - Verify end-to-end wiring on **1 quick pilot Harbor task first** (`check-sanity.mjs --docker`: two-stage container isolation verifying Oracle=1, No-op=0), then fan out **multiple parallel synthesis worker pipelines** concurrently across disjoint `task_id`s!
+2. **1-Task Canary Pilot → Parallel Worker Fan-Out (`02..05*.md`, Zero Hardcoded Pipeline Gatekeepers)**:
+   - The plugin ships **zero hardcoded pipeline gatekeeper scripts** inside `autobench-pipeline`: `Meta Agent` designs and builds whatever domain-tailored miners, linters, container sanity runners, independent reviewers, empirical calibration runners, repair loops, and Harbor 1.0 packagers fit best — judged solely by real Harbor execution and the Fixed Judge's three rulers.
+   - Verify end-to-end wiring on **1 quick pilot Harbor task first** (including container sanity `Oracle=1, No-op=0`, independent review, and real empirical calibration), then fan out **multiple parallel synthesis worker pipelines** concurrently across disjoint `task_id`s!
    - Each synthesis worker covers the core capabilities in whichever order fits the seed data best:
-     - **Task Instruction Authoring (`03-write-instruction.md`)**: Realistic, leak-free `instruction.md` and `task.toml`.
+     - **Task Instruction Authoring (`03-write-instruction.md`)**: Realistic, behavior-driven, leak-free `instruction.md` and `task.toml` (never pseudocode recipes).
      - **Rubric & Verifier Authoring (`04-rubric-verifier.md`)**: Working `solution/solve.sh` + `tests/test.sh` (`deterministic` or `calibrated_rubric`) writing numeric `[0, 1]` scores to `/logs/verifier/reward.txt` (or `reward.json`).
-     - **Environment Synthesis (`02-design-env.md`)**: Reproducible `environment/{Dockerfile, fixtures}` (supports multi-stage Dockerfiles; build `.git`/`node_modules` inside `Dockerfile RUN` steps; zero leakage).
-     - **Independent Review & Empirical Calibration (`05-review-calibrate.md`)**: Two-stage Docker sanity check (`scripts/check-sanity.mjs --docker`), **independent Reviewer sub-agents** (never author self-stamps), and **real empirical Docker/Harbor solver calibration rollouts** with strong/mid models (zero `estimated_band` stubs; overlap with Judge models allowed), plus pipeline-internal repair/hardening loops.
-3. **Static Anti-Leakage + Calibration Gate & Publish (`scripts/validate-harbor.mjs --require-calibration --publish`)**:
-   - Enforces canonical Harbor 1.0 structure, supports multi-stage `FROM <stage>` and delegated reward writes in `tests/` helpers, rejects symlinks, untagged base images, broad `COPY .` / `COPY ./` / `COPY tests/` leaks, **and rejects missing independent reviews or hand-written `estimated_band` stubs**, then emits a clean `published_benchmark/harbor_tasks/` bundle + SHA-256 `manifest.json`.
+     - **Environment Synthesis (`02-design-env.md`)**: Reproducible `environment/{Dockerfile, fixtures}` with zero `# BUG` spoilers and zero mirrored workspace tests.
+     - **Independent Review & Empirical Calibration (`05-review-calibrate.md`)**: Container-isolated sanity verification, **independent Reviewer sub-agents** (never author self-stamps), and **real empirical Docker/Harbor solver calibration rollouts** with strong/mid models (zero mental guesses; overlap with Judge models allowed), plus pipeline-internal repair/hardening loops.
+3. **Clean Harbor 1.0 Output Assembly (`published_benchmark/harbor_tasks/`)**:
+   - The pipeline packages its vetted, runnable Harbor 1.0 tasks cleanly into `published_benchmark/harbor_tasks/<task_id>/` and hands off to the brand-new isolated Fixed Judge.
 
 ---
 
@@ -78,8 +79,8 @@ Instead of brittle regex `pre_tool_use` hooks that break `pytest tests/`, `cp`, 
 
 ```text
 penguin-harness-autobench/
-├── package.json & tsconfig.json             # @penguinharness/autobench v0.3.0
-├── src/index.ts & ifaces.json               # 1 card, 4 Skills (zero hardcoded hooks!)
+├── package.json & tsconfig.json             # @penguinharness/autobench v0.4.0
+├── src/index.ts & ifaces.json               # 1 card, 4 Skills (zero hardcoded hooks or pipeline scripts!)
 ├── icon.svg & LICENSE & README.md
 ├── docs/assets/                             # Architecture, Pipeline & Judge/Docker Isolation SVGs
 ├── skills/
@@ -87,11 +88,10 @@ penguin-harness-autobench/
 │   │   ├── SKILL.md
 │   │   ├── references/{contracts.md, state-machine.md}
 │   │   └── scripts/workspace-lifecycle.mjs  # Versioned dirs, Docker mount blueprints, snapshots & SHA-256 check
-│   ├── autobench-pipeline/                  # Flexible, parallel-capable Harbor synthesis building blocks
+│   ├── autobench-pipeline/                  # Pure Markdown Harbor synthesis building blocks (zero hardcoded scripts!)
 │   │   ├── SKILL.md
-│   │   ├── references/{00-global-rules, 01-preprocess, 02-design-env,
-│   │   │               03-write-instruction, 04-rubric-verifier, 05-review-calibrate}.md
-│   │   └── scripts/{validate-harbor.mjs, check-sanity.mjs}
+│   │   └── references/{00-global-rules, 01-preprocess, 02-design-env,
+│   │                   03-write-instruction, 04-rubric-verifier, 05-review-calibrate}.md
 │   ├── autobench-judge/                     # Self-contained fixed 3-ruler Judge + scorer
 │   │   ├── SKILL.md
 │   │   ├── references/{partial-order, rsi-transfer, rubric-audit}.md
@@ -100,7 +100,7 @@ penguin-harness-autobench/
 │       ├── SKILL.md
 │       └── references/{kb-query-protocol.md, evolution-policy.md}
 └── test/
-    └── plugin.test.mjs                      # 9 end-to-end automated unit & integrity tests
+    └── plugin.test.mjs                      # 6 end-to-end automated unit & integrity tests
 ```
 
 Three explicit subsystem contracts are documented in [`skills/autobench-super/references/contracts.md`](skills/autobench-super/references/contracts.md):
@@ -125,17 +125,14 @@ Use the `autobench-super` Skill. Inspect the free-form inputs I provide and chec
 node --test test/plugin.test.mjs
 ```
 
-Expected output (**9/9 passing**):
+Expected output (**6/6 passing**):
 
 ```text
-✔ 1. Plugin manifest (v0.3.0, zero hooks), ifaces.json SHA-256, and all 4 SKILL.md frontmatters are valid
+✔ 1. Plugin manifest (v0.4.0, zero hooks, zero pipeline gatekeeper scripts), ifaces.json SHA-256, and all 4 SKILL.md frontmatters are valid
 ✔ 2. Workspace lifecycle separates Meta Design (:rw spec) from Clean Pipeline Execution (:ro spec) across V0 and V1+
 ✔ 3. Post-round SHA-256 verify-integrity allows 01..05 edits and catches 00-global-rules or judge tampering
-✔ 4. Harbor validator supports multi-stage Dockerfiles & delegated rewards, warns on .git, and rejects leaks
-✔ 5. Sanity check verifies canonical /logs/verifier/reward.{txt,json}, --continuous, --timeout, and rejects false passes
-✔ 6. Judge score-report handles tied ladder, [10%, 70%] band, needs_models metadata, and rejects NaN inputs
-✔ 7. Skills and references contain zero stale hardcoded guard-hook references
-✔ 8. Natural numeric round sorting orders v2 before v10
-✔ 9. Harbor validator enforces real independent_review and empirical_calibration under --require-calibration (rejecting estimated_band stubs)
-ℹ tests 9 · pass 9 · fail 0
+✔ 4. Judge score-report handles tied ladder, [10%, 70%] band, needs_models metadata, and rejects NaN inputs
+✔ 5. Skills and references contain zero stale hardcoded guard-hook or pipeline gatekeeper script references
+✔ 6. Natural numeric round sorting orders v2 before v10
+ℹ tests 6 · pass 6 · fail 0
 ```

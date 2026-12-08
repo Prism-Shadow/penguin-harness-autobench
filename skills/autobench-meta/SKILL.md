@@ -1,7 +1,7 @@
 ---
 name: autobench-meta
 description: Pure Pipeline Architect & Evolution Engine under Super Agent — in V0 designs a high-standard Harbor synthesis pipeline combining our core process, AutoResearch KB, and web papers, then steps back while clean Pipeline Workers execute end-to-end; in V1+ diagnoses full Judge results and traces to upgrade the pipeline Spec and again steps back for clean execution.
-version: 2026.12.08.3
+version: 2026.12.08.4
 ---
 
 # AutoBench Meta Agent (Pure Pipeline Architect & Evolution Engine)
@@ -41,26 +41,18 @@ Check `enable_external_kb` in `run_config.yaml` (skip ONLY if explicitly set to 
 1. **Specialize `.autobench/spec/current/01..05*.md`** (never touching `00-global-rules.md`) into a domain-tailored, high-standard V0 Textual Framework Spec covering:
    - **Stage 01 (`01-preprocess.md`)**: Concrete cleaning, deduplication, contamination filtering, and diverse task-mining rules tailored to the sampled inputs (`Miner Agent` → `clean_seeds.jsonl`).
    - **Stage 02–04 (`02-design-env.md`, `03-write-instruction.md`, `04-rubric-verifier.md`)**: Genuine multi-module engineering realism, strict zero-spoiler rules (zero `# BUG:` comments, zero workspace tests mirroring hidden verifiers), behavior/invariant-driven prompts (never step-by-step pseudocode recipes!), and rigorous edge-case verifiers.
-   - **Stage 05 (`05-review-calibrate.md`)**: Mandatory automated **Docker Sanity (`check-sanity.mjs --docker`)**, **Independent Parallel Review** (fresh Reviewer sub-agents separate from task authors — never author self-stamps!), **Real Empirical Calibration** inside isolated Harbor/Docker containers using capable/frontier model(s) (overlap with Judge's ladder is allowed; strictly zero `estimated_band` stubs!), and an automated **Pipeline-Internal Repair/Harden/Drop Loop**.
-2. **Build Reusable Pipeline Orchestration Scripts** (optional but strongly recommended) inside `workspaces/pipeline/v0/pipeline_scripts/` (e.g., parallel Independent Reviewer dispatcher, parallel Docker Empirical Calibration runner, sanity batch runner) so clean Pipeline Workers execute every quality gate deterministically rather than skipping steps!
+   - **Stage 05 (`05-review-calibrate.md`)**: Design your own automated container sanity checks (`Oracle=1, No-op=0`), **Independent Parallel Review** (fresh Reviewer sub-agents separate from task authors — never author self-stamps!), **Real Empirical Calibration** inside isolated Harbor/Docker containers using capable/frontier model(s) (overlap with Judge's ladder is allowed; strictly zero mental guesses!), and an automated **Pipeline-Internal Repair/Harden/Drop Loop**.
+2. **Build All Reusable Pipeline Tooling Yourself** inside `workspaces/pipeline/v0/pipeline_scripts/` (miners, static linters, container sanity runners, parallel Independent Reviewer dispatchers, Docker Empirical Calibration runners, Harbor 1.0 packagers) — the plugin imposes **zero hardcoded pipeline gatekeeper scripts**, giving you complete engineering freedom to build the cleanest, most rigorous tooling for this domain!
 3. Record your design rationale and external citations in **`workspaces/meta/v0/pipeline_design.yaml`** (`sources_consulted`, `pipeline_topology`, `edited_spec_files`, `quality_gates`, `worker_roles`).
 
 ### Step 4 — Hand Off to Clean Pipeline Execution & Step Back!
 - **STOP designing and do NOT hand-author or hand-patch the 20 tasks yourself!**
 - Dispatch clean, standalone **Pipeline Execution Runner / Worker sub-agent(s)** (mounting `.autobench/spec/current/` read-only `:ro` when containerized, reading ONLY `.autobench/spec/current/00..05*.md`, `workspaces/pipeline/v0/pipeline_scripts/`, and the user's seed inputs):
   1. Run upstream `Miner Agent` → `workspace/preprocess_plan.md` & `workspace/clean_seeds.jsonl`.
-  2. Run **1-Task Canary Pilot** end-to-end through the **entire** pipeline (Build → `check-sanity.mjs --docker` → Independent Review → Real Empirical Calibration → Repair if needed) to verify pipeline scripts and gates work smoothly.
-  3. Fan out **parallel Pipeline Workers** across disjoint `task_id`s to execute Build → Docker Sanity → Independent Review → Pipeline-Internal Repair/Harden → Empirical Calibration until all target tasks pass cleanly.
-  4. Publish strictly via:
-     ```bash
-     node "<pipeline_skill_dir>/scripts/validate-harbor.mjs" workspaces/pipeline/v0/harbor_tasks \
-       --review-calibration-dir workspaces/pipeline/v0/stage_logs/review_calibration \
-       --require-calibration \
-       --publish workspaces/pipeline/v0/published_benchmark \
-       --benchmark-id <domain>-autobench-v0 \
-       --domain <domain>
-     ```
-- Return the summary (`pipeline_design.yaml` + `published_benchmark` path + `review_calibration_summary`) to Super Agent for fresh isolated Judge evaluation.
+  2. Run **1-Task Canary Pilot** end-to-end through the **entire** pipeline (Build → Container Sanity → Independent Review → Real Empirical Calibration → Repair if needed) to verify pipeline scripts and containers work smoothly.
+  3. Fan out **parallel Pipeline Workers** across disjoint `task_id`s to execute Build → Container Sanity → Independent Review → Pipeline-Internal Repair/Harden → Empirical Calibration until all target tasks pass cleanly.
+  4. Assemble the clean, runnable Harbor 1.0 benchmark under `workspaces/pipeline/v0/published_benchmark/harbor_tasks/<task_id>/` (with any optional metadata/manifest your pipeline generates) and save stage logs under `workspaces/pipeline/v0/stage_logs/`.
+- Return the summary (`pipeline_design.yaml` + `published_benchmark` path + review/calibration summary) to Super Agent for fresh isolated Judge evaluation.
 
 ---
 
@@ -98,4 +90,4 @@ Follow `references/evolution-policy.md`:
 - Save a structured `workspaces/meta/v<t>/evolution_diff.yaml` documenting `edit_type` (`methodology_upgrade | architecture_upgrade | engineering_fix`), optional `base_version`, `root_causes` (citing concrete Judge traces!), `external_sources`, `hypothesis`, `edited_files`, and `expected_metric_shifts`.
 
 ### Step 4 — Step Back & Dispatch Clean Pipeline Execution (`V<t>`)
-**Strict Clean Attribution Rule**: Once you finish updating `.autobench/spec/current/` and `pipeline_scripts/`, **STOP touching tasks** — spawn clean, independent Pipeline Execution Worker(s) (with `.autobench/spec/current/` read-only) reading **ONLY** `.autobench/spec/current/00..05*.md`, `pipeline_scripts/`, and the user's seed inputs to build `workspaces/pipeline/v<t>/` from scratch (including Independent Review, Real Empirical Calibration, and pipeline-internal Repair). Publish via `validate-harbor.mjs --review-calibration-dir workspaces/pipeline/v<t>/stage_logs/review_calibration --require-calibration --publish ... --domain <domain>` and return the summary (`evolution_diff.yaml` + `published_benchmark` path) to Super Agent for fresh isolated Judge evaluation.
+**Strict Clean Attribution Rule**: Once you finish updating `.autobench/spec/current/` and `pipeline_scripts/`, **STOP touching tasks** — spawn clean, independent Pipeline Execution Worker(s) (with `.autobench/spec/current/` read-only) reading **ONLY** `.autobench/spec/current/00..05*.md`, `pipeline_scripts/`, and the user's seed inputs to build `workspaces/pipeline/v<t>/` from scratch (including container sanity, Independent Review, Real Empirical Calibration, and pipeline-internal Repair). Assemble the clean runnable Harbor 1.0 bundle under `workspaces/pipeline/v<t>/published_benchmark/harbor_tasks/` and return the summary (`evolution_diff.yaml` + `published_benchmark` path) to Super Agent for fresh isolated Judge evaluation.

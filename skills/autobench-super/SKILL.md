@@ -1,7 +1,7 @@
 ---
 name: autobench-super
 description: Pure master orchestrator for AutoBench on PenguinHarness — accepts free-form user Seed inputs, enforces real OS-level isolation via Docker and Harbor containers (no hardcoded hooks), manages snapshots and post-round integrity checks, delivers full Judge results and traces to Meta, and tracks the V0..Vt curve.
-version: 2026.12.08.3
+version: 2026.12.08.4
 ---
 
 # AutoBench Super Agent (Pure Master Orchestrator)
@@ -89,18 +89,16 @@ Read `references/contracts.md` and `references/state-machine.md` on demand. For 
   ```
 
 ### Step 2 — Dispatch Meta Agent (Design High-Standard Pipeline → Step Back → Clean Pipeline Execution)
-- **If `t == 0` (`mode: bootstrap_v0`)**: Invoke `autobench-meta` to design a **high-standard V0 Harbor synthesis pipeline** right from Round 0 — combining our core stages (`00..05*.md`), the user's free-form inputs, `AutoBench-Knowledge-Base`, and recent web papers (unless `enable_external_kb: false`), refining `.autobench/spec/current/01..05*.md` and writing `workspaces/meta/v0/pipeline_design.yaml` + reusable pipeline scripts. Once V0 pipeline design is complete, **Meta steps back** and dispatches clean, independent Pipeline Execution Workers (reading `.autobench/spec/current/` read-only) to execute Miner → Pilot → Parallel Builders → Docker Sanity → Independent Reviewers → Pipeline-Internal Repair → Empirical Calibration → `--require-calibration --publish` inside `workspaces/pipeline/v0/`!
+- **If `t == 0` (`mode: bootstrap_v0`)**: Invoke `autobench-meta` to design a **high-standard V0 Harbor synthesis pipeline** right from Round 0 — combining our core stages (`00..05*.md`), the user's free-form inputs, `AutoBench-Knowledge-Base`, and recent web papers (unless `enable_external_kb: false`), refining `.autobench/spec/current/01..05*.md` and building its own pipeline scripts (`workspaces/pipeline/v0/pipeline_scripts/`) + `workspaces/meta/v0/pipeline_design.yaml`. Once V0 pipeline design is complete, **Meta steps back** and dispatches clean, independent Pipeline Execution Workers (reading `.autobench/spec/current/` read-only) to execute Miner → Pilot → Parallel Builders → Container Sanity → Independent Reviewers → Pipeline-Internal Repair → Empirical Calibration → emit `workspaces/pipeline/v0/published_benchmark/harbor_tasks/`.
 - **If `t >= 1` (`mode: evolve_and_run`)**: Invoke `autobench-meta` pointing to the organized Trace directory already placed inside its workspace (`workspaces/meta/v<t-1>/traces/`):
   - Meta reads **both** full Judge results (`judge_report.yaml`, `per_task_scores.json`) **AND** full Judge traces (`judge_traces/` — Ruler 1 solver trajectories, Ruler 3 rubric auditor critiques/reasoning, Ruler 2 RSI trajectories on our synthesized benchmark, and Judge's own execution trace), plus pipeline stage logs.
   - If Meta declares `base_version: v<k>` in `evolution_diff.yaml` to branch from an earlier cleaner snapshot, restore it cleanly via `workspace-lifecycle.mjs restore-spec <project_root> v<k>` before applying the new revision.
-  - Meta queries AutoResearch KB & Web Search (when `enable_external_kb: true`), upgrades `.autobench/spec/current/01..05*.md` (and pipeline scripts), records `evolution_diff.yaml`, and **steps back** while clean Pipeline Execution Workers (reading `.autobench/spec/current/` read-only) execute the upgraded pipeline inside `workspaces/pipeline/v<t>/` (using Docker containers for task builds, `check-sanity.mjs --docker`, Independent Review, and Empirical Calibration).
-- When Meta finishes, run TWO deterministic post-round checks before dispatching Fixed Judge:
-  1. **Integrity Check**:
-     ```bash
-     node "<this skill directory>/scripts/workspace-lifecycle.mjs" verify-integrity <project_root>
-     ```
-     Confirm `00-global-rules.md` and `skills/autobench-judge/` are untouched and no cosmetic format-shortcut drift was introduced.
-  2. **Review & Calibration Quality Gate**: Confirm Meta published via `validate-harbor.mjs --review-calibration-dir <pipeline_v_t_dir>/stage_logs/review_calibration --require-calibration` (i.e., `stage_logs/review_calibration/<task_id>.json` records real `independent_review.executed: true` AND real `empirical_calibration.executed: true` with actual container rollout rewards — NEVER hand-written `"estimated_band"` stubs!). If Meta skipped real review or empirical calibration, send it back to finish before calling Fixed Judge. Never subjectively reject novel domain methods or pipeline topologies before evaluating them!
+  - Meta queries AutoResearch KB & Web Search (when `enable_external_kb: true`), upgrades `.autobench/spec/current/01..05*.md` (and its own `pipeline_scripts/`), records `evolution_diff.yaml`, and **steps back** while clean Pipeline Execution Workers (reading `.autobench/spec/current/` read-only) execute the upgraded pipeline inside `workspaces/pipeline/v<t>/` and emit `workspaces/pipeline/v<t>/published_benchmark/harbor_tasks/`.
+- When the round's pipeline run finishes, run ONLY the lightweight post-round integrity verification (zero hardcoded pipeline gatekeeper scripts — let Harbor execution & Fixed Judge be the sole ground-truth arbiter!):
+  ```bash
+  node "<this skill directory>/scripts/workspace-lifecycle.mjs" verify-integrity <project_root>
+  ```
+  Confirm `00-global-rules.md` and `skills/autobench-judge/` are untouched and `published_benchmark/harbor_tasks/` is ready for Judge. Never impose rigid schema gates or subjectively reject novel pipeline tooling before Fixed Judge evaluates it!
 
 ### Step 3 — Dispatch Brand-New Isolated Fixed Judge (`autobench-judge`)
 - Open a brand-new unique Judge folder (`workspaces/judge/v<t>_<uid>/`):

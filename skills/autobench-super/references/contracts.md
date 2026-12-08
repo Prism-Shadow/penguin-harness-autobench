@@ -117,9 +117,9 @@ memory_mb = 4096
 
 ### C.2 Self-Contained Benchmark Bundle (`published_benchmark/`)
 
-Emitted automatically by `validate-harbor.mjs --publish <out_dir>` (alias `--emit-penguin`):
-- Clean copy of validated `harbor_tasks/<task_id>/` (excluding debug sidecars / `.git` / `__pycache__` / `node_modules`) + SHA-256 `manifest.json` consumed directly by `autobench-judge` (zero coupling to external evaluation/RSI plugins);
-- Optional PenguinHarness-compatible `benchmark_config.toml` & `CASE-001-<task_id>/` wrappers for standalone browsing/export.
+Assembled cleanly by the synthesis pipeline's own packaging step (no plugin-hardcoded gatekeeper script required):
+- Clean copy of runnable Harbor 1.0 tasks under `published_benchmark/harbor_tasks/<task_id>/` (free of debug sidecars / `.git` / `__pycache__` / `node_modules`) consumed directly by `autobench-judge` (zero coupling to external evaluation/RSI plugins);
+- Optional pipeline-generated `manifest.json` or `benchmark_config.toml` metadata for browsing/export.
 
 ### C.3 Full Judge Trace Export (`<judge_workspace>/public_traces/` → `workspaces/meta/v<t>/traces/judge_traces/`)
 

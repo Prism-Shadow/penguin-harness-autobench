@@ -8,7 +8,7 @@ Materialize a real, self-contained, reproducible **Harbor 1.0 `environment/`** (
 - **Parallelizable**: Multiple clean pipeline workers build independent task environments concurrently under `harbor_tasks/<task_id>/environment/`.
 - **Core Quality Checklist**:
   1. Author `Dockerfile` with a version/digest-pinned base image (multi-stage `FROM <prior_stage> AS ...` is supported) and deterministic dependencies (no floating `:latest` or untagged base images, no symlinks escaping the build context).
-  2. Copy only explicit agent fixtures (never broad `COPY . /app` or `COPY ../` that risk leaking hidden files); initialize `.git` repositories or install `node_modules` / Python packages via `Dockerfile` `RUN` commands rather than committing `.git/` or `node_modules/` directories inside `environment/` (which are stripped during `--publish`).
+  2. Copy only explicit agent fixtures (never broad `COPY . /app` or `COPY ../` that risk leaking hidden files); initialize `.git` repositories or install `node_modules` / Python packages via `Dockerfile` `RUN` commands rather than committing `.git/` or `node_modules/` directories inside `environment/`.
   3. Populate realistic, non-trivial initial workspace files, datasets, snapshots, or local mock services with genuine multi-module engineering depth.
   4. **Zero Leakage & Zero Spoilers**: Never leak `solution/`, `tests/`, inline `# BUG: ...` spoiler comments that hand the solver a checklist of fixes, or workspace `test_basic.*` suites that mirror hidden verifier assertions (keep any workspace smoke test strictly to minimal baseline sanity).
   5. Preserve scenario diversity across `source_group`s so tasks do not collapse onto one repetitive template.
