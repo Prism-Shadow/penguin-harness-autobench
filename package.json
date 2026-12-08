@@ -1,6 +1,6 @@
 {
   "name": "@penguinharness/autobench",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "AutoBench on PenguinHarness: Super Agent orchestrated Harbor 1.0 benchmark synthesis with Docker/Harbor container isolation, self-contained fixed 3-ruler Judge with full trace feedback, and external-knowledge-driven Meta Agent evolution.",
   "keywords": [
     "penguin-plugin",

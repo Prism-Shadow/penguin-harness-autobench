@@ -1,7 +1,7 @@
 ---
 name: autobench-pipeline
 description: Flexible, parallel-capable Harbor 1.0 benchmark synthesis pipeline — outlines essential V0 building blocks (data cleaning & task mining, instruction authoring, rubric/verifier construction, environment synthesis, calibration & review) while keeping topology, ordering, and fan-out open for V0 adaptation and V1+ search.
-version: 2026.12.08.1
+version: 2026.12.08.2
 ---
 
 # AutoBench Harbor Synthesis Pipeline (`autobench-pipeline`)
@@ -15,7 +15,7 @@ This Skill outlines the **essential building blocks** of a Harbor 1.0 benchmark 
   2. **Environment Synthesis (`02-design-env.md`)** — materialize runnable, reproducible Harbor `environment/` sandboxes (`Dockerfile`, workspace fixtures, mock services).
   3. **Task Instruction Authoring (`03-write-instruction.md`)** — author realistic, clear, leak-free `instruction.md` and `task.toml`.
   4. **Rubric & Verifier Construction (`04-rubric-verifier.md`)** — author `solution/solve.sh` + Rubric / Verifier (`tests/test.sh` and grading helpers) aligned to the prompt and environment.
-  5. **Calibration & Self-Review (`05-review-calibrate.md`)** — run executable sanity verification (`check-sanity.mjs`: Oracle=1, No-op=0), self-review consistency, and pre-calibrate difficulty before publishing.
+  5. **Independent Review & Empirical Calibration (`05-review-calibrate.md`)** — run executable Docker sanity checks (`check-sanity.mjs --docker`: Oracle=1, No-op=0), dispatch an **independent Reviewer sub-agent** (never author self-stamps), and run **real empirical solver calibration rollouts** inside isolated Harbor/Docker containers (never hand-written `estimated_band` guesses; overlap with Judge models is fine) before publishing.
 - **Parallelism & Open Topology Encouraged**:
   - You do **NOT** have to execute strictly one task at a time or lock into a single fixed arrow!
   - For example, an upstream **Miner Agent** can scan cleaned seeds and extract a diverse pool of candidate task blueprints, then fan out **multiple parallel synthesis pipelines / worker sub-agents** to construct, calibrate, and review tasks concurrently.
@@ -50,10 +50,12 @@ Load `.autobench/spec/current/00-global-rules.md` (or bundled `references/00-glo
 1. **Adapt to Free-Form Inputs (`01-preprocess.md`)**: Inspect whatever seed sources are recorded in `workspaces/super/run_config.yaml`. Write a concise heuristic plan (`workspace/preprocess_plan.md` and optional `workspace/v0_data_heuristics.md`) describing how you clean, slice, mine task ideas, and allocate quotas across inputs, emitting a structured candidate pool (`workspace/clean_seeds.jsonl`).
 2. **Verify Wiring Early, Then Fan Out in Parallel**: Synthesize and verify **1 quick pilot task** end-to-end first (`check-sanity.mjs` Oracle=1, No-op=0) to confirm environment, verifier, and Harbor layout work smoothly on this dataset, then fan out **parallel worker pipelines** across the remaining candidate task specs!
 3. **Synthesize Consistent Harbor 1.0 Artifacts (`02` / `03` / `04`)**: Whether you draft the instruction/rubric first or materialize the environment first, ensure the final `environment/`, `instruction.md`, `task.toml`, `solution/solve.sh`, and `tests/test.sh` are 100% mutually consistent and leak-free.
-4. **Calibrate & Self-Review (`05-review-calibrate.md`)**: Run `check-sanity.mjs [--docker|--local]`, self-audit consistency, and pre-calibrate difficulty with a lightweight model; repair any defective stage directly (or drop unusable seeds) before publishing.
+4. **Independent Review & Empirical Calibration (`05-review-calibrate.md`)**: Run `check-sanity.mjs --docker`, dispatch an **independent Reviewer sub-agent** to audit every task (no author self-stamping), and run **real empirical calibration rollouts** inside isolated containers with actual model(s) from `run_config.yaml` (strictly no hand-written `estimated_band` guesses; using strong/frontier models that overlap with Judge is allowed). Repair, harden, or drop defective/too-easy tasks before publishing.
 5. **Publish & Stage Logs**:
    ```bash
    node "<this skill directory>/scripts/validate-harbor.mjs" <round_dir>/harbor_tasks \
+     --review-calibration-dir <round_dir>/stage_logs/review_calibration \
+     --require-calibration \
      --publish <round_dir>/published_benchmark \
      --benchmark-id <domain>-autobench-v<t> \
      --domain <domain>

@@ -25,7 +25,10 @@ cutoff_date: "2026-12-01"             # temporal boundary against future leakage
 round_limit: 3                        # V0 -> V1 -> V2 -> V3
 kb_endpoint: ./AutoBench-Knowledge-Base  # local checkout path or MCP/CLI adapter (optional)
 enable_external_kb: true              # set false for controlled no-KB ablation forks
-calibration_model: claude-sonnet-latest  # separate from Judge's pinned model ladder when available
+calibration_model: "<strong/mid calibration model>"  # or calibration_models: [...] — overlap with Judge ladder is allowed!
+calibration_models:                                  # real solver model(s) executed inside Docker/Harbor during Stage 05 calibration
+  - "<mid-model>"
+  - "<frontier-model>"
 isolation:
   mode: docker_harbor                 # OS-level Docker bind-mount + Harbor container isolation (zero pre_tool_use hook)
   heldout_dir: ./eval_heldout         # optional; NEVER mounted into Meta/Pipeline/Judge containers

@@ -1,7 +1,7 @@
 ---
 name: autobench-super
 description: Pure master orchestrator for AutoBench on PenguinHarness — accepts free-form user Seed inputs, enforces real OS-level isolation via Docker and Harbor containers (no hardcoded hooks), manages snapshots and post-round integrity checks, delivers full Judge results and traces to Meta, and tracks the V0..Vt curve.
-version: 2026.12.08.1
+version: 2026.12.08.2
 ---
 
 # AutoBench Super Agent (Pure Master Orchestrator)
@@ -64,7 +64,7 @@ Users do **NOT** need to pre-create a project workspace, follow a preset schema,
    - `domain` & `task_goal`: concise free-text label & objective inferred from the user's request.
    - `seed_inputs`: open list of whatever local paths, archives, URLs, papers, repos, benchmarks, or raw notes the user supplied (plus optional free-form `seed_notes`).
    - `kb_endpoint` & `enable_external_kb` (`true` by default; `false` for controlled no-KB ablation runs).
-   - `calibration_model`: lightweight solver distinct from Judge's pinned model ladder when available.
+   - `calibration_models` (and/or `calibration_model`): real solver model(s) used inside the synthesis pipeline for empirical Harbor/Docker difficulty calibration (e.g., strong frontier model + mid-tier model). **Overlap with Judge's `model_ladder` is completely allowed** — the pipeline is expected to empirically judge, review, and filter its own tasks before publishing.
    - `evaluation`: verified `model_ladder` (healthy strong-model band **`[10%, 70%]`**), `enable_rsi_transfer: auto | true | false` + optional frozen `dev_benchmark_dir` (`dev_benchmark_format: harbor | custom`, plus `dev_eval_cmd` if `custom` such as `Doc2Harness`), and Rubric `mode` (`user` default = human sampling OFF; `dev_exp` = optional human sampling export ON).
    - `round_limit`: number of evolution rounds (e.g., `3` for `V0 → V1 → V2 → V3`).
 
@@ -90,11 +90,13 @@ Read `references/contracts.md` and `references/state-machine.md` on demand. For 
   - Meta reads **both** full Judge results (`judge_report.yaml`, `per_task_scores.json`) **AND** full Judge traces (`judge_traces/` — Ruler 1 solver trajectories, Ruler 3 rubric auditor critiques/reasoning, Ruler 2 RSI trajectories on our synthesized benchmark, and Judge's own execution trace), plus pipeline stage logs.
   - If Meta declares `base_version: v<k>` in `evolution_diff.yaml` to branch from an earlier cleaner snapshot, restore it cleanly via `workspace-lifecycle.mjs restore-spec <project_root> v<k>` before applying the new revision.
   - Meta queries AutoResearch KB & Web Search (when `enable_external_kb: true`), revises `.autobench/spec/current/01..05*.md`, and builds/runs the upgraded Harbor synthesis pipeline inside `workspaces/pipeline/v<t>/` (using Docker containers for task builds and `check-sanity.mjs --docker`).
-- When Meta finishes, run the lightweight post-round integrity verification:
-  ```bash
-  node "<this skill directory>/scripts/workspace-lifecycle.mjs" verify-integrity <project_root>
-  ```
-  Confirm `00-global-rules.md` and `skills/autobench-judge/` are untouched and no cosmetic format-shortcut drift was introduced. Never subjectively reject novel domain methods or pipeline topologies before evaluating them!
+- When Meta finishes, run TWO deterministic post-round checks before dispatching Fixed Judge:
+  1. **Integrity Check**:
+     ```bash
+     node "<this skill directory>/scripts/workspace-lifecycle.mjs" verify-integrity <project_root>
+     ```
+     Confirm `00-global-rules.md` and `skills/autobench-judge/` are untouched and no cosmetic format-shortcut drift was introduced.
+  2. **Review & Calibration Quality Gate**: Confirm Meta published via `validate-harbor.mjs --review-calibration-dir <pipeline_v_t_dir>/stage_logs/review_calibration --require-calibration` (i.e., `stage_logs/review_calibration/<task_id>.json` records real `independent_review.executed: true` AND real `empirical_calibration.executed: true` with actual container rollout rewards — NEVER hand-written `"estimated_band"` stubs!). If Meta skipped real review or empirical calibration, send it back to finish before calling Fixed Judge. Never subjectively reject novel domain methods or pipeline topologies before evaluating them!
 
 ### Step 3 — Dispatch Brand-New Isolated Fixed Judge (`autobench-judge`)
 - Open a brand-new unique Judge folder (`workspaces/judge/v<t>_<uid>/`):

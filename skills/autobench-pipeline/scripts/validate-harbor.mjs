@@ -4,7 +4,10 @@
  * Pure Node.js built-ins only.
  *
  * Usage:
- *   node validate-harbor.mjs <harbor_tasks_dir> [--publish <out_dir> | --emit-penguin <out_dir>] [--benchmark-id <id>] [--domain <domain>]
+ *   node validate-harbor.mjs <harbor_tasks_dir>
+ *     [--review-calibration-dir <dir>] [--require-calibration]
+ *     [--publish <out_dir> | --emit-penguin <out_dir>]
+ *     [--benchmark-id <id>] [--domain <domain>]
  */
 
 import crypto from "node:crypto";
@@ -78,7 +81,14 @@ function copyFilteredDir(srcDir, destDir) {
 }
 
 function parseArgs(argv) {
-  const opts = { tasksDir: null, emitDir: null, benchmarkId: "autobench-v0", domain: "general" };
+  const opts = {
+    tasksDir: null,
+    emitDir: null,
+    benchmarkId: "autobench-v0",
+    domain: "general",
+    reviewCalDir: null,
+    requireCalibration: false,
+  };
   const requireVal = (flag, idx) => {
     const val = argv[idx];
     if (!val || val.startsWith("-")) {
@@ -94,11 +104,96 @@ function parseArgs(argv) {
       opts.benchmarkId = requireVal(a, ++i);
     } else if (a === "--domain") {
       opts.domain = requireVal(a, ++i);
+    } else if (a === "--review-calibration-dir") {
+      opts.reviewCalDir = requireVal(a, ++i);
+    } else if (a === "--require-calibration") {
+      opts.requireCalibration = true;
     } else if (!a.startsWith("-") && !opts.tasksDir) {
       opts.tasksDir = a;
     }
   }
   return opts;
+}
+
+function validateReviewAndCalibration(reviewCalDir, taskId, requireStrict) {
+  const issues = [];
+  const status = {
+    present: false,
+    independent_review_ok: false,
+    empirical_calibration_ok: false,
+    stub_only: false,
+  };
+
+  if (!reviewCalDir) {
+    if (requireStrict) {
+      issues.push("Missing --review-calibration-dir (or sibling stage_logs/review_calibration) required by --require-calibration.");
+    }
+    return { status, issues };
+  }
+
+  const logPath = path.join(reviewCalDir, `${taskId}.json`);
+  if (!fs.existsSync(logPath) || !fs.statSync(logPath).isFile()) {
+    issues.push(`Missing review/calibration log: ${path.basename(logPath)}`);
+    return { status, issues };
+  }
+  status.present = true;
+
+  let data;
+  try {
+    data = JSON.parse(fs.readFileSync(logPath, "utf8"));
+  } catch (err) {
+    issues.push(`Malformed JSON in review/calibration log ${path.basename(logPath)}: ${err.message}`);
+    return { status, issues };
+  }
+
+  // 1. Check Independent Review (distinct reviewer sub-agent, verdict == pass)
+  const rev = data?.independent_review;
+  if (!rev || typeof rev !== "object" || rev.executed !== true) {
+    issues.push("Missing real independent_review (must set independent_review.executed = true from an independent Reviewer sub-agent, not author self-review).");
+  } else {
+    if (typeof rev.reviewer_id !== "string" || rev.reviewer_id.trim().length === 0) {
+      issues.push("independent_review.reviewer_id must be a non-empty reviewer session/agent identifier.");
+    }
+    if (rev.verdict !== "pass") {
+      issues.push(`independent_review.verdict is '${rev.verdict ?? "missing"}' (must be 'pass' after applying revisions before publishing).`);
+    }
+    if (
+      typeof rev.reviewer_id === "string" &&
+      rev.reviewer_id.trim().length > 0 &&
+      rev.verdict === "pass"
+    ) {
+      status.independent_review_ok = true;
+    }
+  }
+
+  // 2. Check Empirical Calibration (real container rollout with finite [0, 1] rewards — reject estimated_band stubs!)
+  const cal = data?.empirical_calibration;
+  const hasStubGuess = Boolean(data?.pre_calibration?.estimated_band) && !(cal && cal.executed === true);
+  if (hasStubGuess) {
+    status.stub_only = true;
+    issues.push("Found hand-written pre_calibration.estimated_band stub without real empirical_calibration.executed = true rollout!");
+  } else if (!cal || typeof cal !== "object" || cal.executed !== true) {
+    issues.push("Missing real empirical_calibration (must set empirical_calibration.executed = true with actual Harbor/Docker solver rollout results).");
+  } else if (!Array.isArray(cal.models_tested) || cal.models_tested.length === 0) {
+    issues.push("empirical_calibration.models_tested must be a non-empty array of actual tested model runs.");
+  } else {
+    let allModelsValid = true;
+    for (const [idx, m] of cal.models_tested.entries()) {
+      if (!m || typeof m !== "object" || typeof m.model !== "string" || m.model.trim().length === 0) {
+        issues.push(`empirical_calibration.models_tested[${idx}] missing non-empty 'model' identifier.`);
+        allModelsValid = false;
+      }
+      if (typeof m?.reward !== "number" || !Number.isFinite(m.reward) || m.reward < 0 || m.reward > 1) {
+        issues.push(`empirical_calibration.models_tested[${idx}] must have finite numeric 'reward' in [0, 1].`);
+        allModelsValid = false;
+      }
+    }
+    if (allModelsValid) {
+      status.empirical_calibration_ok = true;
+    }
+  }
+
+  return { status, issues };
 }
 
 function stripDockerfileCommentsAndContinuations(raw) {
@@ -388,9 +483,18 @@ function main() {
   }
   if (!opts.tasksDir || !fs.existsSync(opts.tasksDir)) {
     console.error(
-      "Usage: node validate-harbor.mjs <harbor_tasks_dir> [--publish <out_dir> | --emit-penguin <out_dir>] [--benchmark-id <id>] [--domain <domain>]"
+      "Usage: node validate-harbor.mjs <harbor_tasks_dir> [--review-calibration-dir <dir>] [--require-calibration] [--publish <out_dir> | --emit-penguin <out_dir>] [--benchmark-id <id>] [--domain <domain>]"
     );
     process.exit(2);
+  }
+
+  // Auto-detect sibling stage_logs/review_calibration if present and not explicitly provided
+  let reviewCalDir = opts.reviewCalDir;
+  if (!reviewCalDir) {
+    const autoSibling = path.join(path.dirname(path.resolve(opts.tasksDir)), "stage_logs", "review_calibration");
+    if (fs.existsSync(autoSibling) && fs.statSync(autoSibling).isDirectory()) {
+      reviewCalDir = autoSibling;
+    }
   }
 
   const taskIds = fs
@@ -404,7 +508,33 @@ function main() {
     process.exit(1);
   }
 
-  const results = taskIds.map((id) => validateTask(path.join(opts.tasksDir, id), id));
+  const reviewCalSummary = {
+    checked: Boolean(reviewCalDir || opts.requireCalibration),
+    strict_required: opts.requireCalibration,
+    review_calibration_dir: reviewCalDir || null,
+    independent_review_passed: 0,
+    empirical_calibration_passed: 0,
+    stub_only_tasks: [],
+  };
+
+  const results = taskIds.map((id) => {
+    const res = validateTask(path.join(opts.tasksDir, id), id);
+    if (reviewCalDir || opts.requireCalibration) {
+      const rc = validateReviewAndCalibration(reviewCalDir, id, opts.requireCalibration);
+      if (rc.status.independent_review_ok) reviewCalSummary.independent_review_passed++;
+      if (rc.status.empirical_calibration_ok) reviewCalSummary.empirical_calibration_passed++;
+      if (rc.status.stub_only) reviewCalSummary.stub_only_tasks.push(id);
+      if (rc.issues.length > 0) {
+        if (opts.requireCalibration) {
+          res.errors.push(...rc.issues);
+          res.ok = false;
+        } else {
+          res.warnings.push(...rc.issues);
+        }
+      }
+    }
+    return res;
+  });
   const failed = results.filter((r) => !r.ok);
 
   if (failed.length === 0 && opts.emitDir) {
@@ -417,6 +547,7 @@ function main() {
     failed_tasks: failed.length,
     published_dir: failed.length === 0 ? opts.emitDir : null,
     harbor_tasks_dir: failed.length === 0 && opts.emitDir ? path.join(opts.emitDir, "harbor_tasks") : null,
+    review_calibration_summary: reviewCalSummary,
     results: results.map(({ taskId, ok, errors, warnings }) => ({ taskId, ok, errors, warnings })),
   };
   console.log(JSON.stringify(summary, null, 2));

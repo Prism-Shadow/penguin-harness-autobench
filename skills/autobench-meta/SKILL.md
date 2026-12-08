@@ -1,7 +1,7 @@
 ---
 name: autobench-meta
 description: Pipeline architect and evolution engine under Super Agent — in V0 builds and runs a flexible, parallel-capable Harbor synthesis pipeline adapted to free-form user inputs; in V1+ inspects full Judge results and full Judge traces in its workspace, queries external AutoResearch KB and Web Search, evolves the project-local Spec and pipeline topology, and runs the upgraded pipeline.
-version: 2026.12.08.1
+version: 2026.12.08.2
 ---
 
 # AutoBench Meta Agent (Pipeline Architect & Evolution Engine)
@@ -20,7 +20,7 @@ You are the **Meta Agent**, operating under `autobench-super` (Super Agent) with
 
 In Round `V0`, **do NOT query the external AutoResearch KB or rewrite `.autobench/spec/current/` yet** — design a clean, lightweight, heuristic first pipeline adapted directly to whatever free-form inputs the user supplied:
 
-1. Read the starter Textual Framework Spec (`skills/autobench-pipeline/SKILL.md` and `.autobench/spec/current/00..05*.md`) and `.autobench/workspaces/super/run_config.yaml` (`domain`, `task_goal`, `seed_inputs`, `seed_notes`, `cutoff_date`, `calibration_model` only).
+1. Read the starter Textual Framework Spec (`skills/autobench-pipeline/SKILL.md` and `.autobench/spec/current/00..05*.md`) and `.autobench/workspaces/super/run_config.yaml` (`domain`, `task_goal`, `seed_inputs`, `seed_notes`, `cutoff_date`, `calibration_models` / `calibration_model` only).
 2. **Inspect the User's Actual Free-Form Inputs & Design Data-Adaptive Heuristics**:
    - Sample whatever the user provided (e.g., agent traces, harness-development traces, Hugging Face Daily Papers / arXiv links, existing benchmarks, code repositories, logs, docs, or mixed inputs).
    - Author a concise, round-local plan **`workspaces/pipeline/v0/workspace/preprocess_plan.md`** (and optional **`v0_data_heuristics.md`**) outlining how this base pipeline will clean/mine inputs, author instructions & rubrics/verifiers, synthesize Docker/Harbor environments, and calibrate/review tasks — strictly respecting `00-global-rules.md`.
@@ -30,8 +30,10 @@ In Round `V0`, **do NOT query the external AutoResearch KB or rewrite `.autobenc
      - For example, an upstream **Miner Agent** can mine a diverse pool of candidate task blueprints (`workspace/clean_seeds.jsonl`) with distinct pre-assigned `task_id`s, then dispatch **multiple parallel synthesis worker pipelines** concurrently!
      - Stage ordering and repair loops are flexible — choose whichever flow fits the seed data best (e.g., task blueprint → environment + instruction + rubric/verifier → Docker sanity & calibration, or environment-first → instruction → verifier → calibration).
    - **1-Task Canary Pilot First**: Synthesize and verify **1 complete pilot Harbor task** end-to-end (`check-sanity.mjs --docker` Oracle=1, No-op=0) before fanning out to the full target batch (e.g., 20 tasks), so any wiring or data-format issue is caught immediately on Task #1!
-   - **Parallel Scale-Out**: Once the pilot passes cleanly, fan out parallel worker pipelines (each assigned disjoint `task_id`s and per-task log files `stage_logs/review_calibration/<task_id>.json`) to synthesize, self-review, and pre-calibrate the remaining target tasks concurrently.
-4. Run `validate-harbor.mjs --publish workspaces/pipeline/v0/published_benchmark --benchmark-id <domain>-autobench-v0 --domain <domain>` and report completion to Super Agent so a brand-new isolated Judge Agent can score `V0` and hand back full Judge results + Judge traces into your workspace.
+   - **Parallel Scale-Out + Mandatory Independent Review & Empirical Calibration**: Once the pilot passes cleanly, fan out parallel worker pipelines (each assigned disjoint `task_id`s and per-task log files `stage_logs/review_calibration/<task_id>.json`) to construct the remaining target tasks concurrently. Before publishing, **every task MUST go through BOTH** (per `05-review-calibrate.md`):
+     1. **Independent Review**: audited by a separate Reviewer sub-agent (never the author turn rubber-stamping `"pass"`), with concrete findings/revisions recorded in `independent_review`;
+     2. **Real Empirical Calibration**: actually executed inside isolated Harbor/Docker containers using real solver model(s) (e.g., strong + mid models such as `calibration_models` / `calibration_model` — overlapping with Judge's ladder is completely fine; **strictly NEVER fabricate `"estimated_band"` guesses**), repairing/hardening or dropping tasks that are too easy or broken!
+4. Run `validate-harbor.mjs workspaces/pipeline/v0/harbor_tasks --review-calibration-dir workspaces/pipeline/v0/stage_logs/review_calibration --require-calibration --publish workspaces/pipeline/v0/published_benchmark --benchmark-id <domain>-autobench-v0 --domain <domain>` and report completion to Super Agent so a brand-new isolated Judge Agent can score `V0` and hand back full Judge results + Judge traces into your workspace.
 
 ---
 
@@ -69,4 +71,4 @@ Follow `references/evolution-policy.md`:
 - Save a structured `workspaces/meta/v<t>/evolution_diff.yaml` documenting `edit_type` (`methodology_upgrade | architecture_upgrade | engineering_fix`), optional `base_version`, `root_causes` (citing concrete Judge traces!), `external_sources`, `hypothesis`, `edited_files`, and `expected_metric_shifts`.
 
 ### Step 4 — Rebuild & Run the Upgraded Harbor Pipeline (`V<t>`)
-**Clean Attribution Guideline**: To make sure round `V<t>` improvements truly live in the revised Textual Framework Spec (rather than Meta's in-context memory of specific task critiques), spawn clean parallel pipeline execution worker(s) reading **ONLY** `.autobench/spec/current/00..05*.md` and the user's seed inputs to build `workspaces/pipeline/v<t>/` (giving each parallel worker disjoint `task_id`s and per-task log files). Validate via `validate-harbor.mjs --publish ... --domain <domain>` and return the summary (`evolution_diff.yaml` + `published_benchmark` path) to Super Agent for fresh isolated Judge evaluation.
+**Clean Attribution Guideline**: To make sure round `V<t>` improvements truly live in the revised Textual Framework Spec (rather than Meta's in-context memory of specific task critiques), spawn clean parallel pipeline execution worker(s) reading **ONLY** `.autobench/spec/current/00..05*.md` and the user's seed inputs to build `workspaces/pipeline/v<t>/` (giving each parallel worker disjoint `task_id`s and per-task log files, and ensuring every task completes **Independent Review** and **Real Empirical Calibration**). Validate via `validate-harbor.mjs --review-calibration-dir workspaces/pipeline/v<t>/stage_logs/review_calibration --require-calibration --publish ... --domain <domain>` and return the summary (`evolution_diff.yaml` + `published_benchmark` path) to Super Agent for fresh isolated Judge evaluation.

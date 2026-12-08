@@ -81,10 +81,10 @@ function makeHarborTask(
   return taskDir;
 }
 
-test("1. Plugin manifest (v0.2.0, zero hooks), ifaces.json SHA-256, and all 4 SKILL.md frontmatters are valid", () => {
+test("1. Plugin manifest (v0.2.1, zero hooks), ifaces.json SHA-256, and all 4 SKILL.md frontmatters are valid", () => {
   const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, "package.json"), "utf8"));
   const ifaces = JSON.parse(fs.readFileSync(path.join(ROOT, "ifaces.json"), "utf8"));
-  assert.equal(pkg.version, "0.2.0");
+  assert.equal(pkg.version, "0.2.1");
   assert.ok(pkg.files.includes("docs"), "package.json files must include docs/ for README SVGs");
   assert.ok(!pkg.files.includes("hooks"), "package.json files must not include removed hooks/");
   assert.equal(fs.existsSync(path.join(ROOT, "hooks")), false, "hooks/ directory must be removed");
@@ -426,5 +426,100 @@ test("8. Natural numeric round sorting orders v2 before v10", () => {
   const v11 = JSON.parse(execFileSync("node", [WS_SCRIPT, "init-versioned", tmp, "pipeline", "v11"], { encoding: "utf8" }));
   const names = v11.readonly_history_dirs.map((p) => path.basename(p));
   assert.deepEqual(names, ["v0", "v1", "v2", "v9", "v10"]);
+  fs.rmSync(tmp, { recursive: true, force: true });
+});
+
+test("9. Harbor validator enforces real independent_review and empirical_calibration under --require-calibration (rejecting estimated_band stubs)", () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "autobench-calgate-"));
+  const tasksDir = path.join(tmp, "harbor_tasks");
+  const calDir = path.join(tmp, "stage_logs", "review_calibration");
+  const outDir = path.join(tmp, "published_benchmark");
+  fs.mkdirSync(tasksDir, { recursive: true });
+  fs.mkdirSync(calDir, { recursive: true });
+
+  makeHarborTask(tasksDir, "harness-cal-check-001");
+
+  // 9a. Stub-only estimated_band (no independent_review, no empirical_calibration) -> warning in non-strict mode, ERROR under --require-calibration!
+  fs.writeFileSync(
+    path.join(calDir, "harness-cal-check-001.json"),
+    JSON.stringify({
+      task_id: "harness-cal-check-001",
+      self_review: { cross_artifact_consistency: "pass" },
+      pre_calibration: { calibration_model: "penguin-go/gemini-3.8-flash", estimated_band: "healthy" },
+    })
+  );
+  const nonStrict = JSON.parse(execFileSync("node", [VALIDATE_SCRIPT, tasksDir], { encoding: "utf8" }));
+  assert.equal(nonStrict.valid_tasks, 1);
+  assert.deepEqual(nonStrict.review_calibration_summary.stub_only_tasks, ["harness-cal-check-001"]);
+  assert.ok(nonStrict.results[0].warnings.some((w) => w.includes("estimated_band")));
+
+  let strictStubErr = null;
+  try {
+    execFileSync("node", [VALIDATE_SCRIPT, tasksDir, "--require-calibration", "--publish", outDir], { encoding: "utf8" });
+  } catch (e) {
+    strictStubErr = JSON.parse(e.stdout);
+  }
+  assert.ok(strictStubErr, "--require-calibration must fail on estimated_band stub");
+  assert.equal(strictStubErr.failed_tasks, 1);
+  assert.equal(strictStubErr.published_dir, null);
+  assert.ok(strictStubErr.results[0].errors.some((e) => e.includes("estimated_band")));
+  assert.ok(strictStubErr.results[0].errors.some((e) => e.includes("independent_review")));
+
+  // 9b. independent_review verdict=revise must also be blocked under --require-calibration
+  fs.writeFileSync(
+    path.join(calDir, "harness-cal-check-001.json"),
+    JSON.stringify({
+      task_id: "harness-cal-check-001",
+      independent_review: { executed: true, reviewer_id: "reviewer-subagent-1", verdict: "revise", findings: ["ambiguous flag"] },
+      empirical_calibration: {
+        executed: true,
+        method: "docker_agent_rollout",
+        models_tested: [{ model: "penguin-go/gemini-4-argon", reward: 1, passed: true }],
+      },
+    })
+  );
+  assert.throws(
+    () => execFileSync("node", [VALIDATE_SCRIPT, tasksDir, "--require-calibration"], { stdio: "pipe" }),
+    "verdict=revise must fail --require-calibration"
+  );
+
+  // 9c. Full real independent_review (pass) + real empirical_calibration (finite [0,1] rewards) passes and publishes cleanly!
+  fs.writeFileSync(
+    path.join(calDir, "harness-cal-check-001.json"),
+    JSON.stringify({
+      task_id: "harness-cal-check-001",
+      independent_review: {
+        executed: true,
+        reviewer_id: "reviewer-subagent-1",
+        verdict: "pass",
+        findings: [],
+        revisions_applied: ["clarified edge case"],
+      },
+      empirical_calibration: {
+        executed: true,
+        method: "docker_agent_rollout",
+        models_tested: [
+          { model: "penguin-go/gemini-3.8-flash", reward: 0, passed: false, failure_mode: "genuine_difficulty" },
+          { model: "penguin-go/gemini-4-argon", reward: 1, passed: true, failure_mode: "none" },
+        ],
+        empirical_band: "healthy",
+        action: "keep",
+      },
+    })
+  );
+  const strictOk = JSON.parse(
+    execFileSync(
+      "node",
+      [VALIDATE_SCRIPT, tasksDir, "--review-calibration-dir", calDir, "--require-calibration", "--publish", outDir],
+      { encoding: "utf8" }
+    )
+  );
+  assert.equal(strictOk.valid_tasks, 1);
+  assert.equal(strictOk.failed_tasks, 0);
+  assert.equal(strictOk.review_calibration_summary.independent_review_passed, 1);
+  assert.equal(strictOk.review_calibration_summary.empirical_calibration_passed, 1);
+  assert.deepEqual(strictOk.review_calibration_summary.stub_only_tasks, []);
+  assert.ok(fs.existsSync(path.join(outDir, "manifest.json")));
+
   fs.rmSync(tmp, { recursive: true, force: true });
 });
