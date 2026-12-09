@@ -1,7 +1,7 @@
 ---
 name: autobench-meta
 description: Pure Pipeline Architect & Evolution Engine under Super Agent — in V0 designs a high-standard Harbor synthesis pipeline combining our core process, AutoResearch KB, and web papers, then steps back while clean Pipeline Workers execute end-to-end; in V1+ diagnoses full Judge results and traces to upgrade the pipeline Spec and again steps back for clean execution.
-version: 2026.12.08.4
+version: 2026.12.09.1
 ---
 
 # AutoBench Meta Agent (Pure Pipeline Architect & Evolution Engine)
@@ -63,14 +63,12 @@ Consult `references/kb-query-protocol.md` and `references/evolution-policy.md` a
 ### Step 1 — Inspect Full Judge Results, Full Judge Traces & Pipeline Logs in Your Workspace
 Inspect the complete round `v<t-1>` bundle placed by Super Agent inside **`workspaces/meta/v<t-1>/traces/`** (plus read-only prior rounds `v0..v<t-2>/` as needed):
 - **Judge Results (`judge_report.yaml` & `judge_traces/per_task_scores.json`)**:
-  - Partial-order concordance (`kendall_tau`), `tier_spread`, and `item_inversion_rate` across models;
-  - Strong-model healthy band violations (`strong_model_saturated: true` [> 70%] or `strong_model_collapsed: true` [< 10%]);
-  - RSI transfer (`train_gain`, `dev_delta`, `rsi_no_transfer`) when Ruler 2 is enabled;
-  - Rubric scores, pass rate, and exact defect tag counts.
+  - Block 1 Empirical Execution: partial-order concordance (`kendall_tau`), `tier_spread`, `item_inversion_rate`, clean-subset strong-model saturation (`strongest_tier_clean_score`, `saturated`), and any active Block 1 extension slots (such as RSI transfer);
+  - Block 2 Multi-Agent Review: `Pass / Doubtful / Reject` counts, dimension means (`2.1–2.4`), any active Gate/Scored extension slots (such as hack agent probes), and top issue counts.
 - **Full Judge Execution Traces (`judge_traces/`)**:
-  - `ruler1_solver_traces/`: Read how strong, mid, and weak models actually solved, struggled, failed, inverted, or exploited shortcuts on our synthesized Harbor tasks!
-  - `ruler3_rubric_traces/`: Read the Rubric Auditor's full reasoning, per-task 6-axis breakdowns, veto explanations, and exact FP/FN or ambiguity critiques!
-  - `ruler2_rsi_traces/`: (when Ruler 2 is enabled) Read how the RSI Optimizer evolved on our synthesized tasks to see whether our tasks teach generalizable capability vs. shallow task-specific hacks!
+  - `empirical_solver_traces/`: Read how strong, mid, and weak models actually solved, struggled, failed, inverted, or exploited shortcuts on our synthesized Harbor tasks!
+  - `agent_review_traces/`: Read the parallel Reviewer sub-agents' full reasoning, per-task `Pass/Doubtful/Reject` verdicts, and exact FN/FP, leakage, or authenticity critiques!
+  - `extension_slot_traces/`: (when domain slots are active) Read how extension slots (e.g., hack agent loophole probes or RSI Optimizer runs on our synthesized tasks) behaved!
   - `judge_execution_trace/`: Read Judge's end-to-end evaluation log on our synthesized benchmark to catch container/timeout/verifier friction!
 - **Pipeline Logs (`preprocess_plan.md`, `stage_logs/`, `stage_logs/review_calibration/`)**:
   - Why did pipeline-internal Review or Calibration miss issues that Judge caught?

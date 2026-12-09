@@ -1,7 +1,7 @@
 ---
 name: autobench-pipeline
 description: Pure Markdown guidance for high-standard Harbor 1.0 benchmark synthesis pipelines — defines the 5 core synthesis building blocks (data cleaning & task mining, environment synthesis, instruction authoring, rubric/verifier construction, independent review & empirical calibration) with zero hardcoded gatekeeper scripts so Meta Agent has full architectural freedom.
-version: 2026.12.08.4
+version: 2026.12.09.1
 ---
 
 # AutoBench Harbor Synthesis Pipeline (`autobench-pipeline`)
@@ -10,7 +10,7 @@ This Skill defines the **5 core building blocks** of a high-standard Harbor 1.0 
 
 **Design Philosophy — Zero Hardcoded Pipeline Gatekeepers, Maximum Architectural Freedom**:
 - Treat `01..05*.md` as **modular synthesis capabilities**, NOT a rigid single-threaded lockstep order and NOT a set of plugin-enforced gatekeeper scripts!
-- The plugin deliberately ships **zero hardcoded validation, sanity, or calibration scripts** inside `autobench-pipeline`: `Meta Agent` designs and writes whatever domain-tailored tooling (miners, static linters, Docker sanity runners, parallel independent reviewers, empirical Docker/Harbor calibration runners, repair loops, and Harbor 1.0 packagers) fits best — judged solely by real Harbor execution and the Fixed Judge's three rulers.
+- The plugin deliberately ships **zero hardcoded validation, sanity, or calibration scripts** inside `autobench-pipeline`: `Meta Agent` designs and writes whatever domain-tailored tooling (miners, static linters, Docker sanity runners, parallel independent reviewers, empirical Docker/Harbor calibration runners, repair loops, and Harbor 1.0 packagers) fits best — judged solely by real Harbor execution and the Judging Charter (`autobench-judge`).
 - A high-standard benchmark synthesis pipeline covers these 5 essential building blocks (designed by `Meta Agent` from `V0` onward using the AutoResearch KB + recent papers + seed inputs, then executed cleanly by standalone Pipeline Workers with `.autobench/spec/current/` mounted read-only):
   1. **Data Cleaning & Task Mining (`01-preprocess.md`)** — inspect whatever free-form inputs the user supplied (traces, papers, repos, benchmarks, docs, logs, or mixed sources), clean noise, and mine diverse, authentic candidate task blueprints.
   2. **Environment Synthesis (`02-design-env.md`)** — materialize realistic, reproducible Harbor `environment/` sandboxes (`Dockerfile`, multi-module workspace fixtures, mock services) with **zero spoiler comments and zero hidden-test leakage**.

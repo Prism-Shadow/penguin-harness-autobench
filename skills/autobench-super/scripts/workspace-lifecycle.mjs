@@ -13,13 +13,14 @@
  *     without ever blocking agents mid-flight.
  *
  * Usage:
- *   node workspace-lifecycle.mjs init-project     <project_root> [bundled_references_dir] [judge_skill_dir]
- *   node workspace-lifecycle.mjs init-meta-round  <project_root> <round_id>
- *   node workspace-lifecycle.mjs init-versioned   <project_root> <pipeline|meta> <round_id>
- *   node workspace-lifecycle.mjs init-judge       <project_root> <round_id>
- *   node workspace-lifecycle.mjs snapshot-spec    <project_root> <round_id>
- *   node workspace-lifecycle.mjs restore-spec     <project_root> <round_id>
- *   node workspace-lifecycle.mjs verify-integrity <project_root>
+ *   node workspace-lifecycle.mjs init-project          <project_root> [bundled_references_dir] [judge_skill_dir]
+ *   node workspace-lifecycle.mjs freeze-judge-protocol <project_root> [protocol_path]
+ *   node workspace-lifecycle.mjs init-meta-round       <project_root> <round_id>
+ *   node workspace-lifecycle.mjs init-versioned        <project_root> <pipeline|meta> <round_id>
+ *   node workspace-lifecycle.mjs init-judge            <project_root> <round_id>
+ *   node workspace-lifecycle.mjs snapshot-spec         <project_root> <round_id>
+ *   node workspace-lifecycle.mjs restore-spec          <project_root> <round_id>
+ *   node workspace-lifecycle.mjs verify-integrity      <project_root>
  */
 
 import crypto from "node:crypto";
@@ -31,8 +32,8 @@ function ensureDir(p) {
 }
 
 function validateRoundId(roundId) {
-  if (!roundId || !/^v\d+[a-z0-9_-]*$/i.test(roundId)) {
-    throw new Error(`Invalid round_id '${roundId}' (expected e.g. v0, v1, v2, v3)`);
+  if (!roundId || !/^(v\d+[a-z0-9_-]*|setup|protocol)$/i.test(roundId)) {
+    throw new Error(`Invalid round_id '${roundId}' (expected e.g. v0, v1, v2, setup)`);
   }
 }
 
@@ -110,12 +111,14 @@ function initProject(projectRoot, bundledSpecDir, judgeSkillDir) {
   const resolvedJudgeDir = judgeSkillDir ? path.resolve(judgeSkillDir) : null;
   const manifestPath = path.join(root, ".autobench", "integrity_manifest.json");
   const manifest = {
-    schema_version: 2,
+    schema_version: 3,
     created_at: new Date().toISOString(),
     global_rules_path: globalRulesPath,
     global_rules_sha256: fs.existsSync(globalRulesPath) ? sha256File(globalRulesPath) : null,
     judge_skill_dir: resolvedJudgeDir && fs.existsSync(resolvedJudgeDir) ? resolvedJudgeDir : null,
     judge_skill_hashes: resolvedJudgeDir && fs.existsSync(resolvedJudgeDir) ? hashDirectory(resolvedJudgeDir) : {},
+    judge_protocol_path: null,
+    judge_protocol_sha256: null,
   };
   writeJsonAtomic(manifestPath, manifest);
 
@@ -323,6 +326,30 @@ function restoreSpec(projectRoot, roundId) {
   };
 }
 
+function freezeJudgeProtocol(projectRoot, protocolPath) {
+  const root = path.resolve(projectRoot);
+  const manifestPath = path.join(root, ".autobench", "integrity_manifest.json");
+  if (!fs.existsSync(manifestPath)) {
+    throw new Error(`Integrity manifest not found: ${manifestPath}`);
+  }
+  const target = protocolPath ? path.resolve(protocolPath) : path.join(root, ".autobench", "judge_protocol.md");
+  if (!fs.existsSync(target)) {
+    throw new Error(`Judge protocol file not found: ${target}`);
+  }
+  const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
+  manifest.judge_protocol_path = target;
+  manifest.judge_protocol_sha256 = sha256File(target);
+  manifest.judge_protocol_frozen_at = new Date().toISOString();
+  writeJsonAtomic(manifestPath, manifest);
+  return {
+    ok: true,
+    action: "freeze-judge-protocol",
+    judge_protocol_path: target,
+    judge_protocol_sha256: manifest.judge_protocol_sha256,
+    integrity_manifest: manifestPath,
+  };
+}
+
 function verifyIntegrity(projectRoot) {
   const root = path.resolve(projectRoot);
   const manifestPath = path.join(root, ".autobench", "integrity_manifest.json");
@@ -358,6 +385,14 @@ function verifyIntegrity(projectRoot) {
     }
   }
 
+  if (manifest.judge_protocol_sha256) {
+    if (!manifest.judge_protocol_path || !fs.existsSync(manifest.judge_protocol_path)) {
+      violations.push({ target: "judge_protocol.md", reason: "deleted" });
+    } else if (sha256File(manifest.judge_protocol_path) !== manifest.judge_protocol_sha256) {
+      violations.push({ target: "judge_protocol.md", reason: "modified" });
+    }
+  }
+
   return {
     ok: violations.length === 0,
     action: "verify-integrity",
@@ -371,6 +406,8 @@ function main() {
     let out;
     if (cmd === "init-project" && a) {
       out = initProject(a, b, c);
+    } else if (cmd === "freeze-judge-protocol" && a) {
+      out = freezeJudgeProtocol(a, b);
     } else if (cmd === "init-meta-round" && a && b) {
       out = initMetaRound(a, b);
     } else if (cmd === "init-versioned" && a && b && c) {
@@ -386,13 +423,14 @@ function main() {
     } else {
       console.error(
         "Usage:\n" +
-          "  node workspace-lifecycle.mjs init-project     <project_root> [bundled_references_dir] [judge_skill_dir]\n" +
-          "  node workspace-lifecycle.mjs init-meta-round  <project_root> <round_id>\n" +
-          "  node workspace-lifecycle.mjs init-versioned   <project_root> <pipeline|meta> <round_id>\n" +
-          "  node workspace-lifecycle.mjs init-judge       <project_root> <round_id>\n" +
-          "  node workspace-lifecycle.mjs snapshot-spec    <project_root> <round_id>\n" +
-          "  node workspace-lifecycle.mjs restore-spec     <project_root> <round_id>\n" +
-          "  node workspace-lifecycle.mjs verify-integrity <project_root>"
+          "  node workspace-lifecycle.mjs init-project          <project_root> [bundled_references_dir] [judge_skill_dir]\n" +
+          "  node workspace-lifecycle.mjs freeze-judge-protocol <project_root> [protocol_path]\n" +
+          "  node workspace-lifecycle.mjs init-meta-round       <project_root> <round_id>\n" +
+          "  node workspace-lifecycle.mjs init-versioned        <project_root> <pipeline|meta> <round_id>\n" +
+          "  node workspace-lifecycle.mjs init-judge            <project_root> <round_id>\n" +
+          "  node workspace-lifecycle.mjs snapshot-spec         <project_root> <round_id>\n" +
+          "  node workspace-lifecycle.mjs restore-spec          <project_root> <round_id>\n" +
+          "  node workspace-lifecycle.mjs verify-integrity      <project_root>"
       );
       process.exit(2);
     }

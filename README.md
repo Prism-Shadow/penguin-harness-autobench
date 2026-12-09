@@ -16,9 +16,9 @@ AutoBench converges cleanly onto **3 Agent roles** with zero coupling to externa
 | :--- | :--- | :--- | :--- | :--- |
 | **Super Agent** | `autobench-super` | Persistent across `V0 → Vt` | `.autobench/workspaces/super/`<br>`.autobench/archive/` | Pure top-level orchestrator (never builds the synthesis pipeline itself): accepts any free-form user inputs, bootstraps its workspace from scratch, discovers connected models in PenguinHarness, orchestrates **Docker & Harbor container mount isolation**, manages atomic spec snapshots + post-round SHA-256 integrity checks, delivers **full Judge results & full Judge traces** into Meta's workspace, dispatches a brand-new Judge each round, and tracks the continuous `V0 → Vt` curve. |
 | **Meta Agent** | `autobench-meta`<br>*(architects `autobench-pipeline`)* | Persistent across `V0 → Vt` | `.autobench/workspaces/meta/v<t>/`<br>`.autobench/workspaces/pipeline/v<t>/` | Pure **Pipeline Architect & Evolution Engine**: in **`V0`**, combines core pipeline stages (`00..05*.md`), user seeds, AutoResearch KB, and web papers to design a **high-standard V0 pipeline** (`.autobench/spec/current/01..05*.md` + orchestration scripts), then **steps back** while clean Pipeline Workers run end-to-end (Meta never hand-edits tasks); in `V1+`, reads **full Judge results + full Judge traces** + KB/Web to upgrade the pipeline Spec and again steps back for clean worker execution. |
-| **Fixed Judge** | `autobench-judge` | **Brand-new stateless instance per round** | `.autobench/workspaces/judge/v<t>_<uid>/` | Self-contained 3-ruler evaluation suite dispatched exclusively by Super Agent inside a fresh unique folder & isolated Docker/Harbor runtime every round (prior Judge folders stay on disk for human audit and are simply never mounted). Directly runs parallel Harbor Solver containers, Rubric Auditor, and self-contained RSI Transfer (supporting both Harbor and custom external evaluators like `Doc2Harness`), exporting `judge_report.yaml` + full synthesized-benchmark traces to `public_traces/` (keeping external `eval_dev/` & `eval_heldout/` strictly inside `judge_private/`). |
+| **Fixed Judge** | `autobench-judge` | **Brand-new stateless instance per round** | `.autobench/workspaces/judge/v<t>_<uid>/` | Pure text-rule evaluation suite governed by the immutable **Judging Charter** (`50%` Empirical Execution + `50%` Multi-Agent Review, extensible Gate/Scored slots, large-dataset sampling) and a domain-tailored **Domain Protocol** (`.autobench/judge_protocol.md`, instantiated once before `V0` via Auto Research + `judge-kb/` and frozen for `V0 → Vt`). Exports `judge_report.yaml` + full synthesized-benchmark traces to `public_traces/` (keeping external `eval_dev/` & `eval_heldout/` strictly inside `judge_private/`). |
 
-> **Workspace & Spec Hygiene**: At project startup (`workspace-lifecycle.mjs init-project`), bundled reference specs are copied into `.autobench/spec/current/` so installed plugin files are never mutated, and baseline SHA-256 hashes of `00-global-rules.md` and `skills/autobench-judge/` are recorded for non-intrusive post-round verification (`verify-integrity`).
+> **Workspace & Spec Hygiene**: At project startup (`workspace-lifecycle.mjs init-project`), bundled reference specs are copied into `.autobench/spec/current/` so installed plugin files are never mutated, and baseline SHA-256 hashes of `00-global-rules.md`, `skills/autobench-judge/`, and (after Phase A) `.autobench/judge_protocol.md` are recorded for non-intrusive post-round verification (`verify-integrity`).
 
 ---
 
@@ -32,7 +32,7 @@ Rather than locking `V0` into one rigid single-threaded ordering, `autobench-pip
    - Users freely supply any combination of execution traces, harness-development traces, Hugging Face Daily Papers / arXiv links, existing benchmarks, repositories, logs, or prompts — no fixed input enum or hand-written manifest required.
    - Clean/denoise raw inputs, prevent contamination, and optionally use an upstream **Miner Agent** to extract diverse candidate task blueprints into `workspace/clean_seeds.jsonl` (saving the heuristic plan in `workspace/preprocess_plan.md` / `v0_data_heuristics.md`).
 2. **1-Task Canary Pilot → Parallel Worker Fan-Out (`02..05*.md`, Zero Hardcoded Pipeline Gatekeepers)**:
-   - The plugin ships **zero hardcoded pipeline gatekeeper scripts** inside `autobench-pipeline`: `Meta Agent` designs and builds whatever domain-tailored miners, linters, container sanity runners, independent reviewers, empirical calibration runners, repair loops, and Harbor 1.0 packagers fit best — judged solely by real Harbor execution and the Fixed Judge's three rulers.
+   - The plugin ships **zero hardcoded pipeline gatekeeper scripts** inside `autobench-pipeline` (and **zero hardcoded scoring scripts** inside `autobench-judge`): `Meta Agent` designs and builds whatever domain-tailored pipeline tooling fits best, judged solely by real Harbor execution and the Judging Charter.
    - Verify end-to-end wiring on **1 quick pilot Harbor task first** (including container sanity `Oracle=1, No-op=0`, independent review, and real empirical calibration), then fan out **multiple parallel synthesis worker pipelines** concurrently across disjoint `task_id`s!
    - Each synthesis worker covers the core capabilities in whichever order fits the seed data best:
      - **Task Instruction Authoring (`03-write-instruction.md`)**: Realistic, behavior-driven, leak-free `instruction.md` and `task.toml` (never pseudocode recipes).
@@ -48,23 +48,24 @@ Rather than locking `V0` into one rigid single-threaded ordering, `autobench-pip
 
 ![Self-Contained 3-Ruler Fixed Judge and Docker/Harbor Container Isolation](docs/assets/judge-and-isolation.svg)
 
-### Model Discovery Before Launch
-Before running `V0`, `Super Agent` creates its own project workspace from scratch and probes which models are actually connected in the current PenguinHarness runtime (never echoing raw API secrets). **Any `>= 3` usable models with a clear capability gradient** are sufficient to run Ruler 1; if fewer than 3 usable models are available or no clear gradient exists, the system pauses cleanly (`status: "needs_models"`, preserving `message` and `discovered_models`) and asks the user before burning compute.
+### Model Discovery & Domain Protocol Instantiation Before Launch
+Before running `V0`, `Super Agent` creates its own project workspace from scratch, probes connected models in PenguinHarness (`>= 3` usable models with a clear capability gradient; pauses with `status: "needs_models"` otherwise), and runs `autobench-judge` (`action: instantiate_protocol`) once to combine the immutable **Judging Charter** with **Auto Research + `judge-kb/`** into a frozen `.autobench/judge_protocol.md`.
 
-### Three Fixed Rulers (`autobench-judge`) & Full Trace Visibility for Meta
+### Judging Charter (`autobench-judge`, Pure Text Rules — Zero Hardcoded Scoring Scripts)
 
-| Ruler | Execution Order | What It Measures | Key Controls & Traces Exported to Meta |
-| :--- | :---: | :--- | :--- |
-| **1. Partial Order & Difficulty Band** | 1st *(Always ON)* | Strong-vs.-weak model partial-order concordance (**Somers' $D$ / Kendall's $\tau$**, natively supporting peer frontier ties), tier spread, and per-item inversion rate. | Runs **parallel Harbor Docker Solver containers** (zero `solution/` or `tests/` inside container; Verifier injected post-solve); enforces strong-model **`[10%, 70%]` healthy band**; exports `per_task_scores.json` & **full `ruler1_solver_traces/`** to Meta. |
-| **3. Strong-Model Rubric Audit** | 2nd *(Always ON)* | Isolated frontier model audits every task on a fixed 6-axis Rubric using **both static task files and Ruler 1 solver trajectories**. | **Anti-Leakage (Axis 3)** & **Verifier Soundness (Axis 4)** are hard veto gates; `mode: user` keeps human sampling OFF by default; exports **full `ruler3_rubric_traces/`** (reasoning, 6-axis scores, critiques) to Meta. |
-| **2. Self-Contained RSI Transfer** | 3rd *(Auto)* | Runs a bounded self-contained prompt/skill optimization loop on synthesized tasks (`V<t>`), then evaluates the frozen evolved agent on an independent frozen `Dev` benchmark (`dev_delta`). | Supports BOTH Harbor `dev_benchmark_dir` AND custom external evaluators (`dev_benchmark_format: custom` + `dev_eval_cmd`, e.g., `Doc2Harness`), plus `V0` `dev_baseline` caching; exports **full `ruler2_rsi_traces/` on synthesized tasks** + aggregate `dev_delta` to Meta (keeping raw `eval_dev/` strictly inside `judge_private/`). |
+| Block (Fixed 50 / 50) | Core Dimensions & Baseline Block Weights | Extensible Slots & Execution Discipline |
+| :--- | :--- | :--- |
+| **1. Empirical Execution (50%)** | `1.1 Partial Order` (**60%**): strong models beat weak models without widespread inversions.<br>`1.2 Difficulty & Saturation` (**40%**): strongest model is not saturated on the **clean subset** after removing rejected bad tasks. | Supports domain-specific slots (e.g., RSI transfer to frozen Dev). Runs parallel Harbor containers at highest thinking intensity (`@3` default) and exports `per_task_scores.json` + `empirical_solver_traces/`. |
+| **2. Multi-Agent Review (50%)** | `2.1 Domain Authenticity` (**20%**) · `2.2 Anti-Leakage & Isolation` (**25%**, hard red line) · `2.3 Reference & Env Hygiene` (**20%**, hard red line) · `2.4 Verifier Soundness & Fairness` (**35%**, hard red line — both no FN & no FP). | **Multi-Agent parallel sharded Reviewers** inspect tasks + Block 1 trajectories (`Pass / Doubtful / Reject`; `Reject` = 0); **stratified sampling** for large datasets; supports domain slots (e.g., `hack agent` Gate Slot for SWE-bench). |
+
+- **Extensible Slot Weight Rules**: Top-level `50% / 50%` stays locked; **Gate Slots** carry `0%` weight and veto failing tasks to `Reject` (`0` score); **Scored Slots** default to `20%` (1 slot) or `30%` split evenly (`>=2` slots), capped at `30%` per block with original core weights scaled proportionally by `(1 - W_ext)`.
 
 ### Real OS-Level Docker & Harbor Container Isolation (Zero Hardcoded Hooks)
 Instead of brittle regex `pre_tool_use` hooks that break `pytest tests/`, `cp`, `cd ..`, and parallel workers:
 - **Bind-Mount Boundary (`recommended_docker_mounts`)**: Meta/Pipeline containers mount ONLY user seeds (`:ro`), prior rounds/traces (`:ro`), and current round outputs (`:rw`) — `eval_dev/`, `eval_heldout/`, `skills/autobench-judge/`, and `workspaces/judge/` are never mounted.
 - **Harbor Task Sandboxes**: Every Solver runs inside its own container built strictly from `environment/Dockerfile`, completely free to run tests, git, and build tools in parallel; `/tests` is injected ONLY after the Solver exits.
 - **Fresh Judge Container per Round**: Prior Judge directories stay on disk for offline audit and are never mounted into new Judge runs.
-- **Post-Round SHA-256 Verification**: `workspace-lifecycle.mjs verify-integrity` verifies after every round that `00-global-rules.md` and `skills/autobench-judge/**` were never modified, without ever interrupting agents mid-turn.
+- **Post-Round SHA-256 Verification**: `workspace-lifecycle.mjs verify-integrity` verifies after every round that `00-global-rules.md`, `skills/autobench-judge/**`, and the frozen `.autobench/judge_protocol.md` were never modified, without ever interrupting agents mid-turn.
 
 ---
 
@@ -92,21 +93,20 @@ penguin-harness-autobench/
 │   │   ├── SKILL.md
 │   │   └── references/{00-global-rules, 01-preprocess, 02-design-env,
 │   │                   03-write-instruction, 04-rubric-verifier, 05-review-calibrate}.md
-│   ├── autobench-judge/                     # Self-contained fixed 3-ruler Judge + scorer
+│   ├── autobench-judge/                     # Pure text-rule Judge (Judging Charter + Auto Research Domain Protocol)
 │   │   ├── SKILL.md
-│   │   ├── references/{partial-order, rsi-transfer, rubric-audit}.md
-│   │   └── scripts/score-report.mjs
+│   │   └── references/{judging-charter, domain-research}.md
 │   └── autobench-meta/                      # Meta Agent + KB query protocol + evolution policy
 │       ├── SKILL.md
 │       └── references/{kb-query-protocol.md, evolution-policy.md}
 └── test/
-    └── plugin.test.mjs                      # 6 end-to-end automated unit & integrity tests
+    └── plugin.test.mjs                      # Automated unit, contract & SHA-256 integrity tests
 ```
 
 Three explicit subsystem contracts are documented in [`skills/autobench-super/references/contracts.md`](skills/autobench-super/references/contracts.md):
 - **Contract A**: Free-form user inputs → auto-generated `.autobench/workspaces/super/run_config.yaml` (Docker/Harbor isolation config, connected model discovery, Harbor + custom `dev_eval_cmd` RSI switches).
 - **Contract B**: `AutoBench-Knowledge-Base` structured query & index-grep fallback protocol.
-- **Contract C**: Canonical Harbor 1.0 task layout, `published_benchmark/` bundle, full synthesized-benchmark `public_traces/` export to Meta, `judge_raw_inputs.json`, and deterministic `judge_report.yaml`.
+- **Contract C**: Canonical Harbor 1.0 task layout, `published_benchmark/` bundle, full synthesized-benchmark `public_traces/` export to Meta, and Judging Charter `judge_report.yaml`.
 
 ---
 
@@ -128,11 +128,11 @@ node --test test/plugin.test.mjs
 Expected output (**6/6 passing**):
 
 ```text
-✔ 1. Plugin manifest (v0.4.0, zero hooks, zero pipeline gatekeeper scripts), ifaces.json SHA-256, and all 4 SKILL.md frontmatters are valid
+✔ 1. Plugin manifest (v0.4.0, zero hooks, zero pipeline/judge hardcoded scripts), ifaces.json SHA-256, and all 4 SKILL.md frontmatters are valid
 ✔ 2. Workspace lifecycle separates Meta Design (:rw spec) from Clean Pipeline Execution (:ro spec) across V0 and V1+
-✔ 3. Post-round SHA-256 verify-integrity allows 01..05 edits and catches 00-global-rules or judge tampering
-✔ 4. Judge score-report handles tied ladder, [10%, 70%] band, needs_models metadata, and rejects NaN inputs
-✔ 5. Skills and references contain zero stale hardcoded guard-hook or pipeline gatekeeper script references
+✔ 3. Post-round SHA-256 verify-integrity locks 00-global-rules, Judging Charter, and frozen judge_protocol.md while allowing 01..05 edits
+✔ 4. Judging Charter & Domain Research text rules encode all core dimensions, weights, slot caps, Multi-Agent review, and sampling
+✔ 5. Skills and references contain zero stale hardcoded guard-hook, pipeline gatekeeper, or legacy score-report references
 ✔ 6. Natural numeric round sorting orders v2 before v10
 ℹ tests 6 · pass 6 · fail 0
 ```

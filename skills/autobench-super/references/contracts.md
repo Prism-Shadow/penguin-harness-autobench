@@ -45,7 +45,7 @@ evaluation:
     - { name: mid-model,      expected_rank: 2, provider: <provider>, model_id: <model_id> }
     - { name: frontier-model, expected_rank: 3, provider: <provider>, model_id: <model_id> }
   strong_model_healthy_band: [0.10, 0.70]  # >=10% anti-collapse floor, <=70% anti-saturation ceiling
-  ruler1_runs_per_task: 3             # default @3 (3 independent trials per model-task: avg@3 primary + pass@3 / pass^3)
+  empirical_runs_per_task: 3          # default @3 (3 independent trials per model-task: avg@3 primary + pass@3 / pass^3)
   mode: user                          # user (default: human sampling OFF) | dev_exp (optional sampling ON)
 ```
 
@@ -130,12 +130,12 @@ To help Meta Agent diagnose weaknesses and craft the strongest possible benchmar
 
 ```text
 <judge_workspace>/public_traces/
-├── judge_report.yaml              # Full 3-ruler protocol YAML
+├── judge_report.yaml              # Protocol YAML following Judging Charter & frozen judge_protocol.md
 ├── per_task_scores.json           # Per-task x per-model score matrix, inversion flags & per-trial MMSP cost
-├── cost_summary.json              # Judge cost summary (by Ruler & model) via Penguin's MMSP 3-bucket algorithm
-├── ruler1_solver_traces/          # Full solver trajectories & verifier outputs on synthesized tasks
-├── ruler3_rubric_traces/          # Full Rubric Auditor reasoning, 6-axis scores & per-task critiques
-├── ruler2_rsi_traces/             # Full RSI Optimizer trajectories on synthesized tasks + aggregate Dev metrics
+├── cost_summary.json              # Judge cost summary (Block 1 / Block 2 / Slots & model) via Penguin MMSP 3-bucket algorithm
+├── empirical_solver_traces/       # Full Block 1 solver trajectories & verifier outputs on synthesized tasks
+├── agent_review_traces/           # Full Block 2 Multi-Agent Reviewer reasoning, verdicts (Pass/Doubtful/Reject) & critiques
+├── extension_slot_traces/         # Traces from active domain extension slots on synthesized tasks (e.g., hack agent, RSI)
 └── judge_execution_trace/         # Judge's own step-by-step evaluation log (external Dev/Held-out redacted)
 ```
 
@@ -146,106 +146,93 @@ To help Meta Agent diagnose weaknesses and craft the strongest possible benchmar
 
 > **Isolation Boundary**: Raw external `eval_dev/` & `eval_heldout/` task contents, Dev-side solver trajectories, and offline `dev_exp` human-audit packs stay strictly inside `<judge_workspace>/judge_private/` and are NEVER copied into `public_traces/`.
 
-### C.4 Raw Judge Input JSON (`<judge_workspace>/logs/judge_raw_inputs.json`)
+### C.4 Judge Protocol YAML (`judge_report.yaml`)
 
-Passed directly to `skills/autobench-judge/scripts/score-report.mjs`:
-
-```json
-{
-  "status": "ok",
-  "round_id": "v0",
-  "domain": "harness",
-  "runs_per_task": 3,
-  "tiers": [
-    { "name": "weak-model",     "expected_rank": 1, "task_trials": [[0, 0, 0], [0, 0, 0], [1, 0, 0], [0, 0, 0]] },
-    { "name": "mid-model",      "expected_rank": 2, "task_trials": [[1, 1, 0], [0, 1, 0], [1, 1, 1], [0, 0, 0]] },
-    { "name": "frontier-model", "expected_rank": 3, "task_trials": [[1, 1, 1], [1, 1, 0], [1, 1, 1], [0, 0, 0]] }
-  ],
-  "rsi_transfer": {
-    "enabled": true,
-    "train_gain": 0.14,
-    "dev_baseline": 0.42,
-    "dev_after_rsi": 0.49
-  },
-  "rubric_audit": {
-    "mode": "user",
-    "mean_quality_score": 0.86,
-    "pass_rate": 0.83,
-    "human_audit_bundle": null,
-    "top_defect_tags": [
-      { "tag": "rigid_fn_overfit", "count": 3 },
-      { "tag": "weak_negative_coverage", "count": 2 }
-    ]
-  },
-  "diagnostic_trace_refs": [
-    "public_traces/per_task_scores.json",
-    "public_traces/ruler1_solver_traces/",
-    "public_traces/ruler3_rubric_traces/",
-    "public_traces/ruler2_rsi_traces/",
-    "public_traces/judge_execution_trace/"
-  ]
-}
-```
-*(For `status: "needs_models"`, include `"message"` and `"discovered_models": [...]` — `score-report.mjs` preserves both fields cleanly in YAML. When no frozen Dev benchmark exists, set `"rsi_transfer": { "enabled": false }`.)*
-
-### C.5 Judge Protocol YAML (`judge_report.yaml`)
-
-Exact deterministic output produced by `score-report.mjs`:
+Produced transparently by `autobench-judge` following `references/judging-charter.md` and the frozen `.autobench/judge_protocol.md` (no hardcoded scoring script required; all weights obey the 50/50 split, Gate = 0% veto, and Scored <= 30% cap + proportional core scaling):
 
 ```yaml
-protocol_version: 1
+protocol_version: 2
 status: "ok"                         # ok | benchmark_invalid | evaluation_failed | contaminated | needs_models
 round_id: "v0"
 domain: "harness"
-task_count: 20
-rulers:
+judge_protocol_path: ".autobench/judge_protocol.md"
+dataset_coverage:
+  total_tasks: 20
+  empirical_evaluated_tasks: 20
+  reviewed_tasks: 20
+  sampling_strategy: "exhaustive"    # exhaustive | stratified (describe strata & anomaly priority when sampled)
+  review_workers: 4                  # Multi-Agent parallel Reviewer sub-agents used in Block 2
+
+block1_empirical:                    # Fixed top-level weight: 0.50
+  weight: 0.50
+  effective_weights:
+    partial_order: 0.60              # Scaled by (1 - W_ext) when Block 1 Scored Slots are active
+    difficulty_saturation: 0.40
+    # extension_slots: { rsi_transfer: 0.20 }   # if active, core scales to 0.48 / 0.32
+  runs_per_task: 3
   partial_order:
-    runs_per_task: 3
-    kendall_tau: 1
-    tier_spread: 0.4
+    score: 0.95
+    kendall_tau: 1.0
+    tier_spread: 0.40
+    item_inversion_rate: 0.05
     scores_by_tier:
-      "weak-model": 0.2
+      "weak-model": 0.20
       "mid-model": 0.42
-      "frontier-model": 0.6
+      "frontier-model": 0.60
     pass_at_3_by_tier:
       "weak-model": 0.25
       "mid-model": 0.75
       "frontier-model": 0.75
     pass_all_3_by_tier:
-      "weak-model": 0
+      "weak-model": 0.00
       "mid-model": 0.25
-      "frontier-model": 0.5
+      "frontier-model": 0.50
+  difficulty_saturation:
+    score: 0.85
+    clean_task_count: 17             # Evaluated on clean subset after removing Rejected tasks
     strongest_tier: "frontier-model"
-    strongest_tier_score: 0.6        # Healthy band: [0.10, 0.70]
-    strongest_tier_pass_rate: 0.6    # Must stay <= 0.70 (anti-saturation cap)
-    strong_model_min_floor: 0.1      # Anti-collapse floor (>= 10%)
-    strong_model_max_cap: 0.7        # Anti-saturation cap (<= 70%)
-    strong_model_saturated: false
-    strong_model_collapsed: false
-    item_inversion_rate: 0.05
-    healthy_difficulty_band_ratio: 0.8
-    saturated_zero_ratio: 0.05
-    saturated_one_ratio: 0.05
-  rsi_transfer:
-    enabled: true
-    train_gain: 0.14
-    dev_baseline: 0.42
-    dev_after_rsi: 0.49
-    dev_delta: 0.07
-  rubric_audit:
-    mode: "user"                     # user | dev_exp
-    mean_quality_score: 0.86
-    pass_rate: 0.83
-    human_audit_bundle: null         # populated inside <judge_ws>/judge_private/ when mode == dev_exp
-    top_defect_tags:
-      - { tag: "rigid_fn_overfit", count: 3 }
-      - { tag: "weak_negative_coverage", count: 2 }
-composite_score: 0.7952
-auto_diagnostics: []
+    strongest_tier_clean_score: 0.59
+    strongest_tier_raw_score: 0.60
+    saturated: false
+  extension_slots: []                # Optional Block 1 Gate/Scored slots from judge_protocol.md
+  block_score: 0.91
+
+block2_agent_review:                 # Fixed top-level weight: 0.50
+  weight: 0.50
+  effective_weights:
+    domain_authenticity: 0.20        # Scaled by (1 - W_ext) when Block 2 Scored Slots are active
+    anti_leakage_isolation: 0.25
+    reference_env_hygiene: 0.20
+    verifier_reasonableness: 0.35
+  verdicts:
+    pass: 17                         # 通过
+    doubtful: 1                      # 存疑
+    reject: 2                        # 拒绝 (hard red-line / Gate Slot failures -> task score 0)
+  dimension_means:
+    domain_authenticity: 0.90
+    anti_leakage_isolation: 0.95
+    reference_env_hygiene: 0.90
+    verifier_reasonableness: 0.84
+  extension_slots:                   # Optional Block 2 Gate/Scored slots (e.g., hack_agent Gate Slot)
+    - name: "hack_agent_probe"
+      slot_type: "gate"              # gate (0% weight, veto) | scored (<= 30% block cap)
+      weight: 0.0
+      failed_tasks: 1
+      summary: "1 task bypassed verifier via mutable temp file; marked Reject."
+  top_issues:
+    - { category: "verifier_fn_hidden_rule", count: 2 }
+    - { category: "anti_leakage_isolation", count: 1 }
+  block_score: 0.80
+
+composite_score: 0.855               # 0.50 * block1.block_score + 0.50 * block2.block_score
+auto_diagnostics: []                 # e.g. ["strong_model_saturated", "high_reject_rate", "high_item_inversion"]
 diagnostic_trace_refs:
   - "public_traces/per_task_scores.json"
-  - "public_traces/ruler1_solver_traces/"
-  - "public_traces/ruler3_rubric_traces/"
-  - "public_traces/ruler2_rsi_traces/"
+  - "public_traces/cost_summary.json"
+  - "public_traces/empirical_solver_traces/"
+  - "public_traces/agent_review_traces/"
+  - "public_traces/extension_slot_traces/"
   - "public_traces/judge_execution_trace/"
 ```
+
+*(For `status: "needs_models"`, include `message` and `discovered_models: [...]` cleanly in YAML.)*

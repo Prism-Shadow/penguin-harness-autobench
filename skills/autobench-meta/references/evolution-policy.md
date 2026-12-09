@@ -18,7 +18,7 @@ Closed-loop benchmark optimizers can accidentally "cheat" difficulty metrics by 
 
 ## 3. Upstream-Fix-Over-Task-Patching Rule
 - Never hardcode per-task patches or task-ID exceptions into the Textual Framework Spec.
-- Use Judge's full results and full Judge traces (`ruler1_solver_traces/`, `ruler3_rubric_traces/`, `ruler2_rsi_traces/`, `judge_execution_trace/`) to diagnose **systemic** weaknesses in the synthesis pipeline and fix them upstream in `01..05*.md`.
+- Use Judge's full results and full Judge traces (`empirical_solver_traces/`, `agent_review_traces/`, `extension_slot_traces/`, `judge_execution_trace/`) to diagnose **systemic** weaknesses in the synthesis pipeline and fix them upstream in `01..05*.md`.
 
 ## 4. Diversity Preservation Rule
 - Prevent evolution from collapsing onto one narrow trick or repeatedly cloning tasks from a single seed artifact; maintain genuine capability and scenario diversity across rounds.
