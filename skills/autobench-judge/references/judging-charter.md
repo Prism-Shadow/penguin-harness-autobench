@@ -16,8 +16,8 @@ Top-level weighting is permanently fixed at **50% Empirical Execution (实跑检
   - Strong models must significantly outperform weak models, without widespread cases of weaker models beating stronger models.
 - **1.2 Difficulty & Saturation / 难度与饱和度** *(40% within Block 1 / 20% of Total)*:
   - Evaluated on the **clean subset after filtering out rejected bad tasks (`剔除坏题后的干净题集`)**, verifying that the strongest evaluated model is not saturated.
-- **[Extensible Slot / 可扩展槽位]**:
-  - Based on the characteristics of the target benchmark, Auto Research may add domain-specific empirical evaluation dimensions (e.g., RSI closed-loop transfer to a frozen Dev set, multi-turn stability, long-horizon reliability).
+- **[Extensible Slots / 可扩展槽位（支持多个）]**:
+  - Based on the characteristics of the target benchmark, Auto Research may add **one or multiple** domain-specific empirical evaluation rules simultaneously (freely combining Gate Slots and Scored Slots — e.g., RSI closed-loop transfer, multi-turn stability, long-horizon reliability).
 
 ### Block 2 — Agent Review (50% of Total Score)
 
@@ -36,14 +36,14 @@ Top-level weighting is permanently fixed at **50% Empirical Execution (实跑检
 - **2.4 Verifier Soundness & Fairness / 判分器合理性** *(35% within Block 2 / 17.5% of Total — **Hard Red Line**)*:
   - **No False Negatives (不误杀好解)**: Grading criteria are 100% consistent with the prompt with zero hidden rules, accurate ground truth, and tolerance for valid equivalent implementations.
   - **No False Positives (不放水坏解)**: Verifies core outcomes and domain invariants so hardcoding, state tampering, or shortcuts must fail.
-- **[Extensible Slot / 可扩展槽位]**:
-  - Based on the characteristics of the target benchmark, Auto Research may add domain-specific audit/review checks (for example, on SWE-bench-style container tasks, running a **hack agent** to probe environment or verifier loopholes).
+- **[Extensible Slots / 可扩展槽位（支持多个）]**:
+  - Based on the characteristics of the target benchmark, Auto Research may add **one or multiple** domain-specific audit/review rules simultaneously (freely combining Gate Slots and Scored Slots — e.g., on SWE-bench-style container tasks, running a **hack agent** Gate Slot alongside adversarial negative-sample checks or suite diversity scoring).
 
 ---
 
 ## 2. Extensible Slot Weight Allocation Rules
 
-Whenever the Domain Protocol (`judge_protocol.md`) activates one or more extensible slots in Block 1 or Block 2, apply these three rules strictly:
+Whenever the Domain Protocol (`judge_protocol.md`) activates **one or multiple** extensible slots in Block 1 or Block 2 (note: a single block may attach multiple new rules simultaneously, and **Gate Slots and Scored Slots can be freely combined**), apply these three rules strictly:
 
 1. **Top-Level 50 / 50 Locked (Block-Local Adjustment Only)**:
    - Adding slots in Block 1 adjusts weights **only inside Block 1** (leaving Block 2 untouched), and vice versa. The top-level split stays **50% Empirical Execution : 50% Agent Review**.
