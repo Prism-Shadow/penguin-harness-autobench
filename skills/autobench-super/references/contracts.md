@@ -202,7 +202,7 @@ block2_agent_review:                 # Fixed top-level weight: 0.50
   effective_weights:
     domain_authenticity: 0.20        # Scaled by (1 - W_ext) when Block 2 Scored Slots are active
     anti_leakage_isolation: 0.25
-    reference_env_hygiene: 0.20
+    reference_solution_validity: 0.20
     verifier_reasonableness: 0.35
   verdicts:
     pass: 17                         # 通过
@@ -211,7 +211,7 @@ block2_agent_review:                 # Fixed top-level weight: 0.50
   dimension_means:
     domain_authenticity: 0.90
     anti_leakage_isolation: 0.95
-    reference_env_hygiene: 0.90
+    reference_solution_validity: 0.90
     verifier_reasonableness: 0.84
   extension_slots:                   # Optional Block 2 Gate/Scored slots (e.g., hack_agent Gate Slot)
     - name: "hack_agent_probe"

@@ -31,8 +31,8 @@ Top-level weighting is permanently fixed at **50% Empirical Execution (实跑检
 - **2.2 Anti-Leakage & Isolation / 防泄漏与隔离** *(25% within Block 2 / 12.5% of Total — **Hard Red Line**)*:
   - **Static zero-spoiler**: Prompt and initial environment contain no answers, hints, or future data.
   - **Dynamic isolation**: At runtime, the evaluated agent cannot see tests or the reference solution, and cannot tamper with the grading channel.
-- **2.3 Reference Solution & Environment Hygiene / 参考解与环境规范** *(20% within Block 2 / 10% of Total — **Hard Red Line**)*:
-  - No-op baseline scores `0`; the reference solution legitimately solves the task and reliably achieves full score; the environment is reproducible and test scripts do not conflict with normal agent operations.
+- **2.3 Reference Solution Validity / 参考解合理** *(20% within Block 2 / 10% of Total — **Hard Red Line**)*:
+  - Submitting a blank/empty response (no-op) scores `0`; the reference solution legitimately solves the task and reliably achieves full score; valid equivalent variants of the reference solution can also achieve full score.
 - **2.4 Verifier Soundness & Fairness / 判分器合理性** *(35% within Block 2 / 17.5% of Total — **Hard Red Line**)*:
   - **No False Negatives (不误杀好解)**: Grading criteria are 100% consistent with the prompt with zero hidden rules, accurate ground truth, and tolerance for valid equivalent implementations.
   - **No False Positives (不放水坏解)**: Verifies core outcomes and domain invariants so hardcoding, state tampering, or shortcuts must fail.

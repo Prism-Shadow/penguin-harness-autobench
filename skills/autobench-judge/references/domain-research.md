@@ -19,7 +19,7 @@ Because different benchmark domains (SWE / Docker containers, document rubrics, 
      - How `1.1 Partial Order` and `1.2 Difficulty & Saturation` (on the clean subset) are executed and measured;
      - Any domain-specific Block 1 **Extensible Slot** (Gate or Scored) + its exact weight following the Charter's rules (e.g., an **RSI Closed-Loop Transfer** Scored Slot when a frozen `dev_benchmark_dir` is provided).
    - **Block 2 Multi-Agent Review Plan**:
-     - Concrete domain checks for `2.1 Domain Authenticity`, `2.2 Anti-Leakage & Isolation`, `2.3 Reference Solution & Environment Hygiene`, and `2.4 Verifier Soundness & Fairness` (both FN and FP);
+     - Concrete domain checks for `2.1 Domain Authenticity`, `2.2 Anti-Leakage & Isolation`, `2.3 Reference Solution Validity`, and `2.4 Verifier Soundness & Fairness` (both FN and FP), plus any domain-specific environment/container hygiene when applicable;
      - Any domain-specific Block 2 **Extensible Slot** (Gate or Scored) + weight/veto rule (e.g., a **Hack Agent Loophole Probe** Gate Slot for SWE/container tasks, or an **Adversarial Negative-Sample Check**);
      - **Multi-Agent Sharding Plan**: Number of parallel Reviewer sub-agents and tasks-per-worker batch size so no single context window is overloaded;
      - **Sampling Strategy** (for large datasets): Exhaustive threshold for small benchmarks vs. proportional random sampling (equal sampling rate per subdomain/category, sample size $n$) so the simple mean of reviewed single-task scores directly yields an unbiased benchmark score.
