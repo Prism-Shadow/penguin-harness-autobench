@@ -17,10 +17,10 @@ Because different benchmark domains (SWE / Docker containers, document rubrics, 
    - **Block 1 Execution Plan**:
      - The verified `model_ladder` (`>= 3` connected models with clear capability spread; pause with `status: "needs_models"` if unavailable);
      - How `1.1 Partial Order` and `1.2 Difficulty & Saturation` (on the clean subset) are executed and measured;
-     - Any domain-specific Block 1 **Extensible Slot** (Gate or Scored) + its exact weight following the Charter's rules (e.g., an **RSI Closed-Loop Transfer** Scored Slot when a frozen `dev_benchmark_dir` is provided).
+     - Any domain-specific Block 1 **Extensible Slots** (1 or multiple) + their weights following the Charter's unified rule (`20%` for 1 slot, `30% / k` for $k \ge 2$, capped at `30%`, e.g., an **RSI Closed-Loop Transfer** slot when a frozen `dev_benchmark_dir` is provided).
    - **Block 2 Multi-Agent Review Plan**:
-     - Concrete domain checks for `2.1 Domain Authenticity`, `2.2 Anti-Leakage & Isolation`, and `2.3 Verifier & Reference Solution Validity` (blank=0, reference & equivalent variants=full, no FN & no FP), plus any domain-specific environment/container hygiene when applicable;
-     - Any domain-specific Block 2 **Extensible Slot** (Gate or Scored) + weight/veto rule (e.g., a **Hack Agent Loophole Probe** Gate Slot for SWE/container tasks, or an **Adversarial Negative-Sample Check**);
+     - Concrete domain checks for `2.1 Domain Authenticity`, `2.2 Anti-Leakage & Isolation`, and `2.3 Verifier & Reference Solution Validity` (blank=0, reference & equivalent variants=full, no FN & no FP), scored strictly independently with no cross-dimension veto;
+     - Any domain-specific Block 2 **Extensible Slots** (1 or multiple) + their weights following the Charter's unified rule (e.g., a **Hack Agent Loophole Probe** for SWE/container tasks and/or an **Adversarial Negative-Sample Check**);
      - **Multi-Agent Sharding Plan**: Number of parallel Reviewer sub-agents and tasks-per-worker batch size so no single context window is overloaded;
      - **Sampling Strategy** (for large datasets): Exhaustive threshold for small benchmarks vs. proportional random sampling (equal sampling rate per subdomain/category, sample size $n$) so the simple mean of reviewed single-task scores directly yields an unbiased benchmark score.
    - **Effective Weight Table**: Explicitly list the final computed weights (Block 1 = 50%, Block 2 = 50%, every core item + active slot summing to 100% within each block) so every subsequent round follows the exact same arithmetic transparently.

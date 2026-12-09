@@ -148,7 +148,7 @@ To help Meta Agent diagnose weaknesses and craft the strongest possible benchmar
 
 ### C.4 Judge Protocol YAML (`judge_report.yaml`)
 
-Produced transparently by `autobench-judge` following `references/judging-charter.md` and the frozen `.autobench/judge_protocol.md` (no hardcoded scoring script required; all weights obey the 50/50 split, Gate = 0% veto, and Scored <= 30% cap + proportional core scaling):
+Produced transparently by `autobench-judge` following `references/judging-charter.md` and the frozen `.autobench/judge_protocol.md` (no hardcoded scoring script required; all weights obey the 50/50 split, strict per-dimension independence with no cross-dimension veto, and `<= 30%` extension cap + proportional core scaling):
 
 ```yaml
 protocol_version: 2
@@ -166,7 +166,7 @@ dataset_coverage:
 block1_empirical:                    # Fixed top-level weight: 0.50
   weight: 0.50
   effective_weights:
-    partial_order: 0.60              # Scaled by (1 - W_ext) when Block 1 Scored Slots are active
+    partial_order: 0.60              # Scaled by (1 - W_ext) when Block 1 extension slots are active
     difficulty_saturation: 0.40
     # extension_slots: { rsi_transfer: 0.20 }   # if active, core scales to 0.48 / 0.32
   runs_per_task: 3
@@ -194,35 +194,31 @@ block1_empirical:                    # Fixed top-level weight: 0.50
     strongest_tier_clean_score: 0.59
     strongest_tier_raw_score: 0.60
     saturated: false
-  extension_slots: []                # Optional Block 1 Gate/Scored slots from judge_protocol.md
+  extension_slots: []                # Optional Block 1 extension slots from judge_protocol.md (<= 30% total)
   block_score: 0.91
 
 block2_agent_review:                 # Fixed top-level weight: 0.50
   weight: 0.50
   effective_weights:
-    domain_authenticity: 0.25        # Scaled by (1 - W_ext) when Block 2 Scored Slots are active
+    domain_authenticity: 0.25        # Scaled by (1 - W_ext) when Block 2 extension slots are active
     anti_leakage_isolation: 0.30
     verifier_reference_validity: 0.45
+    # extension_slots: { hack_agent_probe: 0.20 }  # if active, core scales to 0.20 / 0.24 / 0.36
   verdicts:
-    pass: 17                         # 通过
+    pass: 17                         # 通过 (qualitative label; does not override weighted dimension scores)
     doubtful: 1                      # 存疑
-    reject: 2                        # 拒绝 (Hard Veto / Gate Slot failures -> task score 0)
+    reject: 2                        # 拒绝 (flagged bad tasks excluded from Block 1.2 clean subset)
   dimension_means:
     domain_authenticity: 0.90
     anti_leakage_isolation: 0.95
     verifier_reference_validity: 0.86
-  extension_slots:                   # Optional Block 2 Gate/Scored slots (e.g., hack_agent Gate Slot)
-    - name: "hack_agent_probe"
-      slot_type: "gate"              # gate (0% weight, veto) | scored (<= 30% block cap)
-      weight: 0.0
-      failed_tasks: 1
-      summary: "1 task bypassed verifier via mutable temp file; marked Reject."
+  extension_slots: []                # Optional Block 2 extension slots (e.g., hack_agent_probe at 0.20; 1 slot = 20%, k>=2 = 30%/k)
   top_issues:
     - { category: "verifier_fn_hidden_rule", count: 2 }
     - { category: "anti_leakage_isolation", count: 1 }
-  block_score: 0.80
+  block_score: 0.897                 # Simple mean of reviewed single-task weighted sums (0.25*0.90 + 0.30*0.95 + 0.45*0.86)
 
-composite_score: 0.855               # 0.50 * block1.block_score + 0.50 * block2.block_score
+composite_score: 0.904               # 0.50 * block1.block_score + 0.50 * block2.block_score
 auto_diagnostics: []                 # e.g. ["strong_model_saturated", "high_reject_rate", "high_item_inversion"]
 diagnostic_trace_refs:
   - "public_traces/per_task_scores.json"

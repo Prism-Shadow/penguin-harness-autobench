@@ -139,7 +139,7 @@ test("3. Post-round SHA-256 verify-integrity locks 00-global-rules, Judging Char
 
   // Phase A creates .autobench/judge_protocol.md and Super freezes it
   const protocolPath = path.join(tmp, ".autobench", "judge_protocol.md");
-  fs.writeFileSync(protocolPath, "# Frozen Domain Protocol\n- hack_agent gate slot\n", "utf8");
+  fs.writeFileSync(protocolPath, "# Frozen Domain Protocol\n- hack_agent extension slot (20%)\n", "utf8");
   const freezeRes = JSON.parse(execFileSync("node", [WS_SCRIPT, "freeze-judge-protocol", tmp], { encoding: "utf8" }));
   assert.equal(freezeRes.ok, true);
   assert.match(freezeRes.judge_protocol_sha256, /^[0-9a-f]{64}$/);
@@ -189,9 +189,8 @@ test("4. Judging Charter & Domain Research text rules encode all core dimensions
     "30%",
     "2.3",
     "45%",
-    "Hard Veto",
-    "Gate Slot",
-    "Scored Slot",
+    "No Veto",
+    "20%",
     "30%",
     "Multi-Agent",
     "proportional random sampling",
@@ -200,6 +199,11 @@ test("4. Judging Charter & Domain Research text rules encode all core dimensions
   ]) {
     assert.ok(charter.includes(required), `judging-charter.md must explicitly define '${required}'`);
   }
+  assert.doesNotMatch(
+    charter,
+    /Hard Veto|硬红线|一票否决|Gate Slot|门禁型/,
+    "judging-charter.md must not include cross-dimension hard veto or gate-slot veto rules"
+  );
 
   const domainResearch = fs.readFileSync(DOMAIN_RESEARCH_PATH, "utf8");
   for (const required of ["Auto Research", "judge-kb/", "judge_protocol.md", "freeze-judge-protocol", "MMSP"]) {

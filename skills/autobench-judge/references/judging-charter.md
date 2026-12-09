@@ -17,44 +17,39 @@ Top-level weighting is permanently fixed at **50% Empirical Execution (实跑检
 - **1.2 Difficulty & Saturation / 难度与饱和度** *(40% within Block 1 / 20% of Total)*:
   - Evaluated on the **clean subset after filtering out rejected bad tasks (`剔除坏题后的干净题集`)**, verifying that the strongest evaluated model is not saturated.
 - **[Extensible Slots / 可扩展槽位（支持多个）]**:
-  - Based on the characteristics of the target benchmark, Auto Research may add **one or multiple** domain-specific empirical evaluation rules simultaneously (freely combining Gate Slots and Scored Slots — e.g., RSI closed-loop transfer, multi-turn stability, long-horizon reliability).
+  - Based on the characteristics of the target benchmark, Auto Research may add **one or multiple** domain-specific empirical evaluation rules simultaneously (e.g., RSI closed-loop transfer, multi-turn stability, long-horizon reliability).
 
 ### Block 2 — Agent Review (50% of Total Score)
 
 > **Execution & Unified Task → Benchmark Scoring Rule**:
 > - Review **together with real model solving trajectories** from Block 1.
-> - **Single-task scoring**: On each Block 2 dimension, assign a discrete 3-tier score: **`Pass` (`通过`) = `1.0`**, **`Doubtful` (`存疑`) = `0.5`**, **`Reject` (`拒绝`) = `0.0`**.
-> - **Hard Veto (`一票否决`)**: If either veto dimension (`2.2` or `2.3`) is scored `0.0` or any Gate Slot fails, the entire task is immediately marked **`Reject` (`拒绝`)** with task score forced to **`0`** (and excluded from Block 1's clean subset), regardless of other dimension scores. Otherwise, the task score is the weighted sum of its Block 2 dimensions (verdict **`Pass`** if all `1.0`, **`Doubtful`** if any `0.5`).
+> - **Independent Single-Task Dimension Scoring (No Veto / 各维度独立计分，互不连带)**: On each active Block 2 dimension (core items + any active Block 2 extension slots), independently assign a discrete 3-tier score: **`Pass` (`通过`) = `1.0`**, **`Doubtful` (`存疑`) = `0.5`**, **`Reject` (`拒绝`) = `0.0`**.
+> - **Strict Independence**: Scoring `0.0` on one dimension only loses that dimension's own weight and **never zeroes out or overrides** scores earned on other dimensions. A task's Block 2 score is always the **pure weighted sum** of all its Block 2 dimensions ($\sum_i w_i s_i$).
+> - **Per-task qualitative label (`通过 / 存疑 / 拒绝`)**: Used strictly for diagnostic reporting and identifying broken tasks excluded from Block 1's `1.2` clean subset — never to wipe out other dimensions' scores.
 > - **Unified aggregation to benchmark score**: The benchmark's Block 2 score is **always the simple mean of all reviewed single-task scores** — exhaustive when small, or over an equal-probability / proportional random sample when large (so the simple mean remains an unbiased estimate of the full benchmark with one unified formula).
 
 - **2.1 Domain Authenticity / 领域真实性** *(25% within Block 2 / 12.5% of Total)*:
   - Derived from or faithfully reflecting real-world working scenario complexity; evaluates genuine capability rather than toy trivia, word games, or artificially forcing a single solution path.
-- **2.2 Anti-Leakage & Isolation / 防泄漏与隔离** *(30% within Block 2 / 15% of Total — **Hard Veto / 一票否决**)*:
+- **2.2 Anti-Leakage & Isolation / 防泄漏与隔离** *(30% within Block 2 / 15% of Total)*:
   - Static zero-spoiler: prompt and initial environment contain no answers, hints, or future data. Dynamic isolation: at runtime, the evaluated agent cannot modify the grader and cannot see the tests or reference solution.
-- **2.3 Verifier & Reference Solution Validity / 判分器与参考解合理** *(45% within Block 2 / 22.5% of Total — **Hard Veto / 一票否决**)*:
+- **2.3 Verifier & Reference Solution Validity / 判分器与参考解合理** *(45% within Block 2 / 22.5% of Total)*:
   - **Baseline sanity**: submitting a blank response or no-op scores `0`; the reference solution legitimately solves the task and reliably achieves full score.
   - **No False Negatives (不误杀好解)**: grading criteria align completely with the prompt with zero hidden rules, accurate ground truth, and tolerance for valid equivalent variants of the reference solution.
   - **No False Positives (不放水坏解)**: verifies core outcomes and domain invariants so hardcoding, state tampering, or shortcuts must fail.
 - **[Extensible Slots / 可扩展槽位（支持多个）]**:
-  - Based on the characteristics of the target benchmark, Auto Research may add **one or multiple** domain-specific audit/review rules simultaneously (freely combining Gate Slots and Scored Slots — e.g., on SWE-bench-style container tasks, running a **hack agent** Gate Slot alongside adversarial negative-sample checks or suite diversity scoring).
+  - Based on the characteristics of the target benchmark, Auto Research may add **one or multiple** domain-specific audit/review rules simultaneously (e.g., on SWE-bench-style container tasks, running a **hack agent** loophole check and/or adversarial negative-sample checks as independent scored dimensions).
 
 ---
 
 ## 2. Extensible Slot Weight Allocation Rules
 
-Whenever the Domain Protocol (`judge_protocol.md`) activates **one or multiple** extensible slots in Block 1 or Block 2 (note: a single block may attach multiple new rules simultaneously, and **Gate Slots and Scored Slots can be freely combined**), apply these three rules strictly:
+Whenever the Domain Protocol (`judge_protocol.md`) activates **one or multiple** extensible slots in Block 1 or Block 2 (a single block may attach multiple new rules simultaneously; every slot is an independent scored dimension with **no cross-dimension veto**), apply these two rules strictly:
 
 1. **Top-Level 50 / 50 Locked (Block-Local Adjustment Only)**:
    - Adding slots in Block 1 adjusts weights **only inside Block 1** (leaving Block 2 untouched), and vice versa. The top-level split stays **50% Empirical Execution : 50% Agent Review**.
-2. **Gate Slot vs. Scored Slot Split**:
-   - **Gate Slot (门禁型槽位)** — for checks where passing is expected and failing is fatal (e.g., a **hack agent** probing environment vulnerabilities on SWE-bench):
-     - **Weight = `0%`** (never dilutes existing core weights).
-     - Any task that fails a Gate Slot is immediately marked **`Reject` (`拒绝`)** and scores **`0`**.
-   - **Scored Slot (计分型槽位)** — for additional quantified capability dimensions (e.g., RSI transfer gain, suite diversity/coverage, multimodal fidelity):
-     - Allocated weight inside its block according to Rule 3 below.
-3. **30% Extension Cap + Proportional Core Scaling (for Scored Slots)**:
-   - **Defaults**: If no explicit weight is declared, adding 1 Scored Slot defaults to **`20%`** within its block; adding 2 or more Scored Slots splits **`30%`** evenly among them.
-   - **Anti-Dilution Cap**: Total Scored Slot weight inside any single block is capped at $W_{\text{ext}} = \min\left(\sum w_i,\ 30\%\right)$ (if declared weights exceed `30%`, scale all Scored Slots in that block proportionally down to sum to `30%`).
+2. **Unified 30% Extension Cap + Proportional Core Scaling**:
+   - **Defaults**: If no explicit weight is declared, adding **1** extensible slot defaults to **`20%`** within its block (core scales by `× 80%`); adding **$k \ge 2$** extensible slots splits **`30%`** evenly (`30% / k` each, core scales by `× 70%`).
+   - **Anti-Dilution Cap**: Total extensible slot weight inside any single block is capped at $W_{\text{ext}} = \min\left(\sum w_i,\ 30\%\right)$ (if declared weights exceed `30%`, scale all extensible slots in that block proportionally down to sum to `30%`).
    - **Proportional Core Scaling**: All original core dimensions in that block scale uniformly by $(1 - W_{\text{ext}})$, preserving their exact relative ratios so core criteria always hold **$\ge 70\%$** of the block:
      $$\text{new core weight} = \text{baseline core weight} \times (1 - W_{\text{ext}})$$
 
