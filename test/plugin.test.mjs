@@ -194,7 +194,8 @@ test("4. Judging Charter & Domain Research text rules encode all core dimensions
     "Scored Slot",
     "30%",
     "Multi-Agent",
-    "stratified sampling",
+    "proportional random sampling",
+    "simple mean",
     "hack agent",
   ]) {
     assert.ok(charter.includes(required), `judging-charter.md must explicitly define '${required}'`);

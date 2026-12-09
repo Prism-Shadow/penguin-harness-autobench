@@ -160,7 +160,7 @@ dataset_coverage:
   total_tasks: 20
   empirical_evaluated_tasks: 20
   reviewed_tasks: 20
-  sampling_strategy: "exhaustive"    # exhaustive | stratified (describe strata & anomaly priority when sampled)
+  sampling_strategy: "exhaustive"    # exhaustive | proportional_random (equal-rate random sample for unbiased mean)
   review_workers: 4                  # Multi-Agent parallel Reviewer sub-agents used in Block 2
 
 block1_empirical:                    # Fixed top-level weight: 0.50

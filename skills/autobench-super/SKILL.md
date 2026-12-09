@@ -115,7 +115,7 @@ Read `references/contracts.md` and `references/state-machine.md` on demand. For 
   ```
 - Spawn a **brand-new, memoryless** `run_subagent` invoking `autobench-judge` strictly inside `<judge_workspace>` (using Harbor/Docker containers for all Solver and Verifier runs; never passing prior Judge folder paths):
   ```text
-  Use the `autobench-judge` Skill (`action: evaluate_round`). Follow `references/judging-charter.md` and the frozen Domain Protocol at `.autobench/judge_protocol.md` inside your fresh isolated workspace using Harbor/Docker container isolation, run Block 1 Empirical Execution followed by Multi-Agent parallel Block 2 Review (with stratified sampling if defined for large datasets), export full synthesized-benchmark results and Judge traces to <judge_workspace>/public_traces/ (keeping external eval_dev/ and eval_heldout/ contents strictly inside judge_private/), and return ONLY one plain protocol YAML report.
+  Use the `autobench-judge` Skill (`action: evaluate_round`). Follow `references/judging-charter.md` and the frozen Domain Protocol at `.autobench/judge_protocol.md` inside your fresh isolated workspace using Harbor/Docker container isolation, run Block 1 Empirical Execution followed by Multi-Agent parallel Block 2 Review (with proportional random sampling if defined for large datasets), export full synthesized-benchmark results and Judge traces to <judge_workspace>/public_traces/ (keeping external eval_dev/ and eval_heldout/ contents strictly inside judge_private/), and return ONLY one plain protocol YAML report.
   protocol_version: 2
   action: evaluate_round
   round_id: v<t>

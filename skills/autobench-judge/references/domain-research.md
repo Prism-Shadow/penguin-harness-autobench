@@ -22,7 +22,7 @@ Because different benchmark domains (SWE / Docker containers, document rubrics, 
      - Concrete domain checks for `2.1 Domain Authenticity`, `2.2 Anti-Leakage & Isolation`, `2.3 Reference Solution & Environment Hygiene`, and `2.4 Verifier Soundness & Fairness` (both FN and FP);
      - Any domain-specific Block 2 **Extensible Slot** (Gate or Scored) + weight/veto rule (e.g., a **Hack Agent Loophole Probe** Gate Slot for SWE/container tasks, or an **Adversarial Negative-Sample Check**);
      - **Multi-Agent Sharding Plan**: Number of parallel Reviewer sub-agents and tasks-per-worker batch size so no single context window is overloaded;
-     - **Sampling Strategy** (for large datasets): Exhaustive vs. stratified sampling threshold, strata definition, sample size $n$, and anomaly-priority rules (all-zero, inverted, strong-model failures).
+     - **Sampling Strategy** (for large datasets): Exhaustive threshold for small benchmarks vs. proportional random sampling (equal sampling rate per subdomain/category, sample size $n$) so the simple mean of reviewed single-task scores directly yields an unbiased benchmark score.
    - **Effective Weight Table**: Explicitly list the final computed weights (Block 1 = 50%, Block 2 = 50%, every core item + active slot summing to 100% within each block) so every subsequent round follows the exact same arithmetic transparently.
 4. **Freeze for the Entire Evolution Generation (`V0 → Vt`)**:
    - Once `.autobench/judge_protocol.md` is written, Super Agent locks its SHA-256 hash via `workspace-lifecycle.mjs freeze-judge-protocol <project_root>`.

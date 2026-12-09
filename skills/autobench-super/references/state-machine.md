@@ -54,7 +54,7 @@ AutoBench isolates **3 Agent roles** using **Docker bind mounts, Harbor containe
    - Meta builds/runs parallel Harbor synthesis workers → Super runs `verify-integrity <root>`.
 3. **Round `v<t>` Fresh Judge**:
    - `init-judge <root> v<t>` → creates brand-new `workspaces/judge/v<t>_<uid>/`.
-   - Fresh Judge reads `judging-charter.md` + frozen `judge_protocol.md`, runs Block 1 (parallel Harbor Docker Solvers → post-solve Verifier injection, plus any Block 1 slots) and Block 2 (Multi-Agent parallel sharded Reviewers over static tasks + Block 1 trajectories, with stratified sampling for large sets, plus any Block 2 Gate/Scored slots).
+   - Fresh Judge reads `judging-charter.md` + frozen `judge_protocol.md`, runs Block 1 (parallel Harbor Docker Solvers → post-solve Verifier injection, plus any Block 1 slots) and Block 2 (Multi-Agent parallel sharded Reviewers over static tasks + Block 1 trajectories, with proportional random sampling for large sets, plus any Block 2 Gate/Scored slots).
    - Judge writes full synthesized-benchmark results & traces to `<judge_ws>/public_traces/` (keeping external `eval_dev/` & `eval_heldout/` inside `judge_private/`) and returns `judge_report.yaml`.
    - Super copies `<judge_ws>/public_traces/` into `workspaces/meta/v<t>/traces/judge_traces/`, runs `verify-integrity <root>`, and updates `autobench_scoreboard.yaml`.
 

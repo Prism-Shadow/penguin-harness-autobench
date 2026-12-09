@@ -21,9 +21,10 @@ Top-level weighting is permanently fixed at **50% Empirical Execution (实跑检
 
 ### Block 2 — Agent Review (50% of Total Score)
 
-> **Execution Discipline**: Review **together with real model solving trajectories** from Block 1. Every reviewed task receives one of three verdicts: **`Pass` (`通过`)**, **`Doubtful` (`存疑`)**, or **`Reject` (`拒绝`)**.
->
-> **Scoring Rule**: Score each reviewed task by the weighted Block 2 dimensions; any task given **`Reject` (`拒绝`)** (triggered by a hard red-line violation or a failed Gate Slot) scores **`0`**. The mean score across reviewed tasks is the Block 2 score.
+> **Execution & Unified Task → Benchmark Scoring Rule**:
+> - Review **together with real model solving trajectories** from Block 1.
+> - **Single-task scoring**: On each Block 2 dimension, assign a discrete 3-tier score: **`Pass` (`通过`) = `1.0`**, **`Doubtful` (`存疑`) = `0.5`**, **`Reject` (`拒绝`) = `0.0`**. If any hard red-line dimension (`2.2`, `2.3`, or `2.4`) is `0.0` or any Gate Slot fails, the task verdict is **`Reject` (`拒绝`)** and its task score is **`0`**. Otherwise, the task score is the weighted sum of its Block 2 dimensions (verdict **`Pass`** if all `1.0`, **`Doubtful`** if any `0.5`).
+> - **Unified aggregation to benchmark score**: The benchmark's Block 2 score is **always the simple mean of all reviewed single-task scores** — exhaustive when small, or over an equal-probability / proportional random sample when large (so the simple mean remains an unbiased estimate of the full benchmark with one unified formula).
 
 - **2.1 Domain Authenticity / 领域真实性** *(20% within Block 2 / 10% of Total)*:
   - Derived from or faithfully reflecting real-world working scenario complexity; evaluates genuine capability rather than toy trivia, word games, or artificially forcing a single solution path.
@@ -68,7 +69,6 @@ Whenever the Domain Protocol (`judge_protocol.md`) activates one or more extensi
    - For high-leverage disputed tasks (e.g., tasks where a strong model failed or a weak model beat a strong model), Reviewer sub-agents should prioritize trajectory-grounded root-cause diagnosis.
 2. **Sampling Strategy for Large Datasets**:
    - **Small benchmarks** (e.g., $\le 30$–$50$ tasks): Evaluate and review **all tasks exhaustively** (100% coverage).
-   - **Large benchmarks** (e.g., dozens to hundreds+ tasks): Adopt a **stratified sampling strategy** rather than forcing brute-force full-pool review or unsustainable full-pool rollouts:
-     - Stratify across domain subdomains, task categories, or difficulty tiers so every major slice is represented;
-     - For Block 2 Agent Review, **prioritize high-signal anomaly strata** (all-zero tasks, single-item model inversions, unexpected strong-model failures, and boundary passes) alongside a stratified random sample of passing tasks;
-     - Transparently record total pool size (`total_tasks`), evaluated/reviewed sample size (`sampled_tasks`), and the exact sampling design (`sampling_strategy`) in `judge_protocol.md` and `judge_report.yaml`, and compute clean-subset saturation on the reviewed clean slice without extrapolating unverified claims.
+   - **Large benchmarks** (e.g., dozens to hundreds+ tasks): Adopt **proportional random sampling** (equal inclusion probability across tasks/strata — e.g., drawing the same fraction per subdomain/category) rather than forcing brute-force full-pool review or biased oversampling:
+     - Because every task has equal sampling probability, taking the **simple mean of the $n$ reviewed single-task scores** directly gives an unbiased estimate of the whole benchmark's Block 2 score (one unified formula for both small and large datasets).
+     - Transparently record total pool size (`total_tasks`), evaluated/reviewed sample size (`sampled_tasks`), and the sampling design (`sampling_strategy`) in `judge_protocol.md` and `judge_report.yaml`, and compute clean-subset saturation on the reviewed clean slice.
