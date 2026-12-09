@@ -64,7 +64,7 @@ Consult `references/kb-query-protocol.md` and `references/evolution-policy.md` a
 Inspect the complete round `v<t-1>` bundle placed by Super Agent inside **`workspaces/meta/v<t-1>/traces/`** (plus read-only prior rounds `v0..v<t-2>/` as needed):
 - **Judge Results (`judge_report.yaml` & `judge_traces/per_task_scores.json`)**:
   - Block 1 Empirical Execution: partial-order concordance (`kendall_tau`), `tier_spread`, `item_inversion_rate`, clean-subset strong-model saturation (`strongest_tier_clean_score`, `saturated`), and any active Block 1 extension slots (such as RSI transfer);
-  - Block 2 Multi-Agent Review: `Pass / Doubtful / Reject` counts, dimension means (`2.1–2.4`), any active Gate/Scored extension slots (such as hack agent probes), and top issue counts.
+  - Block 2 Multi-Agent Review: `Pass / Doubtful / Reject` counts, dimension means (`2.1–2.3`), any active Gate/Scored extension slots (such as hack agent probes), and top issue counts.
 - **Full Judge Execution Traces (`judge_traces/`)**:
   - `empirical_solver_traces/`: Read how strong, mid, and weak models actually solved, struggled, failed, inverted, or exploited shortcuts on our synthesized Harbor tasks!
   - `agent_review_traces/`: Read the parallel Reviewer sub-agents' full reasoning, per-task `Pass/Doubtful/Reject` verdicts, and exact FN/FP, leakage, or authenticity critiques!

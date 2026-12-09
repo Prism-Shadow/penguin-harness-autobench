@@ -23,19 +23,18 @@ Top-level weighting is permanently fixed at **50% Empirical Execution (实跑检
 
 > **Execution & Unified Task → Benchmark Scoring Rule**:
 > - Review **together with real model solving trajectories** from Block 1.
-> - **Single-task scoring**: On each Block 2 dimension, assign a discrete 3-tier score: **`Pass` (`通过`) = `1.0`**, **`Doubtful` (`存疑`) = `0.5`**, **`Reject` (`拒绝`) = `0.0`**. If any hard red-line dimension (`2.2`, `2.3`, or `2.4`) is `0.0` or any Gate Slot fails, the task verdict is **`Reject` (`拒绝`)** and its task score is **`0`**. Otherwise, the task score is the weighted sum of its Block 2 dimensions (verdict **`Pass`** if all `1.0`, **`Doubtful`** if any `0.5`).
+> - **Single-task scoring**: On each Block 2 dimension, assign a discrete 3-tier score: **`Pass` (`通过`) = `1.0`**, **`Doubtful` (`存疑`) = `0.5`**, **`Reject` (`拒绝`) = `0.0`**.
+> - **Hard Veto (`一票否决`)**: If either veto dimension (`2.2` or `2.3`) is scored `0.0` or any Gate Slot fails, the entire task is immediately marked **`Reject` (`拒绝`)** with task score forced to **`0`** (and excluded from Block 1's clean subset), regardless of other dimension scores. Otherwise, the task score is the weighted sum of its Block 2 dimensions (verdict **`Pass`** if all `1.0`, **`Doubtful`** if any `0.5`).
 > - **Unified aggregation to benchmark score**: The benchmark's Block 2 score is **always the simple mean of all reviewed single-task scores** — exhaustive when small, or over an equal-probability / proportional random sample when large (so the simple mean remains an unbiased estimate of the full benchmark with one unified formula).
 
-- **2.1 Domain Authenticity / 领域真实性** *(20% within Block 2 / 10% of Total)*:
+- **2.1 Domain Authenticity / 领域真实性** *(25% within Block 2 / 12.5% of Total)*:
   - Derived from or faithfully reflecting real-world working scenario complexity; evaluates genuine capability rather than toy trivia, word games, or artificially forcing a single solution path.
-- **2.2 Anti-Leakage & Isolation / 防泄漏与隔离** *(25% within Block 2 / 12.5% of Total — **Hard Red Line**)*:
-  - **Static zero-spoiler**: Prompt and initial environment contain no answers, hints, or future data.
-  - **Dynamic isolation**: At runtime, the evaluated agent cannot see tests or the reference solution, and cannot tamper with the grading channel.
-- **2.3 Reference Solution Validity / 参考解合理** *(20% within Block 2 / 10% of Total — **Hard Red Line**)*:
-  - Submitting a blank/empty response (no-op) scores `0`; the reference solution legitimately solves the task and reliably achieves full score; valid equivalent variants of the reference solution can also achieve full score.
-- **2.4 Verifier Soundness & Fairness / 判分器合理性** *(35% within Block 2 / 17.5% of Total — **Hard Red Line**)*:
-  - **No False Negatives (不误杀好解)**: Grading criteria are 100% consistent with the prompt with zero hidden rules, accurate ground truth, and tolerance for valid equivalent implementations.
-  - **No False Positives (不放水坏解)**: Verifies core outcomes and domain invariants so hardcoding, state tampering, or shortcuts must fail.
+- **2.2 Anti-Leakage & Isolation / 防泄漏与隔离** *(30% within Block 2 / 15% of Total — **Hard Veto / 一票否决**)*:
+  - Static zero-spoiler: prompt and initial environment contain no answers, hints, or future data. Dynamic isolation: at runtime, the evaluated agent cannot modify the grader and cannot see the tests or reference solution.
+- **2.3 Verifier & Reference Solution Validity / 判分器与参考解合理** *(45% within Block 2 / 22.5% of Total — **Hard Veto / 一票否决**)*:
+  - **Baseline sanity**: submitting a blank response or no-op scores `0`; the reference solution legitimately solves the task and reliably achieves full score.
+  - **No False Negatives (不误杀好解)**: grading criteria align completely with the prompt with zero hidden rules, accurate ground truth, and tolerance for valid equivalent variants of the reference solution.
+  - **No False Positives (不放水坏解)**: verifies core outcomes and domain invariants so hardcoding, state tampering, or shortcuts must fail.
 - **[Extensible Slots / 可扩展槽位（支持多个）]**:
   - Based on the characteristics of the target benchmark, Auto Research may add **one or multiple** domain-specific audit/review rules simultaneously (freely combining Gate Slots and Scored Slots — e.g., on SWE-bench-style container tasks, running a **hack agent** Gate Slot alongside adversarial negative-sample checks or suite diversity scoring).
 

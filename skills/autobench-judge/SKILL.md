@@ -23,7 +23,7 @@ When dispatched by Super Agent with `action: instantiate_protocol` (before the f
 2. Inspect `run_config.yaml` (`domain`, `task_goal`, `seed_inputs`, `model_ladder`, optional `dev_benchmark_dir`, `kb_endpoint`, `enable_external_kb`).
 3. Conduct **Auto Research** over `judge-kb/` (plus `atlas/` if available, and targeted web search) to understand the dominant evaluation pitfalls, verifier invariants, leakage risks, and domain-specific checks for this benchmark type.
 4. Write the concise, concrete **Domain Protocol** to `.autobench/judge_protocol.md` containing:
-   - Concrete domain criteria for `1.1`, `1.2`, and `2.1–2.4`;
+   - Concrete domain criteria for `1.1`, `1.2`, and `2.1–2.3`;
    - Any enabled **Gate Slots** (0% weight, task-level `Reject` on failure) or **Scored Slots** (`<= 30%` total per block, core weights scaled by `1 - W_ext`) and the resulting **Effective Weight Table**;
    - The **Multi-Agent sharding plan** for parallel Block 2 review;
    - The **Sampling Strategy** (exhaustive for small sets vs. proportional random sampling for large sets so simple mean stays unbiased).
@@ -47,7 +47,7 @@ When dispatched by Super Agent to evaluate a synthesized Harbor 1.0 benchmark (`
    - Export full per-task × per-model scores (`avg@k`, `pass@k`, `pass^k`, inversions, MMSP cost) to `<judge_workspace>/public_traces/per_task_scores.json` and full solver trajectories to `<judge_workspace>/public_traces/empirical_solver_traces/`.
 4. **Execute Block 2 — Multi-Agent Parallel Review (50%) Using Block 1 Trajectories**:
    - **Mandatory Multi-Agent Sharding**: Partition the tasks to be reviewed (all tasks for small benchmarks, or the proportional random sample defined in `judge_protocol.md` for large benchmarks) into disjoint batches and spawn **multiple parallel, independent Reviewer sub-agents** — each receiving its batch's static task packages (`environment/`, `instruction.md`, `solution/solve.sh`, `tests/`) **AND** the corresponding Block 1 solver trajectories.
-   - Each Reviewer sub-agent scores every assigned task on `2.1`, `2.2` (Hard Red Line), `2.3` (Hard Red Line), `2.4` (Hard Red Line — both FN & FP), plus any active Block 2 extension slots (e.g., dispatching a **hack agent** Gate Slot), using the 3-tier scale (**`Pass` = 1.0 / `Doubtful` = 0.5 / `Reject` = 0.0**; any Hard Red Line = `0` or failed Gate Slot vetoes the task to **`Reject`** with score `0`), and records concrete critiques.
+   - Each Reviewer sub-agent scores every assigned task on `2.1`, `2.2` (Hard Veto), and `2.3` (Hard Veto — blank=0, reference & equivalent variants=full, no FN & no FP), plus any active Block 2 extension slots (e.g., dispatching a **hack agent** Gate Slot), using the 3-tier scale (**`Pass` = 1.0 / `Doubtful` = 0.5 / `Reject` = 0.0**; any Hard Veto = `0` or failed Gate Slot vetoes the task to **`Reject`** with score `0`), and records concrete critiques.
    - Export complete per-task audit reasoning, verdicts, and slot findings to `<judge_workspace>/public_traces/agent_review_traces/` (and any extension slot traces on synthesized tasks to `<judge_workspace>/public_traces/extension_slot_traces/`).
 5. **Compute Clean-Subset Metrics & Transparent Composite Score (Pure Text Arithmetic)**:
    - Filter out `Reject` (`拒绝`) tasks to form the **clean task subset**, and evaluate `1.2 Difficulty & Saturation` (as well as clean-subset `1.1 Partial Order`) on that clean subset so bad-task false negatives never disguise saturation or fabricate difficulty.

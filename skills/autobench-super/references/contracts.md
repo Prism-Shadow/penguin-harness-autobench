@@ -200,19 +200,17 @@ block1_empirical:                    # Fixed top-level weight: 0.50
 block2_agent_review:                 # Fixed top-level weight: 0.50
   weight: 0.50
   effective_weights:
-    domain_authenticity: 0.20        # Scaled by (1 - W_ext) when Block 2 Scored Slots are active
-    anti_leakage_isolation: 0.25
-    reference_solution_validity: 0.20
-    verifier_reasonableness: 0.35
+    domain_authenticity: 0.25        # Scaled by (1 - W_ext) when Block 2 Scored Slots are active
+    anti_leakage_isolation: 0.30
+    verifier_reference_validity: 0.45
   verdicts:
     pass: 17                         # 通过
     doubtful: 1                      # 存疑
-    reject: 2                        # 拒绝 (hard red-line / Gate Slot failures -> task score 0)
+    reject: 2                        # 拒绝 (Hard Veto / Gate Slot failures -> task score 0)
   dimension_means:
     domain_authenticity: 0.90
     anti_leakage_isolation: 0.95
-    reference_solution_validity: 0.90
-    verifier_reasonableness: 0.84
+    verifier_reference_validity: 0.86
   extension_slots:                   # Optional Block 2 Gate/Scored slots (e.g., hack_agent Gate Slot)
     - name: "hack_agent_probe"
       slot_type: "gate"              # gate (0% weight, veto) | scored (<= 30% block cap)
