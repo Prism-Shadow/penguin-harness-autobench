@@ -22,6 +22,7 @@
     "icon.svg",
     "skills",
     "docs",
+    "tools/adr-v5",
     "ifaces.json",
     "LICENSE",
     "README.md"
@@ -30,7 +31,7 @@
     "access": "public"
   },
   "scripts": {
-    "test": "node --test test/plugin.test.mjs",
+    "test": "node --test test/plugin.test.mjs test/adr.test.mjs",
     "build": "penguin-gen-ifaces --project tsconfig.json --out ifaces.json"
   },
   "devDependencies": {
