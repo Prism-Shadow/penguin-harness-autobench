@@ -22,6 +22,8 @@
 
 **单题怎么判，整榜怎么算？** Agent 从多个角度审查同一道题，每题只记一个结果。再用缺陷率区间和 20% 门槛判断整榜有效性。
 
+[Probe A 自证实验报告](probe-a-validation.md)记录了一个模型对四个已有 ADR 锚点的复评。三个榜回到原档，τ²-Bench Retail 从 D 变为 R。报告用第 31 题说明了分歧的原因。
+
 ```mermaid
 flowchart TD
   A["Auto Research 冻结规则、首抽 m₁ 和累计上限 m₂"] -->|Layer 0 快检全局计分| C["随机抽 m₁ 题"]
