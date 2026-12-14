@@ -1,181 +1,148 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<svg width="880" height="584" viewBox="0 0 880 584" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="AutoBench 系统架构主图">
+<svg width="880" height="398" viewBox="0 0 880 398" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="AutoBench 整体架构与造题流程进化闭环图">
   <defs>
-    <filter id="soft-shadow" x="-8%" y="-10%" width="116%" height="126%">
-      <feDropShadow dx="0" dy="3" stdDeviation="4" flood-color="#0f172a" flood-opacity="0.07" />
+    <filter id="arch-shadow" x="-6%" y="-12%" width="112%" height="130%">
+      <feDropShadow dx="0" dy="2" stdDeviation="2.8" flood-color="#0f172a" flood-opacity="0.06" />
     </filter>
-    <marker id="arr-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-      <path d="M 0 1.4 L 8.6 5 L 0 8.6 z" fill="#1a73e8" />
+    <marker id="a-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1.4 L 8.6 5 L 0 8.6 z" fill="#2f64ea" />
     </marker>
-    <marker id="arr-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+    <marker id="a-blue-sm" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+      <path d="M 0 1.6 L 8.6 5 L 0 8.4 z" fill="#477dfb" />
+    </marker>
+    <marker id="a-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
       <path d="M 0 1.4 L 8.6 5 L 0 8.6 z" fill="#0f766e" />
     </marker>
-    <marker id="arr-slate" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+    <marker id="a-slate" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
       <path d="M 0 1.4 L 8.6 5 L 0 8.6 z" fill="#64748b" />
     </marker>
-    <marker id="arr-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+    <marker id="a-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
       <path d="M 0 1.4 L 8.6 5 L 0 8.6 z" fill="#b45309" />
     </marker>
   </defs>
 
-  <!-- Clean canvas -->
-  <rect x="0.5" y="0.5" width="879" height="583" rx="12" fill="#ffffff" stroke="#e2e8f0" stroke-width="1" />
+  <rect x="0.5" y="0.5" width="879" height="397" rx="10" fill="#ffffff" stroke="#e2e8f0" stroke-width="1" />
 
-  <!-- Layer guide bands -->
-  <rect x="24" y="34" width="750" height="106" rx="12" fill="#f8fafc" />
-  <text x="40" y="53" font-family="ui-monospace, Menlo, monospace" font-size="10.2" font-weight="600" fill="#94a3b8" letter-spacing="0.06em">MASTER ORCHESTRATOR</text>
-
-  <rect x="24" y="176" width="750" height="98" rx="12" fill="#f0fdfa" stroke="#ccfbf1" stroke-width="1.1" />
-  <text x="40" y="195" font-family="ui-monospace, Menlo, monospace" font-size="10.2" font-weight="600" fill="#0f766e" letter-spacing="0.06em">META ARCHITECT &amp; EVOLUTION</text>
-
-  <rect x="24" y="302" width="750" height="134" rx="12" fill="#f8fafc" stroke="#dbe3ee" stroke-width="1.2" />
-  <text x="40" y="322" font-family="ui-monospace, Menlo, monospace" font-size="10.2" font-weight="600" fill="#64748b" letter-spacing="0.06em">FLEXIBLE &amp; PARALLEL HARBOR SYNTHESIS PIPELINE</text>
-
-  <!-- ==================== ROW 1: SUPER AGENT <-> TEXTUAL SPEC ==================== -->
-  <g filter="url(#soft-shadow)">
-    <rect x="44" y="60" width="286" height="68" rx="10" fill="#0b57d0" />
-    <g transform="translate(62, 82)" fill="none" stroke="#ffffff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
-      <polygon points="11 1 21 6 11 11 1 6 11 1" />
-      <polyline points="1 11.5 11 16.5 21 11.5" />
-      <polyline points="1 16.5 11 21.5 21 16.5" />
+  <!-- ROW 1: Top-level Sole Orchestrator -->
+  <g filter="url(#arch-shadow)">
+    <rect x="248" y="22" width="248" height="44" rx="9" fill="#184bd7" />
+    <g transform="translate(273, 34)" fill="none" stroke="#ffffff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+      <polygon points="10 1 19 5.5 10 10 1 5.5 10 1" />
+      <polyline points="1 10.5 10 15 19 10.5" />
+      <polyline points="1 15 10 19.5 19 15" />
     </g>
-    <text x="96" y="89" font-family="ui-sans-serif, system-ui, PingFang SC, sans-serif" font-size="16" font-weight="700" fill="#ffffff">Super Agent</text>
-    <text x="96" y="111" font-family="ui-sans-serif, system-ui, PingFang SC, sans-serif" font-size="11.4" fill="#d2e3fc">纯顶层总控 · 自由输入 / 快照 / Trace 交付</text>
+    <text x="303" y="49" font-family="ui-sans-serif, system-ui, PingFang SC, sans-serif" font-size="14.5" font-weight="700" fill="#ffffff">顶层编排 Super Agent</text>
   </g>
 
-  <g>
-    <rect x="422" y="56" width="334" height="76" rx="9" fill="#ffffff" stroke="#8ab4f8" stroke-width="1.5" stroke-dasharray="5,3" />
-    <g transform="translate(438, 72)" fill="none" stroke="#1a73e8" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
-      <path d="M 4 1 h 9 l 5 5 v 14 a 1.5 1.5 0 0 1 -1.5 1.5 h -12.5 a 1.5 1.5 0 0 1 -1.5 -1.5 v -17.5 a 1.5 1.5 0 0 1 1.5 -1.5 z" />
-      <polyline points="13 1 13 6 18 6" />
-      <line x1="6" y1="11" x2="14" y2="11" />
-      <line x1="6" y1="15" x2="12" y2="15" />
+  <!-- Super Agent -> Meta Agent -->
+  <line x1="372" y1="66" x2="372" y2="94" stroke="#2f64ea" stroke-width="1.8" marker-end="url(#a-blue)" />
+
+  <!-- ROW 2: 知识库 <- - -> 流程进化 Meta Agent -> 可进化造题 Spec -->
+  <g filter="url(#arch-shadow)">
+    <rect x="44" y="100" width="160" height="44" rx="9" fill="#ffffff" stroke="#5eead4" stroke-width="1.5" />
+    <g transform="translate(88, 112)" fill="none" stroke="#0f766e" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+      <ellipse cx="9" cy="4" rx="7" ry="2.8" />
+      <path d="M 2 4 v 10 c 0 1.6 3.1 2.8 7 2.8 s 7 -1.2 7 -2.8 v -10" />
+      <path d="M 2 9 c 0 1.6 3.1 2.8 7 2.8 s 7 -1.2 7 -2.8" />
     </g>
-    <text x="468" y="84" font-family="ui-sans-serif, system-ui, PingFang SC, sans-serif" font-size="13.4" font-weight="700" fill="#1e293b">Textual Framework Spec（开放积木）</text>
-    <rect x="466" y="98" width="64" height="22" rx="4" fill="#f1f5f9" />
-    <text x="498" y="113" text-anchor="middle" font-family="ui-sans-serif, system-ui, PingFang SC, sans-serif" font-size="10.6" font-weight="600" fill="#475569">清洗与挖题</text>
-
-    <rect x="536" y="98" width="68" height="22" rx="4" fill="#e8f0fe" />
-    <text x="570" y="113" text-anchor="middle" font-family="ui-sans-serif, system-ui, PingFang SC, sans-serif" font-size="10.6" font-weight="600" fill="#0b57d0">题面/打分器</text>
-
-    <rect x="610" y="98" width="64" height="22" rx="4" fill="#e8f0fe" />
-    <text x="642" y="113" text-anchor="middle" font-family="ui-sans-serif, system-ui, PingFang SC, sans-serif" font-size="10.6" font-weight="600" fill="#0b57d0">合成环境</text>
-
-    <rect x="680" y="98" width="64" height="22" rx="4" fill="#f0fdfa" />
-    <text x="712" y="113" text-anchor="middle" font-family="ui-sans-serif, system-ui, PingFang SC, sans-serif" font-size="10.6" font-weight="600" fill="#0f766e">校准与自审</text>
+    <text x="115" y="127" font-family="ui-sans-serif, system-ui, PingFang SC, sans-serif" font-size="14.5" font-weight="700" fill="#0f766e">知识库</text>
   </g>
 
-  <line x1="334" y1="94" x2="417" y2="94" stroke="#1a73e8" stroke-width="1.6" marker-start="url(#arr-blue)" marker-end="url(#arr-blue)" />
-  <text x="376" y="85" text-anchor="middle" font-family="ui-sans-serif, system-ui, PingFang SC, sans-serif" font-size="11" font-weight="600" fill="#1e40af">快照 / 核验</text>
+  <!-- Unified Dashed KB Link #1: 知识库 <- - -> Meta Agent -->
+  <line x1="211" y1="122" x2="241" y2="122" stroke="#0f766e" stroke-width="1.6" stroke-dasharray="4,3" marker-start="url(#a-teal)" marker-end="url(#a-teal)" />
 
-  <!-- ==================== ROW 2: META AGENT <-> EXTERNAL KB ==================== -->
-  <g filter="url(#soft-shadow)">
-    <rect x="44" y="203" width="368" height="60" rx="10" fill="#ffffff" stroke="#0f766e" stroke-width="1.8" />
-    <g transform="translate(60, 223)" fill="none" stroke="#0f766e" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
-      <path d="M 10 1 L 12.2 7.6 L 19 9.8 L 12.2 12 L 10 18.6 L 7.8 12 L 1 9.8 L 7.8 7.6 Z" />
+  <g filter="url(#arch-shadow)">
+    <rect x="248" y="100" width="248" height="44" rx="9" fill="#f0fdfa" stroke="#0f766e" stroke-width="1.6" />
+    <g transform="translate(277, 113)" fill="none" stroke="#0f766e" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M 9 1 L 11 7 L 17 9 L 11 11 L 9 17 L 7 11 L 1 9 L 7 7 Z" />
     </g>
-    <text x="90" y="228" font-family="ui-sans-serif, system-ui, PingFang SC, sans-serif" font-size="14.2" font-weight="700" fill="#0f766e">Meta Agent（建链 + 拓扑与方法进化）</text>
-    <text x="90" y="249" font-family="ui-sans-serif, system-ui, PingFang SC, sans-serif" font-size="11" fill="#115e59">V0 自由并行初建 · V1+ 看 Judge 全量结果与 Trace 演化</text>
+    <text x="305" y="127" font-family="ui-sans-serif, system-ui, PingFang SC, sans-serif" font-size="14.5" font-weight="700" fill="#0f766e">流程进化 Meta Agent</text>
   </g>
 
-  <g>
-    <rect x="498" y="203" width="258" height="60" rx="9" fill="#ffffff" stroke="#5eead4" stroke-width="1.5" />
-    <g transform="translate(514, 222)" fill="none" stroke="#0f766e" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
-      <ellipse cx="10" cy="4.5" rx="7.5" ry="3" />
-      <path d="M 2.5 4.5 v 11 c 0 1.7 3.4 3 7.5 3 s 7.5 -1.3 7.5 -3 v -11" />
-      <path d="M 2.5 10 c 0 1.7 3.4 3 7.5 3 s 7.5 -1.3 7.5 -3" />
+  <line x1="496" y1="122" x2="530" y2="122" stroke="#2f64ea" stroke-width="1.7" marker-end="url(#a-blue)" />
+
+  <g filter="url(#arch-shadow)">
+    <rect x="538" y="100" width="166" height="44" rx="9" fill="#f8fafe" stroke="#477dfb" stroke-width="1.6" stroke-dasharray="5,3" />
+    <text x="621" y="127" text-anchor="middle" font-family="ui-sans-serif, system-ui, PingFang SC, sans-serif" font-size="14.5" font-weight="700" fill="#184bd7">可进化造题 Spec</text>
+  </g>
+
+  <!-- 可进化造题 Spec -> 并行造题流水线 -->
+  <line x1="621" y1="144" x2="621" y2="172" stroke="#2f64ea" stroke-width="1.8" marker-end="url(#a-blue)" />
+
+  <!-- ROW 3: 并行造题流水线 (Pipeline Agent fanning out to ×N 造题子 Agent) -->
+  <rect x="44" y="178" width="660" height="104" rx="11" fill="#f8fafc" stroke="#dbe3ee" stroke-width="1.2" />
+  <text x="58" y="196" font-family="ui-sans-serif, system-ui, PingFang SC, sans-serif" font-size="11.5" font-weight="600" fill="#64748b">并行造题流水线</text>
+  <text x="690" y="196" text-anchor="end" font-family="ui-sans-serif, system-ui, PingFang SC, sans-serif" font-size="11.5" font-weight="700" fill="#184bd7">×N 并行合成</text>
+
+  <!-- Pipeline Agent -->
+  <rect x="56" y="216" width="110" height="40" rx="8" fill="#ffffff" stroke="#477dfb" stroke-width="1.4" />
+  <text x="111" y="240.5" text-anchor="middle" font-family="ui-sans-serif, system-ui, PingFang SC, sans-serif" font-size="12.5" font-weight="700" fill="#184bd7">Pipeline Agent</text>
+
+  <!-- 1-to-3 Fan-out Fork -->
+  <line x1="166" y1="236" x2="176" y2="236" stroke="#477dfb" stroke-width="1.5" />
+  <path d="M 176 236 L 176 230 Q 176 226 180 226 L 190 226" fill="none" stroke="#2f64ea" stroke-width="1.5" marker-end="url(#a-blue-sm)" />
+  <path d="M 176 236 L 176 251 Q 176 255 180 255 L 199 255" fill="none" stroke="#477dfb" stroke-width="1.4" marker-end="url(#a-blue-sm)" />
+  <path d="M 176 236 L 176 261 Q 176 265 180 265 L 208 265" fill="none" stroke="#7aa2f7" stroke-width="1.3" marker-end="url(#a-blue-sm)" />
+
+  <!-- 3 Stepped Parallel Sub-Agent Lanes -->
+  <rect x="215" y="226" width="475" height="42" rx="8" fill="#e8f0fe" stroke="#93c5fd" stroke-width="1.2" />
+  <rect x="206" y="216" width="475" height="42" rx="8" fill="#f5f8ff" stroke="#7aa2f7" stroke-width="1.3" />
+  <rect x="197" y="206" width="475" height="42" rx="8" fill="#ffffff" stroke="#2f64ea" stroke-width="1.5" />
+
+  <!-- Dedicated 造题子 Agent lead inside parallel lane -->
+  <g transform="translate(206, 219)" fill="none" stroke="#184bd7" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="1" y="3" width="14" height="10" rx="2.5" />
+    <line x1="8" y1="0.5" x2="8" y2="3" />
+    <circle cx="5.5" cy="8" r="1" fill="#184bd7" stroke="none" />
+    <circle cx="10.5" cy="8" r="1" fill="#184bd7" stroke="none" />
+  </g>
+  <text x="226" y="231.5" font-family="ui-sans-serif, system-ui, PingFang SC, sans-serif" font-size="11.6" font-weight="700" fill="#184bd7">造题子 Agent</text>
+  <line x1="306" y1="214" x2="306" y2="240" stroke="#dbeafe" stroke-width="1.2" />
+
+  <rect x="314" y="212" width="74" height="30" rx="6" fill="#f1f5fe" stroke="#c9dafa" stroke-width="1" />
+  <text x="351" y="231.5" text-anchor="middle" font-family="ui-sans-serif, system-ui, PingFang SC, sans-serif" font-size="11.4" font-weight="700" fill="#153da9">设计题面</text>
+
+  <text x="395" y="231" text-anchor="middle" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.2" fill="#94a3b8">→</text>
+
+  <rect x="402" y="212" width="84" height="30" rx="6" fill="#f1f5fe" stroke="#c9dafa" stroke-width="1" />
+  <text x="444" y="231.5" text-anchor="middle" font-family="ui-sans-serif, system-ui, PingFang SC, sans-serif" font-size="11.4" font-weight="700" fill="#153da9">构建判分器</text>
+
+  <text x="493" y="231" text-anchor="middle" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.2" fill="#94a3b8">→</text>
+
+  <rect x="500" y="212" width="74" height="30" rx="6" fill="#f1f5fe" stroke="#c9dafa" stroke-width="1" />
+  <text x="537" y="231.5" text-anchor="middle" font-family="ui-sans-serif, system-ui, PingFang SC, sans-serif" font-size="11.4" font-weight="700" fill="#153da9">封装环境</text>
+
+  <text x="581" y="231" text-anchor="middle" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.2" fill="#0f766e">→</text>
+
+  <rect x="588" y="212" width="74" height="30" rx="6" fill="#f0fdfa" stroke="#5eead4" stroke-width="1.1" />
+  <text x="625" y="231.5" text-anchor="middle" font-family="ui-sans-serif, system-ui, PingFang SC, sans-serif" font-size="11.4" font-weight="700" fill="#0f766e">校准自审</text>
+
+  <!-- Pipeline -> 新生成 Benchmark -->
+  <line x1="194" y1="282" x2="194" y2="308" stroke="#64748b" stroke-width="1.8" marker-end="url(#a-slate)" />
+
+  <!-- ROW 4: 新生成 Benchmark -> 独立偏序 Judge -->
+  <g filter="url(#arch-shadow)">
+    <rect x="44" y="314" width="300" height="44" rx="9" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5" />
+    <text x="194" y="341" text-anchor="middle" font-family="ui-sans-serif, system-ui, PingFang SC, sans-serif" font-size="14.5" font-weight="700" fill="#0f172a">新生成 Benchmark</text>
+  </g>
+
+  <line x1="344" y1="336" x2="394" y2="336" stroke="#b45309" stroke-width="1.8" marker-end="url(#a-amber)" />
+
+  <g filter="url(#arch-shadow)">
+    <rect x="402" y="314" width="302" height="44" rx="9" fill="#fffbeb" stroke="#f59e0b" stroke-width="1.6" />
+    <g transform="translate(482, 326)" fill="none" stroke="#b45309" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="2" y="8" width="14" height="10" rx="2" />
+      <path d="M 5 8 V 5.5 a 4 4 0 0 1 8 0 V 8" />
     </g>
-    <text x="544" y="228" font-family="ui-sans-serif, system-ui, PingFang SC, sans-serif" font-size="13.4" font-weight="700" fill="#0f766e">AutoResearch KB</text>
-    <text x="544" y="249" font-family="ui-sans-serif, system-ui, PingFang SC, sans-serif" font-size="11.2" fill="#115e59">+ Web Search（V1+ 外部知识）</text>
+    <text x="511" y="341" font-family="ui-sans-serif, system-ui, PingFang SC, sans-serif" font-size="14.5" font-weight="700" fill="#92400e">独立偏序 Judge</text>
   </g>
 
-  <line x1="416" y1="233" x2="492" y2="233" stroke="#0f766e" stroke-width="1.7" marker-start="url(#arr-teal)" marker-end="url(#arr-teal)" />
-  <text x="454" y="224" text-anchor="middle" font-family="ui-sans-serif, system-ui, PingFang SC, sans-serif" font-size="10.6" font-weight="600" fill="#0f766e">V1+ 检索</text>
+  <!-- Unified Dashed KB Link #2: 知识库 <- - -> 独立偏序 Judge -->
+  <path d="M 37 122 L 26 122 Q 20 122 20 128 L 20 372 Q 20 378 26 378 L 547 378 Q 553 378 553 372 L 553 365" fill="none" stroke="#0f766e" stroke-width="1.6" stroke-dasharray="4,3" marker-start="url(#a-teal)" marker-end="url(#a-teal)" />
 
-  <!-- Super -> Meta -->
-  <line x1="256" y1="128" x2="256" y2="198" stroke="#1a73e8" stroke-width="1.9" marker-end="url(#arr-blue)" />
-  <rect x="136" y="146" width="240" height="20" rx="4" fill="#ffffff" />
-  <text x="256" y="160" text-anchor="middle" font-family="ui-sans-serif, system-ui, PingFang SC, sans-serif" font-size="10.8" font-weight="600" fill="#0b57d0">交付完整 Judge 结果 + Judge Trace</text>
-
-  <!-- Meta <-> Spec -->
-  <path d="M 392 203 C 392 162, 540 168, 540 136" fill="none" stroke="#0f766e" stroke-width="1.7" marker-start="url(#arr-teal)" marker-end="url(#arr-teal)" />
-  <rect x="434" y="146" width="142" height="20" rx="4" fill="#ffffff" />
-  <text x="505" y="160" text-anchor="middle" font-family="ui-sans-serif, system-ui, PingFang SC, sans-serif" font-size="10.8" font-weight="600" fill="#0f766e">V0 读框 / V1+ 修订进化</text>
-
-  <!-- Meta -> Pipeline -->
-  <line x1="186" y1="263" x2="186" y2="298" stroke="#0f766e" stroke-width="2" marker-end="url(#arr-teal)" />
-  <rect x="198" y="279" width="234" height="19" rx="4" fill="#ffffff" />
-  <text x="315" y="292" text-anchor="middle" font-family="ui-sans-serif, system-ui, PingFang SC, sans-serif" font-size="10.8" font-weight="700" fill="#0f766e">搭建并驱动运行（先 1 题试跑 → 并行铺开）</text>
-
-  <!-- ==================== ROW 3: FLEXIBLE PARALLEL PIPELINE ==================== -->
-  <g>
-    <!-- Miner / Cleaner -->
-    <rect x="42" y="336" width="148" height="62" rx="8" fill="#ffffff" stroke="#64748b" stroke-width="1.4" />
-    <text x="116" y="361" text-anchor="middle" font-family="ui-sans-serif, system-ui, PingFang SC, sans-serif" font-size="12" font-weight="700" fill="#0f172a">数据清洗 &amp; 挖题</text>
-    <text x="116" y="381" text-anchor="middle" font-family="ui-sans-serif, system-ui, PingFang SC, sans-serif" font-size="10.2" fill="#475569">Miner Agent / 候选池</text>
-
-    <!-- Parallel fan-out arrows -->
-    <line x1="190" y1="367" x2="226" y2="367" stroke="#1a73e8" stroke-width="1.6" marker-end="url(#arr-blue)" />
-
-    <!-- Parallel Worker Stack (visual stacked cards for ×N parallelism) -->
-    <rect x="242" y="344" width="514" height="62" rx="9" fill="#e2e8f0" stroke="#cbd5e1" stroke-width="1" />
-    <rect x="236" y="338" width="514" height="62" rx="9" fill="#f1f5f9" stroke="#93c5fd" stroke-width="1.1" />
-    <rect x="230" y="332" width="514" height="62" rx="9" fill="#ffffff" stroke="#1a73e8" stroke-width="1.5" />
-
-    <!-- Parallel badge -->
-    <rect x="646" y="321" width="94" height="19" rx="9" fill="#0b57d0" />
-    <text x="693" y="334" text-anchor="middle" font-family="ui-sans-serif, system-ui, PingFang SC, sans-serif" font-size="10" font-weight="700" fill="#ffffff">×N 并行流水线</text>
-
-    <!-- 4 Flexible Building Blocks inside Parallel Worker -->
-    <rect x="244" y="345" width="108" height="38" rx="6" fill="#eff6ff" stroke="#bfdbfe" stroke-width="1" />
-    <text x="298" y="368" text-anchor="middle" font-family="ui-sans-serif, system-ui, PingFang SC, sans-serif" font-size="11.4" font-weight="700" fill="#1e40af">写题面</text>
-
-    <rect x="366" y="345" width="122" height="38" rx="6" fill="#eff6ff" stroke="#bfdbfe" stroke-width="1" />
-    <text x="427" y="368" text-anchor="middle" font-family="ui-sans-serif, system-ui, PingFang SC, sans-serif" font-size="11.4" font-weight="700" fill="#1e40af">Rubric / 打分器</text>
-
-    <rect x="502" y="345" width="108" height="38" rx="6" fill="#eff6ff" stroke="#bfdbfe" stroke-width="1" />
-    <text x="556" y="368" text-anchor="middle" font-family="ui-sans-serif, system-ui, PingFang SC, sans-serif" font-size="11.4" font-weight="700" fill="#1e40af">合成环境</text>
-
-    <rect x="624" y="345" width="108" height="38" rx="6" fill="#f0fdfa" stroke="#5eead4" stroke-width="1.2" />
-    <text x="678" y="368" text-anchor="middle" font-family="ui-sans-serif, system-ui, PingFang SC, sans-serif" font-size="11.4" font-weight="700" fill="#0f766e">校准 &amp; 自审</text>
-
-    <!-- Flexible soft connectors -->
-    <text x="359" y="368" text-anchor="middle" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12" fill="#64748b">⇄</text>
-    <text x="495" y="368" text-anchor="middle" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12" fill="#64748b">⇄</text>
-    <text x="617" y="368" text-anchor="middle" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12" fill="#0f766e">⇄</text>
-
-    <!-- Search-space pill -->
-    <rect x="230" y="411" width="514" height="19" rx="9" fill="#fffbeb" stroke="#fde68a" stroke-width="0.9" />
-    <text x="487" y="424" text-anchor="middle" font-family="ui-sans-serif, system-ui, PingFang SC, sans-serif" font-size="10.2" font-weight="600" fill="#92400e">↺ 环节顺序、并行度与返修路径不写死，按输入形态自由组织并为 V1+ 保留搜索空间</text>
-  </g>
-
-  <!-- ==================== ROW 4: BENCHMARK -> FIXED EVAL SUITE ==================== -->
-  <g>
-    <rect x="44" y="484" width="292" height="72" rx="9" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.4" />
-    <text x="64" y="512" font-family="ui-sans-serif, system-ui, PingFang SC, sans-serif" font-size="13.8" font-weight="700" fill="#0f172a">Synthesized Benchmark (Harbor)</text>
-    <text x="64" y="536" font-family="ui-sans-serif, system-ui, PingFang SC, sans-serif" font-size="11.4" fill="#64748b">由任意用户输入合成（Trace / 论文 / 基准…）</text>
-  </g>
-
-  <g>
-    <rect x="434" y="484" width="322" height="72" rx="9" fill="#fffbeb" stroke="#fbbf24" stroke-width="1.5" />
-    <g transform="translate(454, 507)" fill="none" stroke="#b45309" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
-      <rect x="2" y="9" width="14" height="10" rx="2" />
-      <path d="M 5 9 V 6 a 4 4 0 0 1 8 0 v 3" />
-    </g>
-    <text x="484" y="512" font-family="ui-sans-serif, system-ui, PingFang SC, sans-serif" font-size="14" font-weight="700" fill="#92400e">Fixed Judge Suite（每轮全新）</text>
-    <text x="484" y="536" font-family="ui-sans-serif, system-ui, PingFang SC, sans-serif" font-size="11.2" fill="#78350f">偏序(10~70%) · RSI 迁移 · 强裁判 Rubric</text>
-  </g>
-
-  <line x1="190" y1="436" x2="190" y2="478" stroke="#64748b" stroke-width="1.7" marker-end="url(#arr-slate)" />
-  <text x="202" y="462" font-family="ui-sans-serif, system-ui, PingFang SC, sans-serif" font-size="11" font-weight="600" fill="#475569">汇总发布 Harbor 1.0 (V0 → Vt)</text>
-
-  <line x1="336" y1="520" x2="428" y2="520" stroke="#b45309" stroke-width="1.7" marker-end="url(#arr-amber)" />
-  <text x="382" y="511" text-anchor="middle" font-family="ui-sans-serif, system-ui, PingFang SC, sans-serif" font-size="11" font-weight="600" fill="#b45309">独立评测</text>
-
-  <!-- ==================== OUTER EVOLUTION LOOP: JUDGE -> SUPER -> META ==================== -->
-  <path d="M 756 520 L 814 520 Q 828 520 828 506 L 828 28 Q 828 14 814 14 L 274 14 Q 260 14 260 28 L 260 54" fill="none" stroke="#1a73e8" stroke-width="2" marker-end="url(#arr-blue)" />
-  <rect x="782" y="236" width="88" height="72" rx="6" fill="#e8f0fe" stroke="#aecbfa" stroke-width="1" />
-  <text x="826" y="258" text-anchor="middle" font-family="ui-sans-serif, system-ui, PingFang SC, sans-serif" font-size="11" font-weight="700" fill="#0b57d0">Judge 结果</text>
-  <text x="826" y="276" text-anchor="middle" font-family="ui-sans-serif, system-ui, PingFang SC, sans-serif" font-size="11" font-weight="700" fill="#0b57d0">+ 完整 Trace</text>
-  <text x="826" y="295" text-anchor="middle" font-family="ui-monospace, Menlo, monospace" font-size="9.2" fill="#1e40af">仅隔外部集</text>
+  <!-- Outer Closed-Loop Feedback Rail: Judge -> directly into Super Agent right edge -->
+  <path d="M 704 336 L 772 336 Q 786 336 786 322 L 786 58 Q 786 44 772 44 L 504 44" fill="none" stroke="#2f64ea" stroke-width="2" marker-end="url(#a-blue)" />
+  <rect x="724" y="165" width="124" height="50" rx="9" fill="#f1f5fe" stroke="#aac4f8" stroke-width="1.2" />
+  <text x="786" y="186" text-anchor="middle" font-family="ui-sans-serif, system-ui, PingFang SC, sans-serif" font-size="12" font-weight="700" fill="#184bd7">偏序定位与诊断</text>
+  <text x="786" y="204" text-anchor="middle" font-family="ui-sans-serif, system-ui, PingFang SC, sans-serif" font-size="11.5" font-weight="600" fill="#153da9">驱动下一轮进化</text>
 </svg>
