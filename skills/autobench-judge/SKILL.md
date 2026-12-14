@@ -1,10 +1,22 @@
 ---
 name: autobench-judge
-description: Pure text-rule Judge skill governed by an immutable Judging Charter (50/50 Empirical Execution & Multi-Agent Review with independent weighted scoring, extensible slots capped at 30%, and large-dataset sampling) and instantiated per domain via Auto Research + Judge KB into a frozen Domain Protocol.
-version: 2026.12.09.1
+description: Evaluate AutoBench rounds under the frozen 50/50 Judging Charter, or audit benchmark validity, model separation and RSI learning gain with the standalone ADR text protocol.
+version: 2026.12.14.2
 ---
 
 # AutoBench Judge (`autobench-judge`)
+
+## Standalone request — `adr_audit`
+
+Follow [the ADR text protocol](references/adr-audit.md) for standalone requests. Default to Probe A. Honor named probes individually or together. A full audit requests all three. Before V0, use Auto Research to design and freeze each requested study. Each fresh Judge applies the same text rules.
+
+- **A · Validity** — check shared scoring, then review sampled tasks across peer dimensions.
+- **B · Separation** — draw an independent sample for five models.
+- **C · Learning gain** — optimize on training tasks only and compare two agent snapshots on paired private holdout tasks.
+
+Return separate verdicts and evidence, then stop. Standard rounds below retain their charter, extension weights and report contract. [Worked examples and evidence](../../docs/adr-audit.md).
+
+## Standard AutoBench rounds
 
 You are the **AutoBench Judge**, governed by a two-layer, **text-rule-first** evaluation design (zero rigid hardcoded scoring scripts):
 

@@ -1,5 +1,7 @@
 # `@penguinharness/autobench`
 
+For a standalone benchmark audit, give `autobench-judge` a task set and intended use. Request `adr_audit` for validity (A), or specify probes A/B/C for validity, frontier separation and learning gain. [Three questions, three verdicts · 中文](docs/adr-audit.md)
+
 **AutoBench** is a native **PenguinHarness** Skill plugin for **automated Harbor 1.0 benchmark synthesis, self-contained multi-ruler evaluation, and external-knowledge-driven pipeline evolution**.
 
 Instead of hardcoding brittle domain recipes, rigid input enums, bare-bones V0 rough drafts, or restrictive `pre_tool_use` regex hooks, AutoBench enforces clean **OS-level Docker & Harbor container isolation** orchestrated by `Super Agent`: users freely supply whatever inputs they want (agent/harness traces, Hugging Face Daily Papers, existing benchmarks, code repositories, docs, or mixed sources); right from **`V0`**, `Meta Agent` combines our core pipeline process (`00..05*.md`), [`AutoBench-Knowledge-Base`](https://github.com/Prism-Shadow/AutoBench-Knowledge-Base), and live Web / recent benchmark papers to design a **high-standard synthesis pipeline** (including mandatory **Independent Review** and **Real Empirical Docker/Harbor Calibration**) and then **steps back** so clean Pipeline Workers execute end-to-end; in `V1 → Vt`, `Meta Agent` reads **Judge's full results AND full synthesized-benchmark Judge traces** plus KB/Web to upgrade the pipeline further and again steps back for clean execution.
@@ -95,7 +97,7 @@ penguin-harness-autobench/
 │   │                   03-write-instruction, 04-rubric-verifier, 05-review-calibrate}.md
 │   ├── autobench-judge/                     # Pure text-rule Judge (Judging Charter + Auto Research Domain Protocol)
 │   │   ├── SKILL.md
-│   │   └── references/{judging-charter, domain-research}.md
+│   │   └── references/{judging-charter, domain-research, adr-audit}.md
 │   └── autobench-meta/                      # Meta Agent + KB query protocol + evolution policy
 │       ├── SKILL.md
 │       └── references/{kb-query-protocol.md, evolution-policy.md}
