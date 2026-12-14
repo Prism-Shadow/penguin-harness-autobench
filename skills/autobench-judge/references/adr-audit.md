@@ -4,7 +4,7 @@
 
 ## 1. Define the comparison
 
-Record the release, intended use, unique task IDs, population size N, unit of analysis and available evidence. Run the requested probes (default A, full audit A/B/C). Report validity, frontier separation and learning gain independently. Keep this audit separate from the round's 50/50 score and frozen domain protocol.
+Record the release, intended use, unique task IDs, population size N, unit of analysis and available evidence. Run the requested probes (default A, full audit A/B/C). Report validity, frontier headroom and separation, and learning gain independently. Keep this audit separate from the round's 50/50 score and frozen domain protocol.
 
 For independent measurement, seal published outcomes and known defect IDs until predictions are saved. When given only a published review, label the result **source replay**. Preserve the original denominator, selection and stopping rule. Never treat a targeted review, an early stop or unexamined tasks as a completed random sample. Report an external whole-benchmark verdict as attributed evidence. Do not invent item counts.
 
@@ -68,15 +68,39 @@ Compare unrounded bounds. U < 20% gives A, L ≥ 20% gives R, otherwise D. Stop 
 
 Apply the Layer 0 concern cap after this decision. Never transfer an ADR rejection into a zero on another dimension of the standard 50/50 Judge.
 
-## 5. Probe B · research an independent separation study (u2)
+## 5. Probe B · headroom and separation (u2)
 
-Before V0, use domain sources, task metadata and any separate pilot evidence to decide which five distinct frontier models to compare, what gap matters, and how many tasks to run. Explain the trade-off between coverage, precision and cost. Record the evidence or assumptions behind the chosen integer m (1 ≤ m ≤ N), allocation and budget of 5m answers. A budget ceiling alone does not establish precision. If fewer than five comparable answers fit, report pending evidence.
+Name the release, population and selection decision. Grade both dimensions and take the lower grade (A > D > R). Report a published BHI replay separately from a new measurement. Neither changes u1. Missing or non-comparable inputs mean pending evidence. Never substitute a different release, a similarly named slice or a different month.
 
-Freeze the panel, common execution conditions, sample-size rule, sampling design and a B-specific seed before seeing evaluation outcomes. For each release, draw from its entire frozen pool without replacement. Choose a census, simple random sampling or a domain-informed design preserving equal inclusion probabilities. For example, draw 60/30/10 from strata of 300/150/50 for m=100. Allow natural overlap with Probe A. Its sample, labels and stopping decisions never determine B's draw. The probes may run in parallel. Keep the same design across compared rounds.
+### Published BHI replay
 
-Each model answers the same m IDs once on a common [0,1] scale. Log the IDs and sample rationale. Optional domain diagnostics, such as checking gaps by workflow length, are reported separately. If scoring is invalid, withhold u2 until comparable scores are available.
+Use the [June 2026 snapshot](https://github.com/SKYLENAGE-AI/Benchmark_Health_Index/blob/567f9ae5194e4d0d942c9138ccddfd0ba04a0f59/data/output/june_historical/final_bhi_rankings.csv) by default or the [April baseline](https://github.com/SKYLENAGE-AI/Benchmark_Health_Index/blob/567f9ae5194e4d0d942c9138ccddfd0ba04a0f59/data/output/april_baseline/final_bhi_rankings.csv) for that specific month. Record the exact row and source. Read X = S_Disc (discrimination) and Y = S_Sat (anti-saturation, S_AS in the paper). Higher is better for both. Do not use adoption, overall BHI or rank for u2.
 
-Report m, N and 5m answers. Compute each model mean over m identical IDs. With highest and lowest model means h and l, compute S = exp(−(h−l)² √N / (h(1−h)+l(1−l))). Equal means give 1. Opposite endpoints 1 and 0 give 0. S < 0.30 gives A, S ≥ 0.90 gives R, otherwise D. Missing scores or models mean pending evidence. Report all five means and each leading model’s distance from the maximum possible score. Limit this point estimate to the chosen panel. A wide range can coexist with several near-perfect scores. The index alone cannot establish statistical significance or rule out a ceiling effect. Keep u1 independent.
+| Component | A | D | R |
+|---|---|---|---|
+| X | ≥ 0.6608265742283286 | between | ≤ 0.5520194647137852 |
+| Y | ≥ 0.2786979210824247 | between | ≤ 0.1744904755695418 |
+
+These provisional AutoBench cutoffs use the per-column minima of the five active frontier controls and maxima of the seven known saturated controls in [BHI Table 3](https://arxiv.org/html/2602.11674), read from April at full precision. Freeze both axes across months. The authors supply component scores, not ADR grades. These scores cannot establish significance for a specified pair. Keep published grades sealed until any independent predictions are recorded.
+
+### New benchmark or independent audit
+
+Before V0, use independent evidence to select exactly two frontier models, a strong baseline b and a close comparator c. Auto Research chooses the sample size m given the pool size N, budget and precision needed near the fixed cutoffs. Freeze the roles, m, B-specific seed, evaluation settings and uncertainty method before scoring. Draw m tasks uniformly without replacement, independently of Probe A. Run both models under the same conditions once per shared ID (2m answers, m pairs). Keep the design fixed across compared rounds.
+
+Normalize native scores to [0,1] with a defensible ceiling of 1. Pair scores by task ID. Compute H = 1 − mean(b) and G = |mean(b − c)|. Take the absolute value after averaging. Report both means and the signed gap. If scores are incomparable, the ceiling is unknown or required pairs are missing, withhold the verdict and identify the missing evidence.
+
+**Grade the unrounded point estimates.** These AutoBench thresholds are fixed across domains and runs. Use exact counts for binary scores to avoid floating-point errors at the boundaries.
+
+| Metric | R | D | A |
+|---|---|---|---|
+| H · headroom | H ≤ 0.05 | 0.05 < H < 0.30 | H ≥ 0.30 |
+| G · separation | G ≤ 0.025 | 0.025 < G < 0.225 | G ≥ 0.225 |
+
+Take the lower grade. Either R gives R, two As give A, otherwise return D. Report the limiting metric(s). For example, 28 versus 19 correct out of 40 gives H = 12/40 and G = 9/40, both exactly at the A cutoffs.
+
+**Report uncertainty separately.** For sampled tasks, report 95% intervals appropriate to the design and flag any cutoff they cross. For independent binary tasks, use a binomial interval on baseline failures and a paired interval on the signed difference. For G, take the absolute endpoint values in increasing order and set the lower bound to zero if the signed interval includes zero. If uncertainty cannot be estimated, state why. Interval endpoints never change the point grade. Limit conclusions to this pair and setup.
+
+SimpleQA, HellaSwag and GSM8K supplied the local calibration observations. Exclude them from independent validation. Do not refit thresholds on the evaluated set or substitute BHI's X and Y for H and G.
 
 ## 6. Probe C · measure paired learning gain (u3)
 
@@ -99,5 +123,5 @@ If the split leaked, units are insufficient, scores are incomparable, or any req
 Lead with release, intended use and one row per requested probe. Show the protocol version, evidence and what could reverse each decision. Mark unavailable evidence as pending, never as a measured D. Keep private material in the Judge workspace. Compare with external reviews only after saving predictions.
 
 - A: planned m₁ and m₂ with rationale, L_sys and witness, sample order or replay reference, m/r/d and bounds per look, stopping reason, plus an example and exception for each new rule. Mark sampling skipped on a global stop.
-- B: panel, sampling rationale, m/N, answer count, five means, h, l and S.
+- B: evidence mode, both grades, limiting dimension and u2. For replay give month, source row, X and Y. For measurement give b and c, selection rationale, m/N, budget, 2m answers, both means, signed gap, H and G point estimates and the fixed cutoffs. Show uncertainty separately.
 - C: M0 and M1, optimization budget, split counts, independent units, seeds, paired mean gain and [L,U]. Share aggregates only. Limit the conclusion to this run and its held-out population.

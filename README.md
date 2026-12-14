@@ -9,7 +9,7 @@ Instead of hardcoding brittle domain scripts, fixed input enums, or restrictive 
 - `Pipeline Agent` expands the read-only Spec and fans out parallel **Synthesis Sub-Agents** (`造题子 Agent`) to build, verify, and package Harbor 1.0 tasks end-to-end.
 - A brand-new stateless **Independent Judge** (`autobench-judge`) evaluates each round's synthesized Benchmark against frozen domain rules, exports full results and synthesized-benchmark Judge traces back through `Super Agent`, and drives `Meta Agent` to evolve the pipeline across `V0 → Vt`.
 
-For a standalone benchmark audit, give `autobench-judge` a task set and intended use. Request `adr_audit` for validity (A), or specify probes A/B/C for validity, frontier separation and learning gain. [Three questions, three verdicts · 中文](docs/adr-audit.md)
+For a standalone benchmark audit, give `autobench-judge` a task set and intended use. Request `adr_audit` for validity (A), or specify probes A/B/C for validity, frontier separation and headroom, and learning gain. [Three questions, three verdicts · 中文](docs/adr-audit.md)
 
 ---
 

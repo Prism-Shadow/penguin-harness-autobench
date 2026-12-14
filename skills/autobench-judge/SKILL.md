@@ -1,7 +1,7 @@
 ---
 name: autobench-judge
-description: Evaluate AutoBench rounds under the frozen 50/50 Judging Charter, or audit benchmark validity, model separation and RSI learning gain with the standalone ADR text protocol.
-version: 2026.12.14.2
+description: Evaluate AutoBench rounds under the frozen 50/50 Judging Charter, or audit benchmark validity, model separation, headroom and RSI learning gain with the standalone ADR text protocol.
+version: 2026.12.14.5
 ---
 
 # AutoBench Judge (`autobench-judge`)
@@ -11,7 +11,7 @@ version: 2026.12.14.2
 Follow [the ADR text protocol](references/adr-audit.md) for standalone requests. Default to Probe A. Honor named probes individually or together. A full audit requests all three. Before V0, use Auto Research to design and freeze each requested study. Each fresh Judge applies the same text rules.
 
 - **A · Validity** — check shared scoring, then review sampled tasks across peer dimensions.
-- **B · Separation** — draw an independent sample for five models.
+- **B · Separation and headroom** — use the BHI mapping for a matched snapshot. For two preselected frontier models, grade unrounded point estimates using the fixed thresholds in §5. H is R at or below 5% and A at or above 30%. G is R at or below 2.5% and A at or above 22.5%. Each interior is D. Take the lower grade and report uncertainty separately.
 - **C · Learning gain** — optimize on training tasks only and compare two agent snapshots on paired private holdout tasks.
 
 Return separate verdicts and evidence, then stop. Standard rounds below retain their charter, extension weights and report contract. [Worked examples and evidence](../../docs/adr-audit.md).
