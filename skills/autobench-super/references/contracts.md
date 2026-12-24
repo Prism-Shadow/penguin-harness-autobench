@@ -8,14 +8,14 @@ The Super Agent writes `.autobench/workspaces/super/run_config.yaml`. Accept fre
 |---|---|
 | `schema_version`, `dataset_name` | Configuration version and dataset identifier |
 | `domain`, `task_goal`, `target_count` | Target capability, intended use and benchmark size |
-| `seed_inputs`, `seed_notes`, `cutoff_date` | Authorized sources, constraints and revision boundary |
+| `seed_inputs`, `seed_notes`, `cutoff_date` | Initial materials (possibly empty), permission to discover additional sources, constraints and revision boundary |
 | `enable_external_kb`, `kb_endpoint` | Enable KB and web research by default unless disabled for the run. Record the KB location |
 | `generation`, `calibration_models` or `calibration_model`, `budget` | Author and solver settings, trials, tools and cost limits |
 | `round_limit` | Final generation round, starting at v0 |
 | `isolation` | Docker and Harbor settings, including any reserved held-out directory |
 | `evaluation` | Scope, intended use, optional Judge revision and user-specified constraints |
 
-Keep secrets and restricted source paths out of published material. Supply each worker with only its authorized subset. The lifecycle script creates workspaces and mount suggestions. The coordinator must enforce isolation using the actual container runtime.
+Use `seed_notes` to pass along the user’s source instructions. `enable_external_kb` controls methods research independently. Discovery access applies to seed collection only. Keep secrets and restricted source paths out of published material. Supply each worker with only its authorized subset. The lifecycle script creates workspaces and mount suggestions. The coordinator must enforce isolation using the actual container runtime.
 
 ## AutoResearch KB Query Contract
 

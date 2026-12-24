@@ -1,7 +1,7 @@
 ---
 name: autobench-pipeline
 description: Pure Markdown guidance for high-standard Harbor 1.0 benchmark synthesis pipelines — defines the 5 core synthesis building blocks (data cleaning & task mining, environment synthesis, instruction authoring, rubric/verifier construction, independent review & empirical calibration) with zero hardcoded gatekeeper scripts so Meta Agent has full architectural freedom.
-version: 2026.12.24.1
+version: 2026.12.24.2
 ---
 
 # AutoBench Harbor Synthesis Pipeline (`autobench-pipeline`)
@@ -12,7 +12,7 @@ This Skill defines the **5 core building blocks** of a high-standard Harbor 1.0 
 - Treat `01..05*.md` as **modular synthesis capabilities**, NOT a rigid single-threaded lockstep order and NOT a set of plugin-enforced gatekeeper scripts!
 - The plugin deliberately ships **zero hardcoded validation, sanity, or calibration scripts** inside `autobench-pipeline`: `Meta Agent` designs and writes whatever domain-tailored tooling (miners, static linters, Docker sanity runners, parallel independent reviewers, empirical Docker/Harbor calibration runners, repair loops, and Harbor 1.0 packagers) fits best — judged solely by real Harbor execution and independent evaluation after publication.
 - A high-standard benchmark synthesis pipeline covers these 5 essential building blocks (designed by `Meta Agent` from `V0` onward using the AutoResearch KB + recent papers + seed inputs, then executed cleanly by standalone Pipeline Workers with `.autobench/spec/current/` mounted read-only):
-  1. **Data Cleaning & Task Mining (`01-preprocess.md`)** — inspect whatever free-form inputs the user supplied (traces, papers, repos, benchmarks, docs, logs, or mixed sources), clean noise, and mine diverse, authentic candidate task blueprints.
+  1. **Data Cleaning & Task Mining (`01-preprocess.md`)** — explore the authorized sources, including public discovery when requested, and mine diverse, authentic tasks.
   2. **Environment Synthesis (`02-design-env.md`)** — materialize realistic, reproducible Harbor `environment/` sandboxes (`Dockerfile`, multi-module workspace fixtures, mock services) with **zero spoiler comments and zero hidden-test leakage**.
   3. **Task Instruction Authoring (`03-write-instruction.md`)** — author realistic, behavior/invariant-driven, leak-free `instruction.md` and `task.toml` (never pseudocode recipes).
   4. **Rubric & Verifier Construction (`04-rubric-verifier.md`)** — author `solution/solve.sh` + Rubric / Verifier (`tests/test.sh` and grading helpers) testing real behavior and edge cases.
@@ -46,7 +46,7 @@ This Skill defines the **5 core building blocks** of a high-standard Harbor 1.0 
 
 Load `.autobench/spec/current/00-global-rules.md` (or bundled `references/00-global-rules.md` when standalone) first, then consult `01..05*.md` as building-block guides:
 
-1. **Adapt to Free-Form Inputs (`01-preprocess.md`)**: Inspect whatever seed sources are recorded in `workspaces/super/run_config.yaml`, emit a clean candidate pool (`workspace/clean_seeds.jsonl`), and record mining/cleaning notes inside `workspace/` and `stage_logs/`.
+1. **Adapt to Free-Form Inputs (`01-preprocess.md`)**: Follow the source scope passed down in stage 01, emit a clean candidate pool (`workspace/clean_seeds.jsonl`), and record mining/cleaning notes inside `workspace/` and `stage_logs/`.
 2. **Verify Wiring Early, Then Fan Out in Parallel**: Run **1 pilot task** end-to-end through the full pipeline (including container sanity, independent review, and empirical calibration) first to confirm every pipeline script and container works cleanly, then fan out **parallel worker pipelines** across the remaining candidate task specs!
 3. **Synthesize Consistent, Non-Leaking Harbor 1.0 Artifacts (`02` / `03` / `04`)**: Ensure final `environment/`, `instruction.md`, `task.toml`, `solution/solve.sh`, and `tests/test.sh` are 100% mutually consistent, leak-free, and free of spoiler comments or mirrored workspace tests.
 4. **Independent Review & Empirical Calibration (`05-review-calibrate.md`)**: Run container sanity checks, independent Reviewer sub-agents, and real empirical solver rollouts inside isolated containers (using strong/mid models from `run_config.yaml`); repair, harden, or drop weak/broken tasks inside the pipeline before emitting the benchmark.

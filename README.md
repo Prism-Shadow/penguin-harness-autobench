@@ -8,6 +8,8 @@ AutoBench builds runnable Harbor benchmarks from source repositories, developmen
 
 Load `autobench-super` in Penguin Harness. Describe the capability you want to measure, the available material, target size and budget. For generation alone, ask for the published tasks and calibration logs. For an end-to-end run, include the evaluation goal and the number of evolution rounds.
 
+You can supply a fixed collection, invite the miner to supplement it with public sources, or just describe the capability and let it find suitable raw material. Source discovery is separate from researching synthesis methods.
+
 | Skill | Responsibility |
 |---|---|
 | [autobench-super](skills/autobench-super/SKILL.md) | Manages versions, access, isolation and publication, then schedules reviews and collects results |

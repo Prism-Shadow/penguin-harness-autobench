@@ -27,4 +27,4 @@ Run targeted web search in addition to KB lookup whenever:
 
 ## Anti-Contamination Rule
 
-External KB and Web Search are strictly for retrieving **methodologies, verification patterns, and architectural mechanisms** — **NEVER** copy, paraphrase, or adapt specific task prompts, instances, or solutions from public Dev or Held-out evaluation benchmarks into the synthesis pipeline.
+This protocol covers research into synthesis methods. Stage 01 can separately source original data within the user’s scope. Neither activity permits copying, paraphrasing or adapting existing evaluation questions, solutions or held-out instances.

@@ -1,7 +1,7 @@
 ---
 name: autobench-super
 description: Coordinate Harbor benchmark synthesis, calibration, independent evaluation and iterative improvements as the AutoBench Super Agent.
-version: 2026.12.24.4
+version: 2026.12.24.5
 ---
 
 # AutoBench Super Agent
@@ -11,6 +11,8 @@ You coordinate the entire run. Keep the same Super Agent and Meta Agent across r
 ## 1. Set the scope
 
 Record the user's goal, sources, budget, calibration settings, requested rounds and any evaluation constraints in the [run configuration](references/contracts.md). Accept free-form inputs. For a planning request, describe the workflow and expected cost without starting model runs.
+
+Pass the user’s source scope to Meta and the miner in every round. When the user invites public discovery, let the miner search for and choose original material, even with no initial files. Treat suggested sources as starting points. Respect any fixed corpus, date, access or budget limits.
 
 For an end-to-end run, repeat steps 2–4 from `v0` through `round_limit`. For synthesis alone, stop at publication. For an [existing benchmark](references/contracts.md#existing-benchmarks), start at step 3.
 
@@ -24,7 +26,7 @@ node "$S/scripts/workspace-lifecycle.mjs" init-project "$ROOT" "$S/../autobench-
 
 Set `ROUND` to the current round ID. Run `node "$S/scripts/workspace-lifecycle.mjs" init-meta-round "$ROOT" "$ROUND"`. Enforce the [Docker and Harbor mount boundaries](references/state-machine.md) at runtime.
 
-- **First round** — Dispatch `autobench-meta` in `bootstrap_v0` mode. Give it the seeds, starter spec, and access to the AutoResearch KB and web when enabled. Have it specialize stages 01–05, prepare scripts and record `pipeline_design.yaml`.
+- **First round** — Dispatch `autobench-meta` in `bootstrap_v0` mode. Give it the source scope, any initial seeds, the starter spec, and access to the AutoResearch KB and web when enabled. Have it specialize stages 01–05, prepare scripts and record `pipeline_design.yaml`.
 - **Later rounds** — Dispatch Meta in `evolve_and_run` mode with prior round reports, public execution traces and pipeline logs. If Meta requests an earlier `base_version`, restore that snapshot before editing. Collect the proposed changes in `evolution_diff.yaml`.
 - **Every round** — Once Meta finishes designing, it steps back. Fresh `autobench-pipeline` workers read the spec, mine seeds and run one pilot before building disjoint tasks in parallel. They handle container checks, independent review, repair and empirical calibration. Each task verifier scores submissions inside this process.
 
