@@ -9,8 +9,6 @@ import { fileURLToPath } from "node:url";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const WS_SCRIPT = path.join(ROOT, "skills/autobench-super/scripts/workspace-lifecycle.mjs");
-const CHARTER_PATH = path.join(ROOT, "skills/autobench-judge/references/judging-charter.md");
-const DOMAIN_RESEARCH_PATH = path.join(ROOT, "skills/autobench-judge/references/domain-research.md");
 
 function parseFrontmatter(filePath) {
   const txt = fs.readFileSync(filePath, "utf8");
@@ -26,10 +24,10 @@ function parseFrontmatter(filePath) {
   return kv;
 }
 
-test("1. Plugin manifest (v0.4.0, zero hooks, zero pipeline/judge hardcoded scripts), ifaces.json SHA-256, and all 4 SKILL.md frontmatters are valid", () => {
+test("1. Plugin exposes three synthesis skills and references the external Judge", () => {
   const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, "package.json"), "utf8"));
   const ifaces = JSON.parse(fs.readFileSync(path.join(ROOT, "ifaces.json"), "utf8"));
-  assert.equal(pkg.version, "0.4.0");
+  assert.equal(pkg.version, "0.5.0");
   assert.ok(pkg.files.includes("docs"), "package.json files must include docs/ for README SVGs");
   assert.ok(!pkg.files.includes("hooks"), "package.json files must not include removed hooks/");
   assert.equal(fs.existsSync(path.join(ROOT, "hooks")), false, "hooks/ directory must be removed");
@@ -39,9 +37,9 @@ test("1. Plugin manifest (v0.4.0, zero hooks, zero pipeline/judge hardcoded scri
     "skills/autobench-pipeline/scripts/ must be removed (zero hardcoded pipeline gatekeeper scripts)"
   );
   assert.equal(
-    fs.existsSync(path.join(ROOT, "skills/autobench-judge/scripts")),
+    fs.existsSync(path.join(ROOT, "skills/autobench-judge")),
     false,
-    "skills/autobench-judge/scripts/ must be removed (pure text-rule Judging Charter, zero rigid scoring scripts)"
+    "Do not bundle a second judge"
   );
 
   // Verify genuine penguin-gen-ifaces table format + SHA-256 hash integrity
@@ -58,7 +56,9 @@ test("1. Plugin manifest (v0.4.0, zero hooks, zero pipeline/judge hardcoded scri
   assert.ok(card.title && card.titleZh && card.descriptionZh, "Card must carry localized metadata");
 
   const skills = contributes["PluginLibraryModule.skills"];
-  assert.equal(skills.length, 4);
+  assert.deepEqual(skills.map((skill) => skill.name), ["autobench-super", "autobench-pipeline", "autobench-meta"]);
+  assert.match(card.quickStart.prompt, /benchmark-judge/);
+  assert.match(card.quickStart.promptZh, /benchmark-judge/);
 
   const seenNames = new Set();
   for (const s of skills) {
@@ -76,10 +76,9 @@ test("1. Plugin manifest (v0.4.0, zero hooks, zero pipeline/judge hardcoded scri
 test("2. Workspace lifecycle separates Meta Design (:rw spec) from Clean Pipeline Execution (:ro spec) across V0 and V1+", () => {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "autobench-ws-"));
   const bundledSpec = path.join(ROOT, "skills/autobench-pipeline/references");
-  const judgeSkillDir = path.join(ROOT, "skills/autobench-judge");
 
   const initRes = JSON.parse(
-    execFileSync("node", [WS_SCRIPT, "init-project", tmp, bundledSpec, judgeSkillDir], { encoding: "utf8" })
+    execFileSync("node", [WS_SCRIPT, "init-project", tmp, bundledSpec], { encoding: "utf8" })
   );
   assert.equal(initRes.ok, true);
   assert.ok(fs.existsSync(initRes.integrity_manifest));
@@ -115,31 +114,48 @@ test("2. Workspace lifecycle separates Meta Design (:rw spec) from Clean Pipelin
   assert.ok(!restored.restored_files.includes("00-global-rules.md"));
   assert.equal(fs.readFileSync(p01, "utf8"), orig01);
 
-  // Fresh unique Judge folder per round (plus setup), preserving prior folders on disk
-  const jSetup = JSON.parse(execFileSync("node", [WS_SCRIPT, "init-judge", tmp, "setup"], { encoding: "utf8" }));
-  const j0 = JSON.parse(execFileSync("node", [WS_SCRIPT, "init-judge", tmp, "v0"], { encoding: "utf8" }));
-  const j1 = JSON.parse(execFileSync("node", [WS_SCRIPT, "init-judge", tmp, "v1"], { encoding: "utf8" }));
-  assert.notEqual(jSetup.judge_workspace, j0.judge_workspace);
+  const call = (...args) => JSON.parse(execFileSync("node", [WS_SCRIPT, args[0], tmp, ...args.slice(1)],
+    { encoding: "utf8", stdio: "pipe" }));
+  assert.throws(() => call("init-judge", "v0"), /nonempty/);
+  for (const round of [m0, m1]) {
+    fs.mkdirSync(path.join(round.pipeline_workspace, "published_benchmark", "harbor_tasks", "task"), {recursive: true});
+  }
+  const j0 = call("init-judge", "v0");
+  assert.deepEqual(j0.recommended_docker_mounts, [
+    `${j0.judge_workspace}:${j0.judge_workspace}:rw`,
+    `${j0.benchmark_dir}:${j0.benchmark_dir}:ro`,
+  ]);
+  const protocol = path.join(tmp, ".autobench", "judge_protocol.md");
+  fs.writeFileSync(protocol, "Optional user constraints");
+  call("freeze-judge-protocol");
+  const j1 = call("init-judge", "v1");
   assert.notEqual(j0.judge_workspace, j1.judge_workspace);
   assert.ok(j1.preserved_prior_judge_folders.includes(path.basename(j0.judge_workspace)));
+  assert.equal(j0.public_traces_dir, path.join(j0.judge_workspace, "public_traces"));
   assert.ok(fs.existsSync(j0.public_traces_dir) && fs.existsSync(j0.judge_private_dir));
+  assert.equal(j0.benchmark_dir, path.join(m0.pipeline_workspace, "published_benchmark"));
+  assert.equal(j0.tasks_dir, path.join(j0.benchmark_dir, "harbor_tasks"));
+  assert.ok(j1.recommended_docker_mounts.includes(`${protocol}:${protocol}:ro`));
+  assert.ok(!j1.recommended_docker_mounts.some((m) => m.includes(j0.judge_workspace)));
+  assert.ok(!m1.recommended_meta_design_mounts.some((m) => m.includes("/workspaces/judge/")));
+  assert.ok(!m1.recommended_pipeline_run_mounts.some((m) => m.includes("/workspaces/judge/")));
+  assert.throws(() => call("freeze-judge-protocol"), /already frozen/);
+  assert.throws(() => call("init-project", bundledSpec), /already initialized/);
 
   fs.rmSync(tmp, { recursive: true, force: true });
 });
 
-test("3. Post-round SHA-256 verify-integrity locks 00-global-rules, Judging Charter, and frozen judge_protocol.md while allowing 01..05 edits", () => {
+test("3. Post-round SHA-256 verify-integrity locks 00-global-rules and an optional project policy while allowing 01..05 edits", () => {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "autobench-int-"));
   const bundledSpec = path.join(ROOT, "skills/autobench-pipeline/references");
-  const mockJudgeDir = path.join(tmp, "mock_judge_skill");
-  fs.cpSync(path.join(ROOT, "skills/autobench-judge"), mockJudgeDir, { recursive: true });
 
   const initRes = JSON.parse(
-    execFileSync("node", [WS_SCRIPT, "init-project", tmp, bundledSpec, mockJudgeDir], { encoding: "utf8" })
+    execFileSync("node", [WS_SCRIPT, "init-project", tmp, bundledSpec], { encoding: "utf8" })
   );
 
-  // Phase A creates .autobench/judge_protocol.md and Super freezes it
+  // Freeze the shared policy before the first audit.
   const protocolPath = path.join(tmp, ".autobench", "judge_protocol.md");
-  fs.writeFileSync(protocolPath, "# Frozen Domain Protocol\n- hack_agent extension slot (20%)\n", "utf8");
+  fs.writeFileSync(protocolPath, "# Common evaluation policy\n", "utf8");
   const freezeRes = JSON.parse(execFileSync("node", [WS_SCRIPT, "freeze-judge-protocol", tmp], { encoding: "utf8" }));
   assert.equal(freezeRes.ok, true);
   assert.match(freezeRes.judge_protocol_sha256, /^[0-9a-f]{64}$/);
@@ -150,9 +166,8 @@ test("3. Post-round SHA-256 verify-integrity locks 00-global-rules, Judging Char
   assert.equal(cleanCheck.ok, true);
   assert.deepEqual(cleanCheck.violations, []);
 
-  // Tampering with 00-global-rules.md, Judging Charter, AND frozen judge_protocol.md is caught
+  // Tampering with 00-global-rules.md and a frozen project policy is caught
   fs.appendFileSync(path.join(initRes.spec_dir, "00-global-rules.md"), "\n# tamper\n");
-  fs.appendFileSync(path.join(mockJudgeDir, "references", "judging-charter.md"), "\n# tamper\n");
   fs.appendFileSync(protocolPath, "\n# tamper\n");
   let errOut = null;
   try {
@@ -163,52 +178,27 @@ test("3. Post-round SHA-256 verify-integrity locks 00-global-rules, Judging Char
   assert.ok(errOut, "verify-integrity must exit non-zero on tampering");
   assert.equal(errOut.ok, false);
   assert.ok(errOut.violations.some((v) => v.target === "00-global-rules.md" && v.reason === "modified"));
-  assert.ok(
-    errOut.violations.some((v) => v.target === "autobench-judge/references/judging-charter.md" && v.reason === "modified")
-  );
   assert.ok(errOut.violations.some((v) => v.target === "judge_protocol.md" && v.reason === "modified"));
 
   fs.rmSync(tmp, { recursive: true, force: true });
 });
 
-test("4. Judging Charter & Domain Research text rules encode all core dimensions, weights, slot caps, Multi-Agent review, and sampling", () => {
-  assert.ok(fs.existsSync(CHARTER_PATH), "Missing judging-charter.md");
-  assert.ok(fs.existsSync(DOMAIN_RESEARCH_PATH), "Missing domain-research.md");
-
-  const charter = fs.readFileSync(CHARTER_PATH, "utf8");
-  for (const required of [
-    "评审总纲",
-    "50%",
-    "1.1",
-    "60%",
-    "1.2",
-    "40%",
-    "2.1",
-    "25%",
-    "2.2",
-    "30%",
-    "2.3",
-    "45%",
-    "No Veto",
-    "20%",
-    "30%",
-    "Multi-Agent",
-    "proportional random sampling",
-    "simple mean",
-    "hack agent",
-  ]) {
-    assert.ok(charter.includes(required), `judging-charter.md must explicitly define '${required}'`);
-  }
-  assert.doesNotMatch(
-    charter,
-    /Hard Veto|硬红线|一票否决|Gate Slot|门禁型/,
-    "judging-charter.md must not include cross-dimension hard veto or gate-slot veto rules"
-  );
-
-  const domainResearch = fs.readFileSync(DOMAIN_RESEARCH_PATH, "utf8");
-  for (const required of ["Auto Research", "judge-kb/", "judge_protocol.md", "freeze-judge-protocol", "MMSP"]) {
-    assert.ok(domainResearch.includes(required), `domain-research.md must cover '${required}'`);
-  }
+test("4. Packaged coordinator links to the external repository without bundling a scorer or a version lock", (t) => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "autobench-pack-"));
+  t.after(() => fs.rmSync(tmp, { recursive: true, force: true }));
+  const [archive] = JSON.parse(execFileSync("npm", ["pack", "--ignore-scripts", "--json", "--pack-destination", tmp],
+    { cwd: ROOT, encoding: "utf8" }));
+  const files = archive.files.map((f) => f.path);
+  const entry = "skills/autobench-super/SKILL.md";
+  assert.ok(files.includes(entry));
+  const skill = fs.readFileSync(path.join(ROOT, entry), "utf8");
+  const judgeStep = skill.split("## 3. ")[1].split("## 4. ")[0];
+  assert.match(judgeStep, /\[Benchmark Judge\]\(https:\/\/github\.com\/Saigyouji-Yuyuko1000\/benchmark-judge\)/);
+  assert.match(judgeStep, /AutoBench Super Agent/);
+  assert.match(judgeStep, /run_subagent/);
+  assert.doesNotMatch(skill.split("## 3. ")[0], /github\.com\/[^/]+\/benchmark-judge/);
+  assert.ok(!files.some((file) => file.endsWith(".py") || file.endsWith(".lock.json")));
+  assert.ok(!files.some((file) => /(?:^|\/)(autobench-judge|benchmark-judge|__pycache__)\/|\/score\.py$/.test(file)));
 });
 
 test("5. Skills and references contain zero stale hardcoded guard-hook, pipeline gatekeeper, or legacy score-report references", () => {
@@ -221,7 +211,7 @@ test("5. Skills and references contain zero stale hardcoded guard-hook, pipeline
         const txt = fs.readFileSync(full, "utf8");
         assert.doesNotMatch(
           txt,
-          /guard-isolation\.mjs|guard_state\.json|\bset-role\b|\bset-snapshot\b|validate-harbor\.mjs|check-sanity\.mjs|--require-calibration|score-report\.mjs|judge_raw_inputs\.json|rubric-audit\.md|partial-order\.md|rsi-transfer\.md/,
+          /BENCHMARK_JUDGE_SKILL|benchmark-judge\.py|benchmark-judge\.lock|judge_report\.yaml|judging-charter|autobench-judge|3-ruler|model_ladder|guard-isolation\.mjs|guard_state\.json|\bset-role\b|\bset-snapshot\b|validate-harbor\.mjs|check-sanity\.mjs|--require-calibration|score-report\.mjs|judge_raw_inputs\.json|rubric-audit\.md|partial-order\.md|rsi-transfer\.md/,
           `Stale hardcoded guard, pipeline gatekeeper, or removed Judge script reference in ${full}`
         );
       }
@@ -230,7 +220,45 @@ test("5. Skills and references contain zero stale hardcoded guard-hook, pipeline
   walk(skillsRoot);
 });
 
-test("6. Natural numeric round sorting orders v2 before v10", () => {
+test("6. Existing v3 workspaces keep their policy, setup sessions and public trace handoff without a local Judge", (t) => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "autobench-legacy-"));
+  t.after(() => fs.rmSync(tmp, { recursive: true, force: true }));
+  const call = (action, ...args) => JSON.parse(execFileSync("node", [WS_SCRIPT, action, tmp, ...args],
+    { encoding: "utf8", stdio: "pipe" }));
+  const init = call("init-project", path.join(ROOT, "skills/autobench-pipeline/references"));
+  const policy = path.join(tmp, ".autobench", "judge_protocol.md");
+  fs.writeFileSync(policy, "Run-specific constraints");
+  call("freeze-judge-protocol");
+  const manifest = JSON.parse(fs.readFileSync(init.integrity_manifest, "utf8"));
+  fs.writeFileSync(init.integrity_manifest, JSON.stringify({
+    ...manifest, schema_version: 3, judge_skill_dir: path.join(tmp, "retired"),
+    judge_skill_hashes: { "SKILL.md": "old" },
+  }));
+  for (const role of ["setup", "protocol"]) {
+    const session = call("init-judge", role);
+    assert.equal(session.benchmark_dir, null);
+    assert.deepEqual(session.recommended_docker_mounts, [
+      `${session.judge_workspace}:${session.judge_workspace}:rw`, `${policy}:${policy}:ro`,
+    ]);
+  }
+  const { pipeline_workspace } = call("init-meta-round", "v0");
+  const tasks = path.join(pipeline_workspace, "published_benchmark", "harbor_tasks");
+  fs.mkdirSync(tasks);
+  fs.writeFileSync(path.join(tasks, "README.md"), "No tasks yet");
+  assert.throws(() => call("init-judge", "v0"), /nonempty/);
+  fs.mkdirSync(path.join(tasks, "first-task"));
+  const first = call("init-judge", "v0");
+  const trace = path.join(first.public_traces_dir, "trace.json");
+  fs.writeFileSync(trace, "{}");
+  const fresh = call("init-judge", "v0");
+  assert.notEqual(first.judge_workspace, fresh.judge_workspace);
+  assert.deepEqual(fs.readdirSync(fresh.public_traces_dir), []);
+  assert.equal(fs.readFileSync(trace, "utf8"), "{}");
+  fs.appendFileSync(policy, "changed");
+  assert.throws(() => call("init-judge", "v0"), /integrity check failed/);
+});
+
+test("7. Natural numeric round sorting orders v2 before v10", () => {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "autobench-sort-"));
   for (const r of ["v0", "v1", "v2", "v9", "v10"]) {
     execFileSync("node", [WS_SCRIPT, "init-versioned", tmp, "pipeline", r], { encoding: "utf8" });

@@ -1,68 +1,30 @@
-# AutoBench System Interface Contracts
+# AutoBench workspaces and evaluation
 
-These three contracts define clean subsystem boundaries across the AutoBench stack:
-- **Pipeline & Judge**: `@penguinharness/autobench` (isolated via Docker & Harbor containers, zero hardcoded tool hooks)
-- **AutoResearch KB**: `AutoBench-Knowledge-Base` retrieval interface
-- **Free-Form User Seed Inputs**: Any traces, papers, repos, benchmarks, docs, or prompts supplied by the user
+## Run configuration
 
----
+The Super Agent writes `.autobench/workspaces/super/run_config.yaml`. Accept free-form seed material such as repositories, traces, papers, logs, benchmarks or user notes. Record the approved scope without requiring a user-written manifest.
 
-## Contract A — Free-Form User Inputs → Auto-Generated `run_config.yaml`
+| Field | Value |
+|---|---|
+| `schema_version`, `dataset_name` | Configuration version and dataset identifier |
+| `domain`, `task_goal`, `target_count` | Target capability, intended use and benchmark size |
+| `seed_inputs`, `seed_notes`, `cutoff_date` | Authorized sources, constraints and revision boundary |
+| `enable_external_kb`, `kb_endpoint` | Enable KB and web research by default unless disabled for the run. Record the KB location |
+| `generation`, `calibration_models` or `calibration_model`, `budget` | Author and solver settings, trials, tools and cost limits |
+| `round_limit` | Final generation round, starting at v0 |
+| `isolation` | Docker and Harbor settings, including any reserved held-out directory |
+| `evaluation` | Scope, intended use, optional Judge revision and user-specified constraints |
 
-Users may freely supply **any** seed material in any combination or format at runtime — e.g., agent/coding/harness development traces, existing benchmarks, Hugging Face Daily Papers or arXiv URLs, code repositories, spreadsheets, logs, documents, or plain natural-language instructions — without conforming to rigid categories or hand-writing a manifest.
+Keep secrets and restricted source paths out of published material. Supply each worker with only its authorized subset. The lifecycle script creates workspaces and mount suggestions. The coordinator must enforce isolation using the actual container runtime.
 
-On startup, `Super Agent` records whatever the user provided into `.autobench/workspaces/super/run_config.yaml`:
-
-```yaml
-schema_version: 1
-domain: "<free-text domain label inferred from user goal>"
-task_goal: "<concise summary of what benchmark capability the user wants to evaluate>"
-dataset_name: "<short run slug>"
-seed_inputs:                          # completely open list: local files, archives, dirs, URLs, papers, benchmarks, etc.
-  - "<any user-supplied path, archive, repo, benchmark dir, or URL>"
-seed_notes: "<optional free-form user guidance or context>"
-cutoff_date: "2026-12-01"             # temporal boundary against future leakage
-round_limit: 3                        # V0 -> V1 -> V2 -> V3
-kb_endpoint: ./AutoBench-Knowledge-Base  # local checkout path or MCP/CLI adapter (optional)
-enable_external_kb: true              # set false for controlled no-KB ablation forks
-calibration_model: "<strong/mid calibration model>"  # or calibration_models: [...] — overlap with Judge ladder is allowed!
-calibration_models:                                  # real solver model(s) executed inside Docker/Harbor during Stage 05 calibration
-  - "<mid-model>"
-  - "<frontier-model>"
-isolation:
-  mode: docker_harbor                 # OS-level Docker bind-mount + Harbor container isolation (zero pre_tool_use hook)
-  heldout_dir: ./eval_heldout         # optional; NEVER mounted into Meta/Pipeline/Judge containers
-evaluation:
-  enable_rsi_transfer: auto           # auto (run if dev_benchmark_dir exists, else skip) | true | false
-  dev_benchmark_dir: ./eval_dev/doc2harness  # optional frozen external Dev benchmark (mounted :ro ONLY into Judge!)
-  dev_benchmark_format: harbor        # harbor (standard Harbor tasks) | custom (external evaluator such as Doc2Harness)
-  dev_eval_cmd: null                  # required when format == custom; receives artifact & output_dir, prints/writes [0,1] score
-  # Cross-model partial-order ladder: discovered from PenguinHarness's actual connected models at startup.
-  # Any >= 3 available models with a clear capability gradient suffice (not restricted to any specific brands);
-  # pause and ask the user ONLY if < 3 usable models are connected or no clear strong-vs-weak gradient exists.
-  model_ladder:
-    - { name: weak-model,     expected_rank: 1, provider: <provider>, model_id: <model_id> }
-    - { name: mid-model,      expected_rank: 2, provider: <provider>, model_id: <model_id> }
-    - { name: frontier-model, expected_rank: 3, provider: <provider>, model_id: <model_id> }
-  strong_model_healthy_band: [0.10, 0.70]  # >=10% anti-collapse floor, <=70% anti-saturation ceiling
-  empirical_runs_per_task: 3          # default @3 (3 independent trials per model-task: avg@3 primary + pass@3 / pass^3)
-  mode: user                          # user (default: human sampling OFF) | dev_exp (optional sampling ON)
-```
-
-> **Solver Reasoning Intensity**: Across both synthesis calibration and Fixed Judge evaluation, run evaluated solver models at their **highest supported thinking/reasoning intensity (extra high or max)** and wait for natural completion rather than throttling them at a lower default effort.
-
-> **Isolation by Mount Boundary**: Pipeline/Meta containers mount ONLY `seed_inputs` (`:ro`), prior rounds/traces (`:ro`), and current round output dirs (`:rw`). Neither `dev_benchmark_dir` nor `heldout_dir` is ever mounted into Meta or Pipeline containers.
-
----
-
-## Contract B — AutoResearch KB Query Contract
+## AutoResearch KB Query Contract
 
 Regardless of the internal representation used by `AutoBench-Knowledge-Base`, Meta Agent interacts with it through a stable query abstraction (when `enable_external_kb: true`):
 
 - **Input**:
   - `domain`: free-text target domain / capability focus
   - `stage`: `preprocess | design-env | write-instruction | rubric-verifier | review-calibrate | judge`
-  - `failure_symptoms`: list of standardized tags (e.g., `["strong_model_saturated_over_70pct", "strong_model_collapsed_under_10pct", "high_fn_rigid_assert", "leakage_or_shortcut", "rsi_no_transfer"]`)
+  - `failure_symptoms`: list of standardized tags (e.g., `["high_fn_rigid_assert", "leakage_or_shortcut", "missing_coverage"]`)
   - `top_k`: default `5`
 - **Output (YAML / JSON list of method cards)**:
   ```yaml
@@ -77,14 +39,14 @@ Regardless of the internal representation used by `AutoBench-Knowledge-Base`, Me
   ```
 - **Fallback**: If no CLI/MCP adapter is running, Meta Agent filters/greps `builder-kb/index/README.md` and `judge-kb/index/README.md` by tag/keyword (rather than dumping the full index into context) and reads only the top 3–5 matching `notes/<slug>.md` files. If no local KB is available, fall back to live Web Search.
 
----
+## Published input
 
-## Contract C — Harbor Output, Full Judge Traces & Judge Protocol YAML Contract
+The Super Agent supplies a clean, read-only `published_benchmark/` as `benchmark_dir`. Its `harbor_tasks/` directory is `tasks_dir`. Include only runnable tasks and approved dataset documentation, build requirements and optional manifest. Exclude Git history, working files, author notes, prior answers and logs. Links must resolve inside their own component. Verify the tasks in Harbor before publication.
 
-### C.1 Canonical Harbor 1.0 Task Directory (Mandatory for ALL Synthesized Tasks)
+### Harbor 1.0 task layout
 
 ```text
-<round_dir>/harbor_tasks/<task_id>/
+<round_dir>/published_benchmark/harbor_tasks/<task_id>/
 ├── task.toml                # version = "1.0" + [metadata], [verifier], [agent], [environment]
 ├── instruction.md           # Clean, concise, leak-free prompt
 ├── environment/
@@ -97,7 +59,7 @@ Regardless of the internal representation used by `AutoBench-Knowledge-Base`, Me
     └── test_outputs.py      # Deterministic state/output assertions or calibrated rubric script
 ```
 
-Canonical `task.toml` skeleton:
+Example `task.toml`. Choose resources and time limits for the task and approved run budget.
 ```toml
 version = "1.0"
 
@@ -118,115 +80,8 @@ cpus = 2
 memory_mb = 4096
 ```
 
-### C.2 Self-Contained Benchmark Bundle (`published_benchmark/`)
+## Existing benchmarks
 
-Assembled cleanly by the synthesis pipeline's own packaging step (no plugin-hardcoded gatekeeper script required):
-- Clean copy of runnable Harbor 1.0 tasks under `published_benchmark/harbor_tasks/<task_id>/` (free of debug sidecars / `.git` / `__pycache__` / `node_modules`) consumed directly by `autobench-judge` (zero coupling to external evaluation/RSI plugins);
-- Optional pipeline-generated `manifest.json` or `benchmark_config.toml` metadata for browsing/export.
+For a benchmark produced elsewhere, use the published task set directly in [the evaluation step](../SKILL.md#3-coordinate-evaluation). Provide a read-only input and a fresh private workspace for each benchmark. The AutoBench Super Agent schedules the evaluation using the same procedure as for a newly generated benchmark. Keep generation sessions, prior model answers and unrelated projects out of the evaluation workspace.
 
-### C.3 Full Judge Trace Export (`<judge_workspace>/public_traces/` → `workspaces/meta/v<t>/traces/judge_traces/`)
-
-To help Meta Agent diagnose weaknesses and craft the strongest possible benchmark, Judge exports **complete evaluation results and full execution traces on our synthesized benchmark** into `<judge_workspace>/public_traces/`:
-
-```text
-<judge_workspace>/public_traces/
-├── judge_report.yaml              # Protocol YAML following Judging Charter & frozen judge_protocol.md
-├── per_task_scores.json           # Per-task x per-model score matrix, inversion flags & per-trial MMSP cost
-├── cost_summary.json              # Judge cost summary (Block 1 / Block 2 / Slots & model) via Penguin MMSP 3-bucket algorithm
-├── empirical_solver_traces/       # Full Block 1 solver trajectories & verifier outputs on synthesized tasks
-├── agent_review_traces/           # Full Block 2 Multi-Agent Reviewer reasoning, verdicts (Pass/Doubtful/Reject) & critiques
-├── extension_slot_traces/         # Traces from active domain extension slots on synthesized tasks (e.g., hack agent, RSI)
-└── judge_execution_trace/         # Judge's own step-by-step evaluation log (external Dev/Held-out redacted)
-```
-
-> **MMSP Cost Accounting Convention (Aligned with Penguin Official Pricing)**: Every round's synthesis (`stage_logs/cost_summary.json`), Judge evaluation (`public_traces/cost_summary.json`), and Super scoreboard (`autobench_scoreboard.yaml`) record token usage and USD cost using Penguin's official **MMSP three-bucket pricing algorithm** (matching `penguin cost` and Penguin's model catalog `/docs/models`):
-> - **Three token buckets** (USD per million tokens): `cache_read` (cache-hit input rate), `cache_write` (cache-write rate, or standard input rate for vendors without a separate cache-write fee), and `output` (thinking + reply output rate).
-> - **Formula**: `(cache_read * rate_cache_read + cache_write * rate_cache_write + output * rate_output) / 1e6`, applying off-peak rates when the model's MMSP/Penguin catalog entry specifies an off-peak discount window and the request timestamp falls outside peak hours (peak rates otherwise).
-> - On PenguinHarness, agents can directly query `penguin cost --by session --json` / `--by model --json` or sum per-request `token_usage` buckets against the Project's MMSP pricing table so per-task solve cost, Judge cost, Synthesis cost, and cost per valid task stay 100% consistent with Penguin's Cost Center.
-
-> **Isolation Boundary**: Raw external `eval_dev/` & `eval_heldout/` task contents, Dev-side solver trajectories, and offline `dev_exp` human-audit packs stay strictly inside `<judge_workspace>/judge_private/` and are NEVER copied into `public_traces/`.
-
-### C.4 Judge Protocol YAML (`judge_report.yaml`)
-
-Produced transparently by `autobench-judge` following `references/judging-charter.md` and the frozen `.autobench/judge_protocol.md` (no hardcoded scoring script required; all weights obey the 50/50 split, strict per-dimension independence with no cross-dimension veto, and `<= 30%` extension cap + proportional core scaling):
-
-```yaml
-protocol_version: 2
-status: "ok"                         # ok | benchmark_invalid | evaluation_failed | contaminated | needs_models
-round_id: "v0"
-domain: "harness"
-judge_protocol_path: ".autobench/judge_protocol.md"
-dataset_coverage:
-  total_tasks: 20
-  empirical_evaluated_tasks: 20
-  reviewed_tasks: 20
-  sampling_strategy: "exhaustive"    # exhaustive | proportional_random (equal-rate random sample for unbiased mean)
-  review_workers: 4                  # Multi-Agent parallel Reviewer sub-agents used in Block 2
-
-block1_empirical:                    # Fixed top-level weight: 0.50
-  weight: 0.50
-  effective_weights:
-    partial_order: 0.60              # Scaled by (1 - W_ext) when Block 1 extension slots are active
-    difficulty_saturation: 0.40
-    # extension_slots: { rsi_transfer: 0.20 }   # if active, core scales to 0.48 / 0.32
-  runs_per_task: 3
-  partial_order:
-    score: 0.95
-    kendall_tau: 1.0
-    tier_spread: 0.40
-    item_inversion_rate: 0.05
-    scores_by_tier:
-      "weak-model": 0.20
-      "mid-model": 0.42
-      "frontier-model": 0.60
-    pass_at_3_by_tier:
-      "weak-model": 0.25
-      "mid-model": 0.75
-      "frontier-model": 0.75
-    pass_all_3_by_tier:
-      "weak-model": 0.00
-      "mid-model": 0.25
-      "frontier-model": 0.50
-  difficulty_saturation:
-    score: 0.85
-    clean_task_count: 17             # Evaluated on clean subset after removing Rejected tasks
-    strongest_tier: "frontier-model"
-    strongest_tier_clean_score: 0.59
-    strongest_tier_raw_score: 0.60
-    saturated: false
-  extension_slots: []                # Optional Block 1 extension slots from judge_protocol.md (<= 30% total)
-  block_score: 0.91
-
-block2_agent_review:                 # Fixed top-level weight: 0.50
-  weight: 0.50
-  effective_weights:
-    domain_authenticity: 0.25        # Scaled by (1 - W_ext) when Block 2 extension slots are active
-    anti_leakage_isolation: 0.30
-    verifier_reference_validity: 0.45
-    # extension_slots: { hack_agent_probe: 0.20 }  # if active, core scales to 0.20 / 0.24 / 0.36
-  verdicts:
-    pass: 17                         # 通过 (qualitative label; does not override weighted dimension scores)
-    doubtful: 1                      # 存疑
-    reject: 2                        # 拒绝 (flagged bad tasks excluded from Block 1.2 clean subset)
-  dimension_means:
-    domain_authenticity: 0.90
-    anti_leakage_isolation: 0.95
-    verifier_reference_validity: 0.86
-  extension_slots: []                # Optional Block 2 extension slots (e.g., hack_agent_probe at 0.20; 1 slot = 20%, k>=2 = 30%/k)
-  top_issues:
-    - { category: "verifier_fn_hidden_rule", count: 2 }
-    - { category: "anti_leakage_isolation", count: 1 }
-  block_score: 0.897                 # Simple mean of reviewed single-task weighted sums (0.25*0.90 + 0.30*0.95 + 0.45*0.86)
-
-composite_score: 0.904               # 0.50 * block1.block_score + 0.50 * block2.block_score
-auto_diagnostics: []                 # e.g. ["strong_model_saturated", "high_reject_rate", "high_item_inversion"]
-diagnostic_trace_refs:
-  - "public_traces/per_task_scores.json"
-  - "public_traces/cost_summary.json"
-  - "public_traces/empirical_solver_traces/"
-  - "public_traces/agent_review_traces/"
-  - "public_traces/extension_slot_traces/"
-  - "public_traces/judge_execution_trace/"
-```
-
-*(For `status: "needs_models"`, include `message` and `discovered_models: [...]` cleanly in YAML.)*
+Follow the external repository for the evaluation procedure. Retain the report and record the actual Judge revision alongside the benchmark identifier. For a comparison, keep evaluation conditions consistent across the selected task sets.
