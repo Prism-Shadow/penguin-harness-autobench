@@ -1,30 +1,24 @@
-# AutoResearch KB Query Protocol
+# Researching synthesis methods
 
-Meta Agent relies on the external **AutoResearch Knowledge Base** (`AutoBench-Knowledge-Base`) plus live **Web Search** to retrieve domain-specific mechanisms on demand during `V1 → Vt` evolution (when `enable_external_kb: true` in `run_config.yaml`). **No specialized paper recipes are hardcoded inside this Skill** — always query the live KB and web based on actual round traces.
+Use this protocol for the first design and later revisions. If `enable_external_kb` is false, skip KB and web research for methods. Permission to collect seed data is governed separately by `seed_notes`.
 
-## Invocation Modes (Auto-Negotiated)
+Start with the target capability in `v0`. In later rounds, narrow the search to the stage and symptoms supported by released evidence. Keep restricted data out of queries.
 
-1. **Mode 1 — Structured CLI / MCP Adapter (When a KB IR Service Is Configured)**
-   Invoke the configured `kb_endpoint` with structured parameters:
-   ```yaml
-   domain: <domain>
-   stage: <preprocess|design-env|write-instruction|rubric-verifier|review-calibrate>
-   failure_symptoms: [<tag1>, <tag2>]
-   top_k: 5
-   ```
-2. **Mode 2 — Direct File-Index Lookup (Zero-Dependency Fallback)**
-   When `kb_endpoint` points to a local checkout of `AutoBench-Knowledge-Base`:
-   - **Never dump the entire index file into context** (indexes can exceed 100–200 KB). Use targeted `grep` / keyword search over `builder-kb/index/README.md` (preprocessing, environment design, task synthesis) and `judge-kb/index/README.md` (verifier soundness, calibration, anti-cheating) by domain tag and failure symptom.
-   - Load ONLY the top 3–5 matching notes under `notes/<slug>.md` ("filter index first, load body on demand").
-3. **Mode 3 — Web Search Fallback (When No Local KB Is Configured)**
-   If `kb_endpoint` is absent or unreachable and `enable_external_kb: true`, fall back directly to targeted Web Search for peer-reviewed benchmark synthesis and verification patterns.
+## Look up relevant methods
 
-## Web Search Trigger Conditions
+When configured, query `kb_endpoint` with the following fields.
 
-Run targeted web search in addition to KB lookup whenever:
-- The KB returns fewer than 2 high-relevance domain recipes for the target `(domain, failure_symptom)`; OR
-- Purely KB-based revisions have plateaued in later rounds (`t >= 2`) and fresh literature/harness designs are needed.
+| Field | Value |
+|---|---|
+| `domain` | The capability or domain |
+| `stage` | `preprocess`, `design-env`, `write-instruction`, `rubric-verifier`, `review-calibrate` or `judge` |
+| `failure_symptoms` | Applicable tags, such as `high_fn_rigid_assert`, `leakage_or_shortcut` or `missing_coverage` |
+| `top_k` | Defaults to 5 |
 
-## Anti-Contamination Rule
+The YAML or JSON `results` list contains method cards with `work_id`, `kb`, `title`, `relevance_reason`, `actionable_pattern`, `pitfalls` and `source_path`.
 
-This protocol covers research into synthesis methods. Stage 01 can separately source original data within the user’s scope. Neither activity permits copying, paraphrasing or adapting existing evaluation questions, solutions or held-out instances.
+For a local `AutoBench-Knowledge-Base` checkout, search the indexes first. Use `builder-kb/index/README.md` for synthesis and `judge-kb/index/README.md` for grading and calibration. Read only the most relevant notes in `notes/`, typically three to five.
+
+## Apply the findings
+
+Check recent papers and open implementations for practices relevant to the current problem. Use targeted web research directly if the KB is missing, unreachable or sparse. Record which sources informed the design and why. Never reuse or paraphrase evaluation questions, solutions or held-out instances.

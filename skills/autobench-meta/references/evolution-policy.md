@@ -1,24 +1,23 @@
-# Meta Agent Evolution Policy & Anti-Drift Rules
+# Improving the next round
 
-General evolution principles applied across all domains (domain-specific techniques are retrieved live from the external AutoResearch KB and Web Search rather than hardcoded here).
+## Find the cause
 
-## 1. Attributable-Edit & Open Search-Space Discipline
-- Keep each round's edits in `.autobench/spec/current/` (`01..05*.md`) focused and clearly attributable (typically 1–2 files per round; broader multi-file edits are allowed when explicitly justified as an `architecture_upgrade` reshaping pipeline topology, mining, or parallel fan-out).
-- Never overwrite global invariants in `.autobench/spec/current/00-global-rules.md` (Harbor 1.0 format compliance, zero leakage, external evolution, workspace hygiene).
-- Classify each round's revision in `evolution_diff.yaml`:
-  - `edit_type: methodology_upgrade` — backed by concrete evidence in `workspaces/meta/v<t-1>/traces/` (released results, public traces and pipeline logs) AND external KB note(s) or web citation(s) (unless `enable_external_kb: false`).
-  - `edit_type: architecture_upgrade` — reshaping pipeline topology, stage ordering, upstream task mining, parallel worker coordination, or feedback routing based on concrete pipeline evidence.
-  - `edit_type: engineering_fix` — fixing clear broken-build/script/wiring defects backed strictly by concrete failure traces without forcing artificial paper citations.
-- **Optional Branching (`base_version`)**: If round `v<t-1>` degraded sharply, you may declare `base_version: v<k>` in `evolution_diff.yaml` to base your revision on an earlier clean snapshot (`archive/snapshots/spec_v<k>/`) instead of piling patches on a degraded spec.
+Read the previous round's `workspaces/meta/v<t-1>/traces/` under `.autobench/`. Use the authorized report, released records in `judge_traces/`, pipeline logs and scoreboard excerpt. Treat unavailable evidence as missing. Keep the Judge's private workspace and held-out inputs out of synthesis.
 
-## 2. Anti-Format-Drift Rule
-Closed-loop benchmark optimizers can accidentally "cheat" difficulty metrics by tightening cosmetic formatting rules (e.g., requiring exact whitespace, exotic wrappers, or undocumented JSON key ordering) instead of deepening real domain reasoning.
-- **Forbidden edits**: Adding arbitrary formatting penalties, shrinking timeouts below reasonable solver headroom, or stripping necessary environment documentation.
-- **Rewarded edits**: Deepening authentic domain reasoning, improving seed cleaning/mining & diversity, closing genuine verifier loopholes, calibrating difficulty for the intended users, and improving environment realism.
+Compare similar tasks under comparable conditions. Explain how changes in the task mix, harness or budget limit conclusions from mean scores. A high solve rate alone cannot establish a grading defect.
 
-## 3. Upstream-Fix-Over-Task-Patching Rule
-- Never hardcode per-task patches or task-ID exceptions into the Textual Framework Spec.
-- Use the released Judge results and public execution traces to diagnose **systemic** weaknesses in the synthesis pipeline and fix them upstream in `01..05*.md`.
+Look at successes as well as failures. Which decisions did solvers make independently? When task materials supply a decision or a shortcut earns credit, revisit the prompt and grading together. Trace recurring issues back to the stage that introduced them and the check that missed them.
 
-## 4. Diversity Preservation Rule
-- Prevent evolution from collapsing onto one narrow trick or repeatedly cloning tasks from a single seed artifact; maintain genuine capability and scenario diversity across rounds.
+## Choose a revision
+
+Improve the reusable method. Keep changes focused, typically within one or two stages. Preserve the variety of sources and decisions. Avoid task-specific exceptions, cosmetic penalties, hidden requirements, tighter timeouts or withholding documentation needed to do the work.
+
+| `edit_type` | Basis for the change |
+|---|---|
+| `methodology_upgrade` | A recurring failure in released evidence and relevant [research](kb-query-protocol.md) when enabled |
+| `architecture_upgrade` | Evidence that the division of work, mining, parallelism or feedback flow needs revision. Explain any wider changes. |
+| `engineering_fix` | Reproducible script, build or integration failure. The failing trace is sufficient. |
+
+If an earlier runnable version offers a better starting point, request its `base_version` from Super before editing. A spec restore covers the Markdown stages only. Carry forward the corresponding scripts explicitly when needed.
+
+Record `edit_type`, optional `base_version`, `root_causes` with evidence, `external_sources`, `hypothesis`, `edited_files` and `expected_metric_shifts` in the new round's `evolution_diff.yaml`. Check the hypothesis against fresh attempts.

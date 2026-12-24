@@ -1,23 +1,35 @@
-# 05 — Independent Review & Empirical Calibration (独立审题与真实难度校准)
+# 05 · Review and calibrate
 
-## Goal
-Even in `V0`, the synthesis pipeline MUST own its own quality bar before the Super Agent schedules independent evaluation — **without any hardcoded gatekeeper scripts from the plugin constraining how you build it**. Design and wire your own automated verification, review, and calibration tooling inside the pipeline so every published task is genuinely vetted (never rubber-stamped by the author turn and never judged by hand-written mental estimates):
+Check the task before publication. Internal calibration and external evaluation use separate sessions, submissions and cost records.
 
-1. **Executable Container Sanity Verification**: Verify inside isolated Docker/Harbor containers (with `/tests` withheld during solve and injected post-solve) that the reference solution (`solution/solve.sh`) achieves full reward while the untouched baseline environment fails (`No-op == 0`, or low baseline for continuous rubrics) and writes a valid finite reward in `[0, 1]` to `/logs/verifier/reward.{txt,json}`.
-2. **Independent Cross-Artifact Review (独立审题，禁止出题者自审贴标签)**:
-   - Dispatch an **independent Reviewer sub-agent** (fresh context separate from the worker that authored the task; shard across parallel Reviewer workers for throughput) to audit `environment/`, `instruction.md`, `solution/solve.sh`, and `tests/test.sh` together from an adversarial solver's perspective.
-   - Check spec completeness (no hidden unstated rules), zero leakage (no `# BUG` spoiler comments, no workspace tests mirroring hidden verifiers, no solution recipes), authentic multi-module engineering depth, and verifier soundness (testing observable behavior/invariants rather than brittle surface formatting).
-   - Route defects directly into a pipeline-internal repair worker and re-verify before publishing; drop fundamentally broken seeds cleanly.
-3. **Real Empirical Difficulty Calibration (真实模型解题校准，严禁口头估算)**:
-   - NEVER estimate difficulty purely by reading the prompt! Wire an automated container-isolated solver rollout runner (via `harbor run` or parallel Docker solver runners) using real capable/frontier model(s) from `run_config.yaml` (`calibration_models` / `calibration_model`).
-   - **Highest Thinking Intensity & No Tight Solver Time Budgets (Wait for Natural Completion)**: Configure calibration solvers to run at their **highest supported thinking/reasoning intensity (extra high or max)** so difficulty calibration measures genuine engineering limits rather than throttled defaults, and do NOT cut off active reasoning models with short wall-clock timeouts (e.g., `180s`–`210s`) — cutting off a slower-thinking model before it finishes writing code measures API speed rather than engineering capability! Let calibration solvers run to **natural completion** (`completed` / `idle`) before grading their workspace (only keep a generous hung-process safety ceiling if a CLI requires a numeric timeout; never grade a workspace while the solver session is still running).
-   - Keep author calibration sessions separate from the independent audit. Report model overlap and retain cost records. Only new sessions from the registered plan count toward the Judge results.
-   - Act on real rollout outcomes inside the pipeline:
-     - **Too easy for the intended population**: Look for leaked solutions or omitted engineering constraints. Add realistic cross-module behavior only when justified by the task and re-verify.
-     - **Broken / Ambiguous**: Strong model fails due to unclear prompt, broken environment, or false-negative verifier → repair the offending stage (bounded retries) or drop and replace from `clean_seeds.jsonl`.
-     - **Healthy Band**: Solvable via careful engineering reasoning while genuinely differentiating weaker vs. stronger agents → keep.
-4. **Emit Clean Harbor 1.0 Output (`<round_dir>/published_benchmark/`) & Cost Summary**:
-   - Design whatever packaging/hygiene checks fit your domain (e.g., stripping `.git`/`__pycache__`/`node_modules`, checking Dockerfiles for leakage, writing an optional `manifest.json`) and emit the clean runnable Harbor 1.0 task directories to `<round_dir>/published_benchmark/harbor_tasks/<task_id>/`, saving your review and calibration logs under `<round_dir>/stage_logs/` for `V1+` analysis.
-   - Record the round's synthesis, review, and calibration token usage and USD cost in `<round_dir>/stage_logs/cost_summary.json`, calculated via Penguin's official MMSP three-bucket pricing algorithm (`cache_read`, `cache_write`, and `output` [thinking + reply] in USD per million tokens with peak/off-peak catalog rates — e.g., via `penguin cost --by session --json` or summing trace `token_usage` records) so Super Agent and Meta Agent can track cost per valid task across rounds.
+## Test the verifier
 
-> **Open Design Space (`V0` & `V1+`)**: Meta Agent has 100% freedom over script architecture, review protocols, calibration schemas, multi-model ladders, adversarial red-teaming, and repair routing — judged solely by real Harbor execution and independent evaluation after publication.
+Use isolated Docker or Harbor containers. Inject `/tests` only after solving. Confirm that the Oracle earns full credit and the untouched baseline earns zero or a low score for continuous rubrics.
+
+Probe likely grading mistakes. Can an equally valid answer earn the same credit? Can a plausible wrong answer pass superficial checks? Establish expected outcomes independently of the verifier.
+
+## Review each revision independently
+
+Use a fresh Reviewer, separate from the author. Supply the benchmark goal, neutral criteria and current artifacts. Withhold earlier verdicts, repair claims and expected conclusions.
+
+Start with what the solver sees. What meaningful decisions remain if the solver follows the request literally? Then inspect the Oracle and verifier. Check both directions. Every required outcome should be assessed and every scored condition should follow from solver-visible materials. Flag shortcuts, hidden requirements and unsupported assumptions in the answer key.
+
+## Calibrate with real attempts
+
+Run isolated Harbor or Docker trials with the configured `calibration_models` or `calibration_model`. Use each model's highest supported reasoning intensity. Wait for natural completion before grading. Allow generous headroom if the runner requires a timeout.
+
+Preserve each score and stop reason. Distinguish a voluntary stop, a budget limit and a broken run. When trials repeat, report consistency per task alongside the mean. Record model overlap with external evaluation where known.
+
+Prioritize traces that can change the diagnosis.
+
+| Observation | What to check |
+|---|---|
+| A solver earns credit | Have an independent reviewer compare observable actions and the submission to the task version shown. Did the solver make the intended decisions? Did the materials or verifier offer a shortcut? |
+| Different solvers fail the same check | Revisit the Oracle and verifier against the source evidence before calling the task difficult. |
+| Attempts vary or models diverge | Compare the task version, harness, tools and budgets before attributing the gap to ability. |
+
+## Return findings to Meta
+
+Save the task revision, evidence, likely cause and uncertainty in `stage_logs/review_calibration/`. Separate findings from scores and omit private deliberations and credentials. Send blocking findings to Meta as soon as they surface, including before calibration if running trials would waste the budget.
+
+Apply Meta's repair or replacement decision. Repeat independent review and recalibrate the revised task. Keep earlier attempts identifiable by revision. Report the validated inventory and synthesis, review and calibration costs in the round logs, with usage totals in `stage_logs/cost_summary.json`.

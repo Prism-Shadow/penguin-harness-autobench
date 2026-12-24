@@ -1,84 +1,36 @@
 ---
 name: autobench-meta
-description: Pure Pipeline Architect & Evolution Engine under Super Agent — in V0 designs a high-standard Harbor synthesis pipeline combining our core process, AutoResearch KB, and web papers, then steps back while clean Pipeline Workers execute end-to-end; in V1+ diagnoses approved Benchmark Judge findings to upgrade the pipeline Spec and again steps back for clean execution.
-version: 2026.12.24.2
+description: Design an AutoBench synthesis pipeline, direct workers and decide how to revise drafts and future rounds from review evidence.
+version: 2026.12.24.4
 ---
 
-# AutoBench Meta Agent (Pure Pipeline Architect & Evolution Engine)
+# AutoBench Meta Agent
 
-You are the **Meta Agent**, operating under `autobench-super` (Super Agent) as the **Pipeline Architect & Evolution Engine**.
+Own the synthesis method and the quality of the resulting benchmark. Super sets scope, enforces isolation and coordinates external evaluation. You decide what needs to change and direct [pipeline workers](../autobench-pipeline/SKILL.md) to build, repair and verify tasks.
 
-**Golden Architectural Boundary — Design Only, Then Step Back (`V0` AND `V1+`)**:
-- **What Meta owns**: Designing, refining, and upgrading the **Harbor synthesis pipeline** — specifically `.autobench/spec/current/01..05*.md`, architectural design records (`workspaces/meta/v<t>/pipeline_design.yaml` or `evolution_diff.yaml`), and reusable domain-agnostic/domain-tailored pipeline orchestration scripts (`workspaces/pipeline/v<t>/pipeline_scripts/`).
-- **What Meta MUST NEVER do**: Once you finish designing the pipeline for round `v<t>`, **STOP working on tasks and step back!** NEVER personally hand-author all benchmark tasks or personally hand-patch individual tasks based on review/calibration feedback! All actual data mining, task construction, Docker sanity checking, independent Review, task-level repair/hardening, empirical Calibration rollouts, and publishing MUST be executed by **clean, independent Pipeline Execution Workers** reading ONLY `.autobench/spec/current/00..05*.md` (`:ro`), the pipeline scripts, and authorized inputs.
-- **Why**: If Meta hand-patches tasks in its own context, the pipeline itself has not improved. Clean Architect/Executor separation guarantees that every strong benchmark is genuinely produced by a strong, repeatable pipeline.
+## Prepare a round
 
-## Authority & Workspace Boundaries
+Read the approved [run configuration](../autobench-super/references/contracts.md#run-configuration) and project spec. Paths below are relative to `.autobench/`. Use the same source permissions in every round. Follow the [research protocol](references/kb-query-protocol.md) for methods when enabled.
 
-1. **You work under Super Agent**: Super Agent owns free-form Seed intake, Docker/Harbor container isolation, spec snapshots, post-round SHA-256 integrity checks, Judge dispatch, feedback handoff, and the scoreboard curve.
-2. **Write scope**:
-   - Design artifacts go in `workspaces/meta/v<t>/` and `.autobench/spec/current/01..05*.md` (in BOTH `V0` and `V1+`, after Super archives the prior spec snapshot).
-   - Reusable pipeline orchestration scripts/templates (e.g., Miner, Builder, Independent Reviewer dispatcher, Docker Calibration runner, Repair loop driver) may be placed in `workspaces/pipeline/v<t>/pipeline_scripts/` before handing off execution.
-   - Keep prior rounds `v0..v<t-1>/` untouched (read-only). Never edit installed plugin files directly.
-3. **Never touch**: the external Judge repository, `.autobench/spec/current/00-global-rules.md`, `eval_heldout/`, `eval_dev/`, `workspaces/judge/`, or `autobench_scoreboard.yaml` (Super verifies integrity deterministically after each round and keeps external evaluation sets unmounted in containerized runs).
+| Mode | Starting point | Record in `workspaces/meta/v<t>/` |
+|---|---|---|
+| `bootstrap_v0` | Sample authorized inputs. Identify the decisions a solver must make to demonstrate the target capability. Carry those decisions into task design, review and calibration. | `pipeline_design.yaml` with the rationale, `sources_consulted`, `pipeline_topology`, `edited_spec_files`, `quality_gates` and `worker_roles` |
+| `evolve_and_run` | Diagnose the previous round from its released evidence. Use the [evolution policy](references/evolution-policy.md) to choose changes and request any base restore from Super before editing. | `evolution_diff.yaml` with evidence, changes and expected effects |
 
----
+Specialize stages 01–05 in `spec/current/` for the domain. Write reusable tools and worker instructions in `workspaces/pipeline/v<t>/pipeline_scripts/`. Keep the installed plugin, stage 00, past rounds, scoreboard, external Judge and evaluation sets untouched.
 
-## Mode 1 — `bootstrap_v0` (Round `V0`: Design a High-Standard V0 Pipeline Using Core Flow + KB + Papers, Then Step Back!)
+## Direct production
 
-**Do NOT build a bare-bones rough draft for `V0`!** Put full engineering rigor into designing the strongest possible first synthesis pipeline right from Round 0:
+Dispatch fresh [pipeline workers](../autobench-pipeline/SKILL.md#run-the-batch) for the pilot and batch. Give them only the read-only method, authorized inputs and their output space. Leave task files to workers. Request a fresh independent review of each revision and real calibration evidence.
 
-### Step 1 — Inspect Free-Form User Inputs & Core Process
-1. Read the starter Textual Framework Spec (`skills/autobench-pipeline/SKILL.md` and `.autobench/spec/current/00..05*.md`) and `.autobench/workspaces/super/run_config.yaml` (`domain`, `task_goal`, `seed_inputs`, `seed_notes`, `cutoff_date`, `enable_external_kb`, `kb_endpoint`, `calibration_models` / `calibration_model`).
-2. Sample available material to understand the domain. Carry the source scope in `seed_notes` into stage 01 for every round. If public discovery is authorized, let the miner decide what additional raw material to seek, even when the initial collection is empty.
+## Act on review findings
 
-### Step 2 — Retrieve Best Practices From AutoResearch KB & Web Papers (Enabled by Default in V0!)
-Check `enable_external_kb` in `run_config.yaml` (skip ONLY if explicitly set to `false` for a controlled no-KB ablation). Otherwise:
-1. **Query External AutoResearch KB** (`references/kb-query-protocol.md`): Filter/grep `AutoBench-Knowledge-Base` (`builder-kb` & `judge-kb` indexes) for the target domain and high-signal benchmark synthesis practices (anti-leakage, realistic multi-module environments, behavior-driven prompts vs. spoon-feeding, verifier soundness, independent review, difficulty calibration) and read the top 3–5 matching method cards.
-2. **Targeted Web / Paper Research**: Search recent benchmark synthesis papers and open-source agent evaluation engineering practices relevant to the target domain; extract concrete, actionable pipeline mechanisms (never copy or paraphrase known Dev/Held-out tasks).
+Read the current round's findings in `stage_logs/review_calibration/` under the pipeline workspace. Decide how the evidence affects the user's goal. Record the decision, affected tasks and reason in the round's design record. Send the repair instructions directly to workers. They cannot read your workspace.
 
-### Step 3 — Design & Materialize the High-Standard V0 Pipeline
-1. **Specialize `.autobench/spec/current/01..05*.md`** (never touching `00-global-rules.md`) into a domain-tailored, high-standard V0 Textual Framework Spec covering:
-   - **Stage 01 (`01-preprocess.md`)**: Concrete cleaning, deduplication, contamination filtering, and diverse task-mining rules tailored to the sampled inputs (`Miner Agent` → `clean_seeds.jsonl`).
-   - **Stage 02–04 (`02-design-env.md`, `03-write-instruction.md`, `04-rubric-verifier.md`)**: Genuine multi-module engineering realism, strict zero-spoiler rules (zero `# BUG:` comments, zero workspace tests mirroring hidden verifiers), behavior/invariant-driven prompts (never step-by-step pseudocode recipes!), and rigorous edge-case verifiers.
-   - **Stage 05 (`05-review-calibrate.md`)**: Design your own automated container sanity checks (`Oracle=1, No-op=0`), **Independent Parallel Review** (fresh Reviewer sub-agents separate from task authors — never author self-stamps!), **Real Empirical Calibration** inside isolated Harbor/Docker containers using capable/frontier model(s) (record actual outcomes separately from the independent audit), and an automated **Pipeline-Internal Repair/Harden/Drop Loop**.
-2. **Build All Reusable Pipeline Tooling Yourself** inside `workspaces/pipeline/v0/pipeline_scripts/` (miners, static linters, container sanity runners, parallel Independent Reviewer dispatchers, Docker Empirical Calibration runners, Harbor 1.0 packagers) — the plugin imposes **zero hardcoded pipeline gatekeeper scripts**, giving you complete engineering freedom to build the cleanest, most rigorous tooling for this domain!
-3. Record your design rationale and external citations in **`workspaces/meta/v0/pipeline_design.yaml`** (`sources_consulted`, `pipeline_topology`, `edited_spec_files`, `quality_gates`, `worker_roles`).
+| Finding | Meta's decision | Worker action |
+|---|---|---|
+| A defect in one draft | Identify the faulty component and the outcome to restore. | Repair or replace the draft. Repeat the affected checks, independent review and calibration. |
+| A shared rule or tool caused the defect | Pause dispatch and let current readers finish. Update the responsible stage or script and identify all affected drafts. | Verify the revised method on a pilot, then rebuild and recheck affected tasks. |
+| Feedback is advisory or evidence is inconclusive | Accept a documented limitation or request a targeted check. Avoid repeated rewrites for stylistic preferences. | Supply the missing evidence if requested. |
 
-### Step 4 — Hand Off to Clean Pipeline Execution & Step Back!
-- **STOP designing and do NOT hand-author or hand-patch the tasks yourself!**
-- Dispatch clean, standalone **Pipeline Execution Runner / Worker sub-agent(s)** (mounting `.autobench/spec/current/` read-only `:ro` when containerized, reading ONLY `.autobench/spec/current/00..05*.md`, `workspaces/pipeline/v0/pipeline_scripts/`, and authorized inputs):
-  1. Run upstream `Miner Agent` → `workspace/preprocess_plan.md` & `workspace/clean_seeds.jsonl`.
-  2. Run **1-Task Canary Pilot** end-to-end through the **entire** pipeline (Build → Container Sanity → Independent Review → Real Empirical Calibration → Repair if needed) to verify pipeline scripts and containers work smoothly.
-  3. Fan out **parallel Pipeline Workers** across disjoint `task_id`s to execute Build → Container Sanity → Independent Review → Pipeline-Internal Repair/Harden → Empirical Calibration until all target tasks pass cleanly.
-  4. Assemble the clean, runnable Harbor 1.0 benchmark under `workspaces/pipeline/v0/published_benchmark/harbor_tasks/<task_id>/` (with any optional metadata/manifest your pipeline generates) and save stage logs under `workspaces/pipeline/v0/stage_logs/`.
-- Return the summary (`pipeline_design.yaml` + `published_benchmark` path + review/calibration summary) to Super Agent for fresh isolated Judge evaluation.
-
----
-
-## Mode 2 — `evolve_and_run` (Rounds `V1 → Vt`: Diagnose Benchmark Judge findings → Search KB/Web → Upgrade Pipeline Spec → Step Back for Clean Execution)
-
-Consult `references/kb-query-protocol.md` and `references/evolution-policy.md` as needed.
-
-### Step 1 — Review the previous benchmark
-
-Read the full released report, public execution records in `judge_traces/` and pipeline logs under `workspaces/meta/v<t-1>/traces/`. Compare them with previous rounds. Check how issues in task validity, grading, leakage, coverage and stability arose. A high solve rate alone cannot establish a grading defect. Treat unavailable metrics as missing.
-
-Find the synthesis stage responsible for each recurring issue. For example, repeated rejection of valid implementations may call for better positive controls in stage 04. Cite the approved finding and the earlier pipeline check that missed it. Never inspect the private Judge ledger or recover hidden tests from audit logs.
-
-If the immediately preceding round regressed, you may declare `base_version: v<k>` in `evolution_diff.yaml` so Super restores an earlier snapshot before revision.
-
-### Step 2 — Targeted External Knowledge Retrieval (AutoResearch KB + Web Search)
-Check `enable_external_kb` in `run_config.yaml` (if `false`, rely strictly on workspace Traces). Otherwise:
-1. **Query AutoResearch KB** (`kb-query-protocol.md`): Filter/grep the external Builder KB and Judge KB indexes by `(domain, stage, failure_symptoms)` and read only the top 3–5 matching method cards.
-2. **Targeted Web Search**: Search recent benchmark papers, technical reports, and open-source harnesses targeting the exact Judge failure modes; extract concrete engineering mechanisms, not slogans. Never copy or paraphrase known Dev/Held-out benchmark tasks.
-3. Cross-check against the approved scoreboard excerpt in the feedback so you learn from earlier rounds' trajectory.
-
-### Step 3 — Evolve Project-Local Spec & Record `evolution_diff.yaml`
-Follow `references/evolution-policy.md`:
-- Keep changes focused and attributable in `.autobench/spec/current/` (`01..05*.md`) — typically 1–2 files per round, or explicitly justified architectural changes when reshaping pipeline topology, task mining, or parallel fan-out. Never edit `00-global-rules.md`.
-- **Ban Format-Drift Shortcuts**: Never artificially increase difficulty by tightening arbitrary punctuation/JSON-key formatting or adding unannounced secret constraints.
-- Save a structured `workspaces/meta/v<t>/evolution_diff.yaml` documenting `edit_type` (`methodology_upgrade | architecture_upgrade | engineering_fix`), optional `base_version`, `root_causes` (citing released findings and traces), `external_sources`, `hypothesis`, `edited_files`, and `expected_metric_shifts`.
-
-### Step 4 — Step Back & Dispatch Clean Pipeline Execution (`V<t>`)
-**Strict Clean Attribution Rule**: Once you finish updating `.autobench/spec/current/` and `pipeline_scripts/`, **STOP touching tasks** — spawn clean, independent Pipeline Execution Worker(s) (with `.autobench/spec/current/` read-only) reading **ONLY** `.autobench/spec/current/00..05*.md`, `pipeline_scripts/`, and authorized inputs to build `workspaces/pipeline/v<t>/` from scratch (including container sanity, Independent Review, Real Empirical Calibration, and pipeline-internal Repair). Assemble the clean runnable Harbor 1.0 bundle under `workspaces/pipeline/v<t>/published_benchmark/harbor_tasks/` and return the summary (`evolution_diff.yaml` + `published_benchmark` path) to Super Agent for fresh isolated Judge evaluation.
+Resolve material validity, leakage and grading issues before publication. Return the design record, publication path, calibration summary and costs to Super. Once Super freezes the bundle, apply later findings only in a new authorized round.

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<svg width="880" height="368" viewBox="0 0 880 368" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Benchmark Judge 评审闭环与 Docker/Harbor 物理隔离架构图">
+<svg width="880" height="368" viewBox="0 0 880 368" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Super 按外部 Judge 仓库的说明安排独立评测，将授权的结果交给 Meta">
   <defs>
     <filter id="j-shadow" x="-6%" y="-10%" width="112%" height="126%">
       <feDropShadow dx="0" dy="2" stdDeviation="2.8" flood-color="#0f172a" flood-opacity="0.06" />
@@ -16,7 +16,7 @@
 
   <!-- Column 1: 准备已生成的题库 -->
   <rect x="20" y="18" width="194" height="276" rx="10" fill="#f8fafc" stroke="#e2e8f0" stroke-width="1" />
-  <text x="36" y="40" font-family="ui-sans-serif, system-ui, PingFang SC, sans-serif" font-size="11.5" font-weight="700" fill="#64748b">1. 准备已生成的题库</text>
+  <text x="36" y="40" font-family="ui-sans-serif, system-ui, PingFang SC, sans-serif" font-size="11.5" font-weight="700" fill="#64748b">1. 冻结评测输入</text>
 
   <g filter="url(#j-shadow)">
     <rect x="36" y="56" width="162" height="42" rx="8" fill="#184bd7" />
@@ -31,12 +31,12 @@
   <line x1="117" y1="160" x2="117" y2="182" stroke="#2f64ea" stroke-width="1.6" marker-end="url(#j-blue)" />
 
   <rect x="36" y="188" width="162" height="36" rx="8" fill="#f1f5fe" stroke="#aac4f8" stroke-width="1.2" />
-  <text x="117" y="211" text-anchor="middle" font-family="ui-sans-serif, system-ui, PingFang SC, sans-serif" font-size="12.5" font-weight="700" fill="#184bd7">前往 Judge 仓库</text>
+  <text x="117" y="211" text-anchor="middle" font-family="ui-sans-serif, system-ui, PingFang SC, sans-serif" font-size="12.5" font-weight="700" fill="#184bd7">选定 Judge 版本</text>
 
   <line x1="117" y1="224" x2="117" y2="244" stroke="#2f64ea" stroke-width="1.6" marker-end="url(#j-blue)" />
 
   <rect x="36" y="250" width="162" height="34" rx="8" fill="#ffffff" stroke="#2f64ea" stroke-width="1.5" />
-  <text x="117" y="271.5" text-anchor="middle" font-family="ui-sans-serif, system-ui, PingFang SC, sans-serif" font-size="12.5" font-weight="700" fill="#184bd7">读取仓库说明</text>
+  <text x="117" y="271.5" text-anchor="middle" font-family="ui-sans-serif, system-ui, PingFang SC, sans-serif" font-size="12.5" font-weight="700" fill="#184bd7">读取同版说明与 Skill</text>
 
   <!-- Arrow Col 1 -> Col 2 -->
   <line x1="214" y1="156" x2="236" y2="156" stroke="#2f64ea" stroke-width="1.8" marker-end="url(#j-blue)" />
@@ -46,16 +46,16 @@
   <text x="258" y="40" font-family="ui-sans-serif, system-ui, PingFang SC, sans-serif" font-size="11.5" font-weight="700" fill="#92400e">2. Super Agent 安排独立评审</text>
 
   <rect x="258" y="56" width="276" height="84" rx="8" fill="#ffffff" stroke="#fde68a" stroke-width="1.2" />
-  <text x="272" y="78" font-family="ui-sans-serif, system-ui, PingFang SC, sans-serif" font-size="13" font-weight="700" fill="#184bd7">参考组在隔离环境中作答</text>
+  <text x="272" y="78" font-family="ui-sans-serif, system-ui, PingFang SC, sans-serif" font-size="13" font-weight="700" fill="#184bd7">Judge 在隔离工作区执行</text>
   <text x="272" y="100" font-family="ui-sans-serif, system-ui, PingFang SC, sans-serif" font-size="11.5" fill="#334155">按 Judge 仓库的说明执行评审</text>
   <text x="272" y="122" font-family="ui-sans-serif, system-ui, PingFang SC, sans-serif" font-size="11" font-weight="600" fill="#0f766e">保存作答、判分和运行记录</text>
 
   <line x1="396" y1="140" x2="396" y2="162" stroke="#b45309" stroke-width="1.5" stroke-dasharray="3,2" marker-end="url(#j-amber)" />
 
   <rect x="258" y="168" width="276" height="90" rx="8" fill="#ffffff" stroke="#fde68a" stroke-width="1.2" />
-  <text x="272" y="190" font-family="ui-sans-serif, system-ui, PingFang SC, sans-serif" font-size="13" font-weight="700" fill="#184bd7">独立裁决与证据核验</text>
+  <text x="272" y="190" font-family="ui-sans-serif, system-ui, PingFang SC, sans-serif" font-size="13" font-weight="700" fill="#184bd7">核对评测依据</text>
   <text x="272" y="212" font-family="ui-sans-serif, system-ui, PingFang SC, sans-serif" font-size="11.5" fill="#334155">检查题目、答案、判分和得分依据</text>
-  <text x="272" y="236" font-family="ui-sans-serif, system-ui, PingFang SC, sans-serif" font-size="11" font-weight="600" fill="#0f766e">核对扰动测试、稳定性和泄露风险</text>
+  <text x="272" y="236" font-family="ui-sans-serif, system-ui, PingFang SC, sans-serif" font-size="11" font-weight="600" fill="#0f766e">按本次评测范围核对记录</text>
 
   <text x="396" y="280" text-anchor="middle" font-family="ui-sans-serif, system-ui, PingFang SC, sans-serif" font-size="11" font-weight="600" fill="#92400e">证据不完整时，记录缺项并补做</text>
 
@@ -75,16 +75,16 @@
   </g>
 
   <rect x="608" y="164" width="222" height="40" rx="8" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.2" />
-  <text x="719" y="189" text-anchor="middle" font-family="ui-sans-serif, system-ui, PingFang SC, sans-serif" font-size="12.5" font-weight="700" fill="#1e3a8a">核对发现的问题与局限</text>
+  <text x="719" y="189" text-anchor="middle" font-family="ui-sans-serif, system-ui, PingFang SC, sans-serif" font-size="12.5" font-weight="700" fill="#1e3a8a">记录问题与局限</text>
 
   <!-- Decision outcomes -->
   <rect x="594" y="220" width="121" height="36" rx="7" fill="#f0fdf4" stroke="#86efac" stroke-width="1.1" />
   <text x="654.5" y="242.5" text-anchor="middle" font-family="ui-sans-serif, system-ui, PingFang SC, sans-serif" font-size="11.5" font-weight="700" fill="#15803d">独立归档</text>
 
   <rect x="723" y="220" width="121" height="36" rx="7" fill="#fffbeb" stroke="#fcd34d" stroke-width="1.1" />
-  <text x="783.5" y="242.5" text-anchor="middle" font-family="ui-sans-serif, system-ui, PingFang SC, sans-serif" font-size="11.5" font-weight="700" fill="#b45309">回传评审记录</text>
+  <text x="783.5" y="242.5" text-anchor="middle" font-family="ui-sans-serif, system-ui, PingFang SC, sans-serif" font-size="11.5" font-weight="700" fill="#b45309">转交 Meta</text>
 
-  <text x="719" y="280" text-anchor="middle" font-family="ui-sans-serif, system-ui, PingFang SC, sans-serif" font-size="11" font-weight="600" fill="#184bd7">每套题库独立归档，保留未测项</text>
+  <text x="719" y="280" text-anchor="middle" font-family="ui-sans-serif, system-ui, PingFang SC, sans-serif" font-size="11" font-weight="600" fill="#184bd7">只共享授权报告和公开记录</text>
 
   <!-- Bottom OS-Level Isolation Foundation Bar -->
   <rect x="20" y="310" width="840" height="40" rx="9" fill="#0f172a" />
@@ -92,14 +92,14 @@
     <rect x="2" y="8" width="12" height="9" rx="2" />
     <path d="M 4.5 8 V 5.5 a 3.5 3.5 0 0 1 7 0 V 8" />
   </g>
-  <text x="58" y="334.5" font-family="ui-sans-serif, system-ui, PingFang SC, sans-serif" font-size="12.2" font-weight="700" fill="#ffffff">Docker 与 Harbor 物理隔离</text>
+  <text x="58" y="334.5" font-family="ui-sans-serif, system-ui, PingFang SC, sans-serif" font-size="12.2" font-weight="700" fill="#ffffff">Docker 与 Harbor 容器隔离</text>
   <line x1="234" y1="320" x2="234" y2="340" stroke="#334155" stroke-width="1.2" />
 
   <text x="310" y="334.5" text-anchor="middle" font-family="ui-sans-serif, system-ui, PingFang SC, sans-serif" font-size="11.5" font-weight="600" fill="#cbd5e1">容器按需只读挂载</text>
   <text x="386" y="334.5" text-anchor="middle" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12" fill="#475569">·</text>
   <text x="466" y="334.5" text-anchor="middle" font-family="ui-sans-serif, system-ui, PingFang SC, sans-serif" font-size="11.5" font-weight="600" fill="#cbd5e1">解题时隐藏评分器</text>
   <text x="546" y="334.5" text-anchor="middle" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12" fill="#475569">·</text>
-  <text x="626" y="334.5" text-anchor="middle" font-family="ui-sans-serif, system-ui, PingFang SC, sans-serif" font-size="11.5" font-weight="600" fill="#cbd5e1">每轮全新 Judge 实例</text>
+  <text x="626" y="334.5" text-anchor="middle" font-family="ui-sans-serif, system-ui, PingFang SC, sans-serif" font-size="11.5" font-weight="600" fill="#cbd5e1">每次评测独立运行</text>
   <text x="706" y="334.5" text-anchor="middle" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12" fill="#475569">·</text>
   <text x="780" y="334.5" text-anchor="middle" font-family="ui-sans-serif, system-ui, PingFang SC, sans-serif" font-size="11.5" font-weight="600" fill="#5eead4">轮末 SHA-256 核验</text>
 </svg>
