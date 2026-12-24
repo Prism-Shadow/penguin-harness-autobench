@@ -1,26 +1,7 @@
 #!/usr/bin/env node
 /**
- * AutoBench Workspace, Snapshot & Post-Round Integrity Manager (`workspace-lifecycle.mjs`).
- * Pure Node.js built-ins only.
- *
- * Isolation:
- *   - Real OS/filesystem isolation is enforced by Super Agent via Docker bind mounts and Harbor
- *     containers (only mount what each agent needs: `:ro` for seeds/history/benchmarks, `:rw` for
- *     current round output; NEVER mount `eval_dev/`, `eval_heldout/`, or prior Judge folders into
- *     Meta/Pipeline containers, and NEVER mount `solution/` or `tests/` into Solver containers!).
- *   - This script manages clean versioned directories, atomic spec snapshots/restores, and
- *     lightweight post-round SHA-256 integrity checks on the global rules and optional project policy
- *     without ever blocking agents mid-flight.
- *
- * Usage:
- *   node workspace-lifecycle.mjs init-project          <project_root> [bundled_references_dir]
- *   node workspace-lifecycle.mjs freeze-judge-protocol <project_root> [protocol_path]
- *   node workspace-lifecycle.mjs init-meta-round       <project_root> <round_id>
- *   node workspace-lifecycle.mjs init-versioned        <project_root> <pipeline|meta> <round_id>
- *   node workspace-lifecycle.mjs init-judge            <project_root> <round_id>
- *   node workspace-lifecycle.mjs snapshot-spec         <project_root> <round_id>
- *   node workspace-lifecycle.mjs restore-spec          <project_root> <round_id>
- *   node workspace-lifecycle.mjs verify-integrity      <project_root>
+ * Prepare workspaces, snapshots and integrity checks. Super applies the returned
+ * mount plans in the container runtime. See ../references/state-machine.md.
  */
 
 import crypto from "node:crypto";
@@ -43,11 +24,12 @@ function sha256File(filePath) {
 
 function listPreviousRounds(roleRoot, currentRound) {
   if (!fs.existsSync(roleRoot)) return [];
+  const compare = (a, b) => a.localeCompare(b, undefined, { numeric: true });
   return fs
     .readdirSync(roleRoot, { withFileTypes: true })
-    .filter((d) => d.isDirectory() && d.name !== currentRound && /^v\d+/i.test(d.name))
+    .filter((d) => d.isDirectory() && /^v\d+/i.test(d.name) && compare(d.name, currentRound) < 0)
     .map((d) => d.name)
-    .sort((a, b) => a.localeCompare(b, undefined, { numeric: true }))
+    .sort(compare)
     .map((name) => path.join(roleRoot, name));
 }
 
@@ -126,44 +108,42 @@ function initProject(projectRoot, bundledSpecDir) {
   };
 }
 
+const reviewLogPath = path.join("stage_logs", "review_calibration");
+
 function initMetaRound(projectRoot, roundId) {
-  validateRoundId(roundId);
-  const root = path.resolve(projectRoot);
-  const metaRoot = path.join(root, ".autobench", "workspaces", "meta");
-  const pipeRoot = path.join(root, ".autobench", "workspaces", "pipeline");
-  const specCurrent = path.join(root, ".autobench", "spec", "current");
-  const metaDir = path.join(metaRoot, roundId);
-  const pipeDir = path.join(pipeRoot, roundId);
+  const { workspace: metaDir, readonly_history_dirs: prevMeta } = initVersioned(projectRoot, "meta", roundId);
+  const { workspace: pipeDir, readonly_history_dirs: prevPipe } = initVersioned(projectRoot, "pipeline", roundId);
+  const specCurrent = path.join(path.resolve(projectRoot), ".autobench", "spec", "current");
+  const rules = path.join(specCurrent, "00-global-rules.md");
   const pipeScriptsDir = path.join(pipeDir, "pipeline_scripts");
-
-  ensureDir(path.join(metaDir, "traces"));
-  ensureDir(path.join(metaDir, "spec_draft"));
+  const reviewDir = path.join(pipeDir, reviewLogPath);
   ensureDir(pipeScriptsDir);
-  ensureDir(path.join(pipeDir, "workspace"));
-  ensureDir(path.join(pipeDir, "harbor_tasks"));
-  ensureDir(path.join(pipeDir, "published_benchmark"));
-  ensureDir(path.join(pipeDir, "stage_logs", "review_calibration"));
 
-  const prevMeta = listPreviousRounds(metaRoot, roundId);
-  const prevPipe = listPreviousRounds(pipeRoot, roundId);
+  const readOnly = (p) => `${p}:${p}:ro`;
+  const writable = (p) => `${p}:${p}:rw`;
+  const history = [...prevMeta, ...prevPipe];
 
-  // Separate Architect vs. Executor Docker bind-mount blueprints (applies identically to V0 and V1+!):
-  // 1) Meta Design phase: mounts spec/current `:rw` (00-global-rules.md protected via SHA-256 verify-integrity)
-  //    plus metaDir and pipeline_scripts `:rw` — Meta designs the pipeline then steps back!
+  // Design and review are separate phases. Only design can alter the shared method.
   const metaDesignMounts = [
-    ...prevMeta.map((p) => `${p}:${p}:ro`),
-    ...prevPipe.map((p) => `${p}:${p}:ro`),
-    `${specCurrent}:${specCurrent}:rw`,
-    `${metaDir}:${metaDir}:rw`,
-    `${pipeScriptsDir}:${pipeScriptsDir}:rw`,
+    ...history.map(readOnly),
+    writable(specCurrent),
+    ...(fs.existsSync(rules) ? [readOnly(rules)] : []),
+    writable(metaDir),
+    writable(pipeScriptsDir),
+  ];
+  const metaReviewMounts = [
+    readOnly(specCurrent),
+    readOnly(pipeScriptsDir),
+    readOnly(reviewDir),
+    writable(metaDir),
   ];
 
-  // 2) Clean Pipeline Execution phase: mounts spec/current `:ro` and ONLY pipeline workspace `:rw`
-  //    (Meta workspace is NOT mounted so clean Pipeline Workers run strictly from the designed Spec/scripts!)
+  // Mount the scripts read-only inside the writable output directory.
   const pipelineRunMounts = [
-    ...prevPipe.map((p) => `${p}:${p}:ro`),
-    `${specCurrent}:${specCurrent}:ro`,
-    `${pipeDir}:${pipeDir}:rw`,
+    ...prevPipe.map(readOnly),
+    readOnly(specCurrent),
+    writable(pipeDir),
+    readOnly(pipeScriptsDir),
   ];
 
   return {
@@ -174,9 +154,11 @@ function initMetaRound(projectRoot, roundId) {
     pipeline_workspace: pipeDir,
     pipeline_scripts_dir: pipeScriptsDir,
     spec_dir: specCurrent,
-    readonly_history_dirs: [...prevMeta, ...prevPipe],
+    readonly_history_dirs: history,
     recommended_meta_design_mounts: metaDesignMounts,
+    recommended_meta_review_mounts: metaReviewMounts,
     recommended_pipeline_run_mounts: pipelineRunMounts,
+    // Legacy callers expect the design plan here.
     recommended_docker_mounts: metaDesignMounts,
   };
 }
@@ -195,7 +177,7 @@ function initVersioned(projectRoot, role, roundId) {
     ensureDir(path.join(roundDir, "workspace"));
     ensureDir(path.join(roundDir, "harbor_tasks"));
     ensureDir(path.join(roundDir, "published_benchmark"));
-    ensureDir(path.join(roundDir, "stage_logs", "review_calibration"));
+    ensureDir(path.join(roundDir, reviewLogPath));
   } else {
     ensureDir(path.join(roundDir, "traces"));
     ensureDir(path.join(roundDir, "spec_draft"));

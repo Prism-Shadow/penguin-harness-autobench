@@ -1,32 +1,50 @@
 # AutoBench on PenguinHarness
 
-AutoBench builds runnable Harbor benchmarks from source repositories, development traces and other approved material. The AutoBench Super Agent coordinates both generation and independent evaluation. It can also evaluate a Harbor task set built by another generator.
+AutoBench turns repositories, development traces and other authorized sources into runnable Harbor benchmarks. One Super Agent coordinates the run. Meta owns the synthesis method and directs revisions. Workers build the tasks. An external Judge can evaluate the frozen release.
 
-![AutoBench design and evaluation](docs/assets/architecture.svg)
+![AutoBench responsibilities and two feedback paths](docs/assets/architecture.svg)
 
-## Generate a benchmark
+## Start a run
 
-Load `autobench-super` in Penguin Harness. Describe the capability you want to measure, the available material, target size and budget. For generation alone, ask for the published tasks and calibration logs. For an end-to-end run, include the evaluation goal and the number of evolution rounds.
+Load [autobench-super](skills/autobench-super/SKILL.md) in PenguinHarness. Describe the capability, sources, target size and budget. Choose the scope for this run.
 
-| Skill | Responsibility |
+| Goal | What to provide | What you get |
+|---|---|---|
+| Plan | A capability and constraints | Proposed workflow and cost estimate |
+| Generate | Seed material or permission to discover sources | Harbor tasks and calibration results |
+| Evaluate | An existing frozen benchmark and assessment scope | Independent report under the selected Judge revision |
+| Generate and evaluate | Generation and assessment goals, plus the requested rounds | Versioned releases, reports and a comparison |
+
+You can restrict mining to a fixed collection, supply links as starting points or authorize public discovery without seeds. Research into synthesis methods has a [separate setting](skills/autobench-super/references/contracts.md#run-configuration).
+
+## Where to look
+
+| Question | Start here |
 |---|---|
-| [autobench-super](skills/autobench-super/SKILL.md) | Manages versions, access, isolation and publication, then schedules reviews and collects results |
-| [autobench-meta](skills/autobench-meta/SKILL.md) | Designs the synthesis process and improves it in later rounds using released reports and traces |
-| [autobench-pipeline](skills/autobench-pipeline/SKILL.md) | Mines tasks, prepares environments, writes instructions and graders, reviews and calibrates |
+| Who decides what to fix after review? | [Meta's decision table](skills/autobench-meta/SKILL.md#act-on-review-findings) |
+| How are tasks built? | [Pipeline stage index](skills/autobench-pipeline/SKILL.md#find-the-right-stage) · [Harbor task layout](skills/autobench-pipeline/references/00-global-rules.md#harbor-task) |
+| How do we catch grading errors? | [Oracle and verifier](skills/autobench-pipeline/references/04-rubric-verifier.md) · [Independent review and calibration](skills/autobench-pipeline/references/05-review-calibrate.md) |
+| Why did this particular task or round change? | [Run files and logs](skills/autobench-super/references/contracts.md#where-to-inspect-a-run) · [Revision policy](skills/autobench-meta/references/evolution-policy.md) |
+| How do we isolate sessions and resume work? | [Round lifecycle](skills/autobench-super/references/state-machine.md) · [Workspace helper](skills/autobench-super/scripts/workspace-lifecycle.mjs) |
 
-![Parallel task generation](docs/assets/pipeline-loop.svg)
+The plugin ships the starter spec. Each new project gets its own copy in `.autobench/spec/current/`. For a completed round, inspect its snapshot under `.autobench/archive/snapshots/`.
 
-The pipeline runs a pilot before expanding to parallel workers. Each task includes `instruction.md`, `task.toml`, `environment/Dockerfile`, `solution/solve.sh` and `tests/test.sh`. Keep hidden tests and solutions outside the solver image. Give grading a clean environment. Preserve unsuccessful attempts and infrastructure failures separately from scored submissions.
+## Before publication
 
-## Evaluate a frozen benchmark
+Workers run one pilot before expanding to parallel tasks. A fresh Reviewer checks each revision. Meta decides whether to repair a draft, change the method for a group of tasks or accept a documented limitation.
 
-![Registration, evaluation and reporting](docs/assets/judge-and-isolation.svg)
+![Internal review and Meta's repair decisions](docs/assets/pipeline-loop.svg)
 
-At evaluation time the same Super Agent reads the README and Skill in the [Benchmark Judge](https://github.com/Saigyouji-Yuyuko1000/benchmark-judge) repository. These define how to evaluate the benchmark. AutoBench includes no scoring implementation or Judge version lock. Synthesis can run without access to that repository.
+## After publication
 
-The [Super Agent](skills/autobench-super/SKILL.md#3-coordinate-evaluation) assigns work to independent sessions, tracks progress and collects the report. If a run specifies a PR, branch or commit, it reads the Judge instructions at that revision. Otherwise it uses the default branch. It records the revision, archives the benchmark and gives Meta the released report, public execution traces and pipeline logs for the next round. For [existing benchmarks](skills/autobench-super/references/contracts.md#existing-benchmarks), it starts directly at evaluation.
+The [same Super Agent](skills/autobench-super/SKILL.md#3-coordinate-evaluation) schedules independent evaluation when requested. It reads the README and Skill from [Benchmark Judge](https://github.com/Saigyouji-Yuyuko1000/benchmark-judge) at that point. Use the requested PR, branch or commit, otherwise the default branch. Only authorized results go back to Meta for the next round. The evaluated bundle remains frozen.
 
-The [round lifecycle](skills/autobench-super/references/state-machine.md) covers isolation, recovery, version comparisons and separate synthesis and evaluation costs.
+<details>
+<summary>Evaluation, isolation and reporting</summary>
+
+![Independent evaluation of a frozen release](docs/assets/judge-and-isolation.svg)
+
+</details>
 
 ## Develop and verify
 

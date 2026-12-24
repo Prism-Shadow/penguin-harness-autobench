@@ -192,13 +192,30 @@ test("4. Packaged coordinator links to the external repository without bundling 
   const entry = "skills/autobench-super/SKILL.md";
   assert.ok(files.includes(entry));
   const skill = fs.readFileSync(path.join(ROOT, entry), "utf8");
-  const judgeStep = skill.split("## 3. ")[1].split("## 4. ")[0];
+  const sections = skill.split(/(?=^## )/m);
+  const judgeStep = sections.find((s) => /^## .*\bevaluation\b/i.test(s));
+  assert.ok(judgeStep, "Missing external evaluation instructions");
   assert.match(judgeStep, /\[Benchmark Judge\]\(https:\/\/github\.com\/Saigyouji-Yuyuko1000\/benchmark-judge\)/);
   assert.match(judgeStep, /AutoBench Super Agent/);
   assert.match(judgeStep, /run_subagent/);
-  assert.doesNotMatch(skill.split("## 3. ")[0], /github\.com\/[^/]+\/benchmark-judge/);
+  for (const section of sections) {
+    if (section !== judgeStep) assert.doesNotMatch(section, /github\.com\/[^/]+\/benchmark-judge/);
+  }
   assert.ok(!files.some((file) => file.endsWith(".py") || file.endsWith(".lock.json")));
   assert.ok(!files.some((file) => /(?:^|\/)(autobench-judge|benchmark-judge|__pycache__)\/|\/score\.py$/.test(file)));
+
+  // Follow local documentation links in the distributed package. Starter stages
+  // are copied into projects without the rest of the plugin.
+  const starter = "skills/autobench-pipeline/references/";
+  for (const file of files.filter((name) => name.endsWith(".md"))) {
+    const text = fs.readFileSync(path.join(ROOT, file), "utf8");
+    for (const [, href] of text.matchAll(/\]\(([^)#\s]+)(?:#[^)]*)?\)/g)) {
+      if (/^\w+:/.test(href)) continue;
+      const target = path.posix.join(path.posix.dirname(file), href);
+      assert.ok(files.includes(target), `${file} links to unpackaged ${target}`);
+      if (file.startsWith(starter)) assert.ok(target.startsWith(starter), `${file} depends on ${target}`);
+    }
+  }
 });
 
 test("5. Skills and references contain zero stale hardcoded guard-hook, pipeline gatekeeper, or legacy score-report references", () => {
@@ -267,4 +284,39 @@ test("7. Natural numeric round sorting orders v2 before v10", () => {
   const names = v11.readonly_history_dirs.map((p) => path.basename(p));
   assert.deepEqual(names, ["v0", "v1", "v2", "v9", "v10"]);
   fs.rmSync(tmp, { recursive: true, force: true });
+});
+
+test("8. Meta can read current review findings and record a decision without editing worker tasks", (t) => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "autobench-review-"));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const call = (action, ...args) => JSON.parse(execFileSync("node", [WS_SCRIPT, action, root, ...args],
+    { encoding: "utf8", stdio: "pipe" }));
+  const init = call("init-project", path.join(ROOT, "skills/autobench-pipeline/references"));
+  const rules = path.join(init.spec_dir, "00-global-rules.md");
+  const pilot = call("init-meta-round", "v0");
+  const log = path.join(pilot.pipeline_workspace, "stage_logs", "review_calibration");
+  fs.writeFileSync(path.join(log, "finding.json"), '{"task":"pilot","revision":1}');
+  const next = call("init-meta-round", "v1");
+
+  for (const round of [pilot, next]) {
+    const plan = round.recommended_meta_review_mounts;
+    const evidence = path.join(round.pipeline_workspace, "stage_logs", "review_calibration");
+    assert.ok(fs.statSync(evidence).isDirectory());
+    assert.deepEqual(new Set(plan), new Set([
+      `${round.spec_dir}:${round.spec_dir}:ro`,
+      `${round.pipeline_scripts_dir}:${round.pipeline_scripts_dir}:ro`,
+      `${evidence}:${evidence}:ro`,
+      `${round.meta_workspace}:${round.meta_workspace}:rw`,
+    ]));
+    assert.ok(round.recommended_meta_design_mounts.includes(`${rules}:${rules}:ro`));
+    assert.ok(round.recommended_pipeline_run_mounts.includes(`${round.pipeline_scripts_dir}:${round.pipeline_scripts_dir}:ro`));
+    assert.deepEqual(round.recommended_docker_mounts, round.recommended_meta_design_mounts);
+  }
+
+  // Reopening a pilot must preserve its evidence and exclude future rounds.
+  const resumed = call("init-meta-round", "v0");
+  assert.deepEqual(resumed.readonly_history_dirs, []);
+  assert.deepEqual(resumed.recommended_meta_review_mounts, pilot.recommended_meta_review_mounts);
+  assert.equal(JSON.parse(fs.readFileSync(path.join(log, "finding.json"), "utf8")).revision, 1);
+  assert.equal(call("verify-integrity").ok, true);
 });

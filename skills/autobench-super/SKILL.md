@@ -1,45 +1,38 @@
 ---
 name: autobench-super
-description: Coordinate Harbor benchmark synthesis, calibration, independent evaluation and iterative improvements as the AutoBench Super Agent.
-version: 2026.12.24.4
+description: Coordinate a PenguinHarness run to plan, generate or independently evaluate a Harbor benchmark and manage requested rounds.
+version: 2026.12.24.7
 ---
 
 # AutoBench Super Agent
 
-You coordinate the entire run. Keep the same Super Agent and Meta Agent across rounds. Meta designs the synthesis process, fresh pipeline workers execute it, and independent Judge sessions evaluate the published benchmark. You assign the work, enforce isolation, collect results and decide how to continue within the user's scope.
+Manage the run, its budget and access boundaries. Delegate benchmark design and revision to [Meta](../autobench-meta/SKILL.md). Keep the same Super and Meta sessions across rounds. Use fresh sessions for external evaluations.
 
 ## 1. Set the scope
 
-Record the user's goal, sources, budget, calibration settings, requested rounds and any evaluation constraints in the [run configuration](references/contracts.md). Accept free-form inputs. For a planning request, describe the workflow and expected cost without starting model runs.
+Record the user's goals, sources, limits and requested outputs in the [run configuration](references/contracts.md#run-configuration). Keep permission to discover new seed data separate from permission to research methods. For synthesis, check the available PenguinHarness providers and models without exposing credentials.
 
-For an end-to-end run, repeat steps 2–4 from `v0` through `round_limit`. For synthesis alone, stop at publication. For an [existing benchmark](references/contracts.md#existing-benchmarks), start at step 3.
-
-For synthesis, check which models and providers are connected in PenguinHarness. Record the selected generation and calibration models without exposing credentials. Set `S` to this skill's directory and `ROOT` to a fresh project outside the candidate repositories. Initialize it once. Generation requires no Judge checkout.
-
-```sh
-node "$S/scripts/workspace-lifecycle.mjs" init-project "$ROOT" "$S/../autobench-pipeline/references"
-```
+| Request | Route |
+|---|---|
+| Plan | Describe the workflow, isolation and cost. Stop before model runs. |
+| Generate | Run step 2 and return the published tasks and calibration summary. |
+| Evaluate an [existing benchmark](references/contracts.md#existing-benchmarks) | Start at step 3 with the supplied bundle. |
+| Generate and evaluate | Run steps 2–4 for each requested round, starting at `v0`. |
 
 ## 2. Generate a Harbor benchmark
 
-Set `ROUND` to the current round ID. Run `node "$S/scripts/workspace-lifecycle.mjs" init-meta-round "$ROOT" "$ROUND"`. Enforce the [Docker and Harbor mount boundaries](references/state-machine.md) at runtime.
+Use the [round lifecycle](references/state-machine.md) to initialize or resume the project, prepare the round and enforce container mounts. Generation works without a Judge checkout.
 
-- **First round** — Dispatch `autobench-meta` in `bootstrap_v0` mode. Give it the seeds, starter spec, and access to the AutoResearch KB and web when enabled. Have it specialize stages 01–05, prepare scripts and record `pipeline_design.yaml`.
-- **Later rounds** — Dispatch Meta in `evolve_and_run` mode with prior round reports, public execution traces and pipeline logs. If Meta requests an earlier `base_version`, restore that snapshot before editing. Collect the proposed changes in `evolution_diff.yaml`.
-- **Every round** — Once Meta finishes designing, it steps back. Fresh `autobench-pipeline` workers read the spec, mine seeds and run one pilot before building disjoint tasks in parallel. They handle container checks, independent review, repair and empirical calibration. Each task verifier scores submissions inside this process.
+Assign the round to Meta with the approved config, inputs and any released feedback. Use `bootstrap_v0` initially and `evolve_and_run` thereafter. Restore a requested base snapshot before Meta edits the spec.
 
-Check `verify-integrity "$ROOT"`, preserve the spec with `snapshot-spec "$ROOT" "$ROUND"` before the next edits, and archive the validated `published_benchmark/` with its runnable `harbor_tasks/`. Keep source traces, prior submissions and author notes outside the published tree.
+Meta runs the synthesis team and decides how to handle internal review findings. Intervene for scope, resource or isolation issues. Collect the design record, calibration summary, costs and runnable bundle. Check integrity, snapshot the final spec and freeze the [published benchmark](references/contracts.md#published-input) before evaluation.
 
 ## 3. Coordinate evaluation
 
-You remain the AutoBench Super Agent. At evaluation time, read the README and Skill in the [Benchmark Judge](https://github.com/Saigyouji-Yuyuko1000/benchmark-judge) repository. Use the PR, branch or commit requested for this run, otherwise use the default branch. Resolve both documents from the same revision, record it, and keep it consistent for rounds being compared. If access is unavailable, preserve the benchmark and report the blocker.
+As the AutoBench Super Agent, read the README and Skill in [Benchmark Judge](https://github.com/Saigyouji-Yuyuko1000/benchmark-judge) at evaluation time. Use the requested PR, branch or commit, otherwise the default branch. Record the resolved revision and keep it consistent across comparable runs. If unavailable, preserve the bundle and report the blocker.
 
-For each generated round, run `node "$S/scripts/workspace-lifecycle.mjs" init-judge "$ROOT" "$ROUND"`. This allocates an isolated workspace and lists the read-only benchmark mount. For an existing benchmark, provide equivalent isolation around the supplied bundle.
-
-Start a fresh Judge session with `run_subagent` for each evaluation. Give it the selected repository revision, the benchmark path, the scope and the private workspace. Assign independent work according to the external repository, track progress, resolve missing work and collect the report. Give each session only its authorized inputs. Keep calibration submissions and prior Judge sessions out of evaluation. The external repository defines the evaluation method and outputs. Keep the benchmark in the authorized workspace.
+Start a fresh Judge session with `run_subagent` for each assessment. Supply the revision, frozen benchmark, evaluation scope and isolated workspace. Follow that repository's procedure for assignments and outputs. Track completion and collect the report. Keep prior submissions, other Judge sessions and private synthesis material out of the assessment.
 
 ## 4. Return results and evolve
 
-Verify integrity again. Preserve the original report and limitations. Follow the [round lifecycle](references/state-machine.md) to deliver the full authorized report, public Judge traces and pipeline logs to Meta, archive the round and update `autobench_scoreboard.yaml`. Record missing evidence or unfinished evaluations explicitly. Keep private Judge material out of synthesis.
-
-Continue with the next requested round. At the end, compare runnable versions by task yield, quality, throughput and cost. Explain the relevant changes and link the recommended Harbor bundle and evaluation report.
+Preserve the original results. Follow the [feedback and recovery procedure](references/state-machine.md#feedback-and-recovery) to archive the round and record costs, limitations and missing evidence. Forward the authorized findings to Meta for the next requested round. Compare versions evaluated under equivalent conditions and link the recommended bundle and report.

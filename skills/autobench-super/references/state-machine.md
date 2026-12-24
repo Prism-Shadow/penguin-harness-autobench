@@ -1,43 +1,53 @@
 # Round lifecycle
 
-The Super Agent manages the session history, storage and isolation. Paths below are relative to `.autobench/`. Run lifecycle commands as `node "$S/scripts/workspace-lifecycle.mjs" <command> "$ROOT" [round]` in the trusted coordinator workspace.
+Super manages project directories, access, snapshots and recovery. Paths are relative to `.autobench/`. Set `S` to the Super skill directory, `ROOT` to the project outside the source repositories and `ROUND` to a round ID such as `v0`.
 
-## Isolation during each round
+## Prepare and freeze
 
-Use the script's mount suggestions when launching Docker or Harbor. The script creates directories and checks integrity. The Super Agent enforces the actual mounts.
+Run the [lifecycle helper](../scripts/workspace-lifecycle.mjs) from the trusted coordinator workspace. Append the middle column to `node "$S/scripts/workspace-lifecycle.mjs"`.
 
-| Role | Read-only inputs | Writable workspace |
+| When | Command and argument | Super's action |
 |---|---|---|
-| Meta | Authorized seeds, prior round directories and released traces | `workspaces/meta/v<t>/`, current pipeline scripts and `spec/current/` stages 01–05 |
-| Pipeline workers | Seeds, current spec and authorized prior pipeline rounds | `workspaces/pipeline/v<t>/` |
-| Fresh Judge | Frozen `published_benchmark/` and any agreed common evaluation policy | New `workspaces/judge/v<t>_<uid>/` |
-| Harbor solver | Public task instructions and task image | Its own disposable workspace |
+| New project | `init-project "$ROOT" "$S/../autobench-pipeline/references"` | Copy the starter once. Resume an existing project with its original manifest. |
+| Optional comparison policy | `freeze-judge-protocol "$ROOT" "$POLICY"` | Freeze the supplied policy before comparison. |
+| Each synthesis round | `init-meta-round "$ROOT" "$ROUND"` | Prepare both workspaces and apply the appropriate mounts below. |
+| Meta requests an earlier base | `restore-spec "$ROOT" "$BASE"` | Restore the chosen Markdown stages before editing. Stage 00 stays fixed. |
+| Before publication | `verify-integrity "$ROOT"`, then `snapshot-spec "$ROOT" "$ROUND"` | Record task hashes, image digests and inventory. Archive the validated bundle in `archive/published/v<t>/`. |
+| External evaluation of this release | `init-judge "$ROOT" "$ROUND"` | Start an isolated [assessment](../SKILL.md#3-coordinate-evaluation). Record the Judge revision, scope and run identifiers. Verify integrity again on return. |
 
-Keep `eval_dev/`, `eval_heldout/` and Judge workspaces out of synthesis. Pipeline workers receive no Meta workspace. Each evaluation starts without access to the synthesis workspace or prior Judge folders. Build solver images from `environment/`. Keep solutions, tests, verifier logs and credentials hidden. Run the verifier after the solver exits.
+## Access by phase
 
-## From generation to evaluation
+The helper suggests mounts. Super enforces them in Docker or Harbor. Supply authorized inputs separately and change access with the phase.
 
-1. Run `init-project` once. Reuse the existing manifest when resuming a project. If the user supplies a comparison policy, `freeze-judge-protocol` records its hash across rounds.
-2. Run `init-meta-round` for each round. Preserve the previous spec before edits. If Meta declares `base_version`, use `restore-spec` with that version before applying changes. Global rules remain immutable.
-3. After clean execution, run `verify-integrity` and `snapshot-spec`. Record task hashes, image digests and the inventory. Preserve each validated bundle under `archive/published/v<t>/`.
-4. Use `init-judge` to prepare a fresh workspace. The [Super Agent schedules and tracks independent evaluation](../SKILL.md#3-coordinate-evaluation). Preserve the actual Judge revision, scope and run identifiers. Repeat `verify-integrity` on return.
+| Phase | Read-only inputs | Writable workspace |
+|---|---|---|
+| Meta design | Approved inputs and history, including released feedback | Current Meta directory, spec stages 01–05 and current pipeline scripts |
+| Worker execution | Approved seeds and pipeline history, current spec and scripts | Current pipeline outputs only |
+| Meta reviews findings | Current spec, scripts and `stage_logs/review_calibration/` | Current Meta directory for decisions |
+| Independent Reviewer | Scoped current task materials from stage 05 | Its own review output |
+| External Judge | Frozen bundle and any agreed policy | Fresh `workspaces/judge/v<t>_<uid>/` |
+| Solver | Public instruction and task image | Its own disposable workspace |
+
+Use the phase-specific plans from `init-meta-round` in the order needed. Select `recommended_meta_design_mounts` for design, `recommended_pipeline_run_mounts` for execution and `recommended_meta_review_mounts` for feedback. The generic `recommended_docker_mounts` on this command is a legacy alias for design access.
+
+Keep `eval_dev/`, `eval_heldout/` and Judge workspaces out of synthesis. Workers have no Meta workspace. A Reviewer or solver receives only the inputs for its role, even when launched by a worker. Keep solutions, tests, verifier logs and credentials out of solver sessions. Run verification after the solver exits.
+
+For a shared revision, switch Meta back to design access after readers of the old spec finish. Resume worker execution with read-only instructions. Preserve prior versions and frozen releases.
 
 ## Feedback and recovery
 
-The Super Agent saves the original results, then assembles `workspaces/meta/v<t>/traces/` and mirrors the directory to `archive/traces/v<t>/`. Include the following artifacts when available.
+Save the original report. Assemble the authorized feedback in `workspaces/meta/v<t>/traces/` and mirror it to `archive/traces/v<t>/`.
 
-- The full report authorized for Meta, limitations and the relevant scoreboard history.
-- A complete copy of the released execution records for the synthesized tasks, from `<judge_workspace>/public_traces/` to `judge_traces/`. Preserve the external report format. If an export is unavailable, record the gap. Never copy `judge_private/`, external evaluation sets, credentials or private deliberations.
-- The pipeline's `preprocess_plan.md`, `v0_data_heuristics.md` and `stage_logs/`, including `stage_logs/review_calibration/`.
+- Include the full authorized report, limitations and relevant scoreboard history.
+- Copy released execution records from the Judge's `public_traces/` into `judge_traces/`. Preserve the report format and mark missing exports. Exclude `judge_private/`, external evaluation sets, secrets and private deliberations.
+- Include the pipeline's `workspace/preprocess_plan.md`, optional `workspace/v0_data_heuristics.md` and `stage_logs/`.
 
-Update `last_runnable_round` for each intact, runnable, nonempty benchmark. A low score is evidence for the next round. Only a crash, invalid or empty benchmark, or failed integrity check triggers automatic recovery. Keep diagnostics and restore the last runnable spec if available. Resolve any integrity violation and verify again before continuing. With no runnable snapshot, report the blocker.
+Update `last_runnable_round` for each intact, runnable, nonempty release. Route low scores to Meta. Only a crash, invalid or empty release, or failed integrity check triggers automatic recovery. Preserve diagnostics, restore the last runnable spec if available and resolve integrity violations before continuing. Report the blocker if recovery is impossible.
 
-For an unavailable Judge or interrupted evaluation, keep the benchmark and record the outstanding work. Resume the same assessment under its original conditions when possible. Never turn missing results into a score or a generation failure. A changed benchmark, policy or Judge revision requires a distinct assessment.
+For an interrupted or unavailable Judge, retain the frozen benchmark and outstanding work. Resume the assessment under its original conditions when possible. A changed benchmark, policy or Judge revision needs a distinct assessment. Leave missing results unset.
 
-## Scoreboard and final report
+## Scoreboard and costs
 
-Maintain `workspaces/super/autobench_scoreboard.yaml` across rounds. Record the version and spec changes, sources, valid task count, yield, throughput, review and calibration outcomes, report paths, Judge revision, findings and limitations. Preserve reported units and missing values. Compare results only under equivalent evaluation conditions.
+Maintain `workspaces/super/autobench_scoreboard.yaml` with version changes, sources, task count, yield, throughput, review and calibration results, report paths, Judge revision, findings and limits. Compare equivalent runs and preserve reported units.
 
-Record synthesis and Judge costs separately, including costs from failed attempts. Use `penguin cost --by session --json` or token usage with Penguin's MMSP peak/off-peak catalog rates for `cache_read`, `cache_write` and `output`. Count each session once. Report per-model solve costs, cost per valid task and cumulative USD. Leave unavailable figures and ratios with zero denominators unset.
-
-After the requested rounds, present the evolution across versions and the path to the most suitable runnable release for the user's goal.
+Separate synthesis and external evaluation costs. Count each session once, including failures. Use `penguin cost --by session --json` or Penguin's MMSP peak/off-peak rates for `cache_read`, `cache_write` and `output`. Report per-model solve costs, cost per valid task and cumulative USD. Leave unknown values and ratios with zero denominators unset.
