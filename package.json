@@ -1,7 +1,7 @@
 {
   "name": "@penguinharness/autobench",
-  "version": "0.4.0",
-  "description": "AutoBench on PenguinHarness: Super Agent orchestrated Harbor 1.0 benchmark synthesis with Docker/Harbor container isolation, self-contained fixed 3-ruler Judge with full trace feedback, and external-knowledge-driven Meta Agent evolution.",
+  "version": "0.5.0",
+  "description": "The AutoBench Super Agent coordinates Harbor benchmark synthesis and evaluation using guidance from Benchmark Judge.",
   "keywords": [
     "penguin-plugin",
     "penguinharness",
@@ -34,6 +34,7 @@
     "build": "penguin-gen-ifaces --project tsconfig.json --out ifaces.json"
   },
   "devDependencies": {
-    "@prismshadow/penguin-core": "0.2.21"
+    "@prismshadow/penguin-core": "0.2.21",
+    "typescript": "5.9.3"
   }
 }

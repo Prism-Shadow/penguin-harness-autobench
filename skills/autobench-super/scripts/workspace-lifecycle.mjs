@@ -3,17 +3,17 @@
  * AutoBench Workspace, Snapshot & Post-Round Integrity Manager (`workspace-lifecycle.mjs`).
  * Pure Node.js built-ins only.
  *
- * Isolation Philosophy (v0.2.0 — Zero Hardcoded Tool-Intercept Hooks):
+ * Isolation:
  *   - Real OS/filesystem isolation is enforced by Super Agent via Docker bind mounts and Harbor
  *     containers (only mount what each agent needs: `:ro` for seeds/history/benchmarks, `:rw` for
  *     current round output; NEVER mount `eval_dev/`, `eval_heldout/`, or prior Judge folders into
  *     Meta/Pipeline containers, and NEVER mount `solution/` or `tests/` into Solver containers!).
  *   - This script manages clean versioned directories, atomic spec snapshots/restores, and
- *     lightweight post-round SHA-256 integrity checks on `00-global-rules.md` and `autobench-judge/`
+ *     lightweight post-round SHA-256 integrity checks on the global rules and optional project policy
  *     without ever blocking agents mid-flight.
  *
  * Usage:
- *   node workspace-lifecycle.mjs init-project          <project_root> [bundled_references_dir] [judge_skill_dir]
+ *   node workspace-lifecycle.mjs init-project          <project_root> [bundled_references_dir]
  *   node workspace-lifecycle.mjs freeze-judge-protocol <project_root> [protocol_path]
  *   node workspace-lifecycle.mjs init-meta-round       <project_root> <round_id>
  *   node workspace-lifecycle.mjs init-versioned        <project_root> <pipeline|meta> <round_id>
@@ -41,26 +41,6 @@ function sha256File(filePath) {
   return crypto.createHash("sha256").update(fs.readFileSync(filePath)).digest("hex");
 }
 
-function hashDirectory(dirPath) {
-  const hashes = {};
-  if (!dirPath || !fs.existsSync(dirPath)) return hashes;
-  const walk = (cur) => {
-    for (const entry of fs.readdirSync(cur, { withFileTypes: true })) {
-      const full = path.join(cur, entry.name);
-      if (entry.isSymbolicLink()) continue;
-      if (entry.isDirectory()) {
-        if (entry.name === ".git" || entry.name === "__pycache__" || entry.name === "node_modules") continue;
-        walk(full);
-      } else if (entry.isFile()) {
-        const rel = path.relative(dirPath, full).split(path.sep).join("/");
-        hashes[rel] = sha256File(full);
-      }
-    }
-  };
-  walk(dirPath);
-  return Object.fromEntries(Object.keys(hashes).sort().map((k) => [k, hashes[k]]));
-}
-
 function listPreviousRounds(roleRoot, currentRound) {
   if (!fs.existsSync(roleRoot)) return [];
   return fs
@@ -78,11 +58,16 @@ function writeJsonAtomic(filePath, data) {
   fs.renameSync(tmpPath, filePath);
 }
 
-function initProject(projectRoot, bundledSpecDir, judgeSkillDir) {
+function initProject(projectRoot, bundledSpecDir) {
   const root = path.resolve(projectRoot);
   const superDir = path.join(root, ".autobench", "workspaces", "super");
   const archiveDir = path.join(root, ".autobench", "archive");
   const specCurrent = path.join(root, ".autobench", "spec", "current");
+
+  const manifestPath = path.join(root, ".autobench", "integrity_manifest.json");
+  if (fs.existsSync(manifestPath)) {
+    throw new Error("Project already initialized. Reuse the existing manifest or start a new project.");
+  }
 
   ensureDir(superDir);
   ensureDir(path.join(archiveDir, "snapshots"));
@@ -108,15 +93,11 @@ function initProject(projectRoot, bundledSpecDir, judgeSkillDir) {
 
   // Record baseline SHA-256 manifest for non-intrusive post-round integrity verification
   const globalRulesPath = path.join(specCurrent, "00-global-rules.md");
-  const resolvedJudgeDir = judgeSkillDir ? path.resolve(judgeSkillDir) : null;
-  const manifestPath = path.join(root, ".autobench", "integrity_manifest.json");
   const manifest = {
-    schema_version: 3,
+    schema_version: 4,
     created_at: new Date().toISOString(),
     global_rules_path: globalRulesPath,
     global_rules_sha256: fs.existsSync(globalRulesPath) ? sha256File(globalRulesPath) : null,
-    judge_skill_dir: resolvedJudgeDir && fs.existsSync(resolvedJudgeDir) ? resolvedJudgeDir : null,
-    judge_skill_hashes: resolvedJudgeDir && fs.existsSync(resolvedJudgeDir) ? hashDirectory(resolvedJudgeDir) : {},
     judge_protocol_path: null,
     judge_protocol_sha256: null,
   };
@@ -234,7 +215,18 @@ function initVersioned(projectRoot, role, roundId) {
 function initJudge(projectRoot, roundId) {
   validateRoundId(roundId);
   const root = path.resolve(projectRoot);
+  const manifest = JSON.parse(fs.readFileSync(path.join(root, ".autobench", "integrity_manifest.json"), "utf8"));
+  if (!verifyIntegrity(root).ok) {
+    throw new Error("Project integrity check failed before Judge handoff");
+  }
   const judgeBase = path.join(root, ".autobench", "workspaces", "judge");
+  // Setup workspaces can be allocated before the first round has published tasks.
+  const benchmark = /^(setup|protocol)$/i.test(roundId) ? null
+    : path.join(root, ".autobench", "workspaces", "pipeline", roundId, "published_benchmark");
+  const tasks = benchmark && path.join(benchmark, "harbor_tasks");
+  if (tasks && (!fs.existsSync(tasks) || !fs.readdirSync(tasks, { withFileTypes: true }).some((e) => e.isDirectory()))) {
+    throw new Error("Publish a nonempty Harbor benchmark before starting an audit");
+  }
   ensureDir(judgeBase);
 
   const priorFolders = fs
@@ -262,8 +254,16 @@ function initJudge(projectRoot, roundId) {
     judge_env_dir: judgeEnv,
     judge_private_dir: judgePrivate,
     public_traces_dir: publicTraces,
+    benchmark_dir: benchmark,
+    tasks_dir: tasks,
     preserved_prior_judge_folders: priorFolders,
-    recommended_docker_mounts: [`${judgeWs}:${judgeWs}:rw`],
+    recommended_docker_mounts: [
+      `${judgeWs}:${judgeWs}:rw`,
+      ...(benchmark ? [`${benchmark}:${benchmark}:ro`] : []),
+      ...(manifest.judge_protocol_path
+        ? [`${manifest.judge_protocol_path}:${manifest.judge_protocol_path}:ro`]
+        : []),
+    ],
   };
 }
 
@@ -337,6 +337,9 @@ function freezeJudgeProtocol(projectRoot, protocolPath) {
     throw new Error(`Judge protocol file not found: ${target}`);
   }
   const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
+  if (manifest.judge_protocol_sha256) {
+    throw new Error("Protocol already frozen. Start a new project to change it.");
+  }
   manifest.judge_protocol_path = target;
   manifest.judge_protocol_sha256 = sha256File(target);
   manifest.judge_protocol_frozen_at = new Date().toISOString();
@@ -358,6 +361,10 @@ function verifyIntegrity(projectRoot) {
   }
   const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
   const violations = [];
+  // Version 3 also recorded the retired local Judge. Its shared rules and policy still apply.
+  if (![3, 4].includes(manifest.schema_version)) {
+    violations.push({ target: "integrity_manifest.json", reason: "unsupported schema version" });
+  }
 
   if (manifest.global_rules_sha256) {
     if (!fs.existsSync(manifest.global_rules_path)) {
@@ -366,21 +373,6 @@ function verifyIntegrity(projectRoot) {
       const actual = sha256File(manifest.global_rules_path);
       if (actual !== manifest.global_rules_sha256) {
         violations.push({ target: "00-global-rules.md", reason: "modified" });
-      }
-    }
-  }
-
-  if (manifest.judge_skill_dir) {
-    const currentHashes = hashDirectory(manifest.judge_skill_dir);
-    const expectedHashes = manifest.judge_skill_hashes || {};
-    const allKeys = new Set([...Object.keys(expectedHashes), ...Object.keys(currentHashes)]);
-    for (const rel of [...allKeys].sort()) {
-      if (!(rel in currentHashes)) {
-        violations.push({ target: `autobench-judge/${rel}`, reason: "deleted" });
-      } else if (!(rel in expectedHashes)) {
-        violations.push({ target: `autobench-judge/${rel}`, reason: "added" });
-      } else if (currentHashes[rel] !== expectedHashes[rel]) {
-        violations.push({ target: `autobench-judge/${rel}`, reason: "modified" });
       }
     }
   }
@@ -405,7 +397,7 @@ function main() {
   try {
     let out;
     if (cmd === "init-project" && a) {
-      out = initProject(a, b, c);
+      out = initProject(a, b);
     } else if (cmd === "freeze-judge-protocol" && a) {
       out = freezeJudgeProtocol(a, b);
     } else if (cmd === "init-meta-round" && a && b) {
@@ -423,7 +415,7 @@ function main() {
     } else {
       console.error(
         "Usage:\n" +
-          "  node workspace-lifecycle.mjs init-project          <project_root> [bundled_references_dir] [judge_skill_dir]\n" +
+          "  node workspace-lifecycle.mjs init-project          <project_root> [bundled_references_dir]\n" +
           "  node workspace-lifecycle.mjs freeze-judge-protocol <project_root> [protocol_path]\n" +
           "  node workspace-lifecycle.mjs init-meta-round       <project_root> <round_id>\n" +
           "  node workspace-lifecycle.mjs init-versioned        <project_root> <pipeline|meta> <round_id>\n" +
