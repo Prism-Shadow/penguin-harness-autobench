@@ -4,9 +4,9 @@ Describe the outcome a user needs, the constraints that matter and what to deliv
 
 ## Check the level of detail
 
-Would the user still ask for each deliverable if an expert reviewed the work directly? Keep genuine requirements. Remove requests added only to simplify grading, especially when the output format spells out the solution.
+Explain what counts as a correct result without giving a step-by-step solution. Specify a method only when the task genuinely requires it. A list of required intermediate results can give away the method just as clearly as explicit instructions.
 
-Read the instruction and workspace together. Check which decisions remain open to the solver. Keep the solution steps and hidden tests private.
+Would the user still ask for each deliverable if an expert reviewed the work directly? Remove requests added only to simplify grading. Read the instruction and workspace together and keep hidden tests private.
 
 ## Configure the task
 

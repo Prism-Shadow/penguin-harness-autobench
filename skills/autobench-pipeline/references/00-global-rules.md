@@ -4,7 +4,9 @@ This file stays fixed for the project. Meta adapts stages 01–05 and the worker
 
 ## What the task measures
 
-**What must the solver decide independently to demonstrate the target capability?** Make the goal clear and leave those decisions open. Check the Oracle against independent evidence. Have a fresh reviewer assess each revision. Send review and calibration findings, including evidence from successful attempts, to Meta.
+**What must the solver decide independently to demonstrate the target capability?** Make the goal clear and leave those decisions open. Preserve this principle in both the writing and review instructions when adapting the pipeline.
+
+Check the Oracle against independent evidence. Have a fresh reviewer assess each revision. Send review and calibration findings, including evidence from successful attempts, to Meta.
 
 ## Harbor task
 

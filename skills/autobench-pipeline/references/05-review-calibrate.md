@@ -12,7 +12,9 @@ Probe likely grading mistakes. Can an equally valid answer earn the same credit?
 
 Use a fresh Reviewer, separate from the author. Supply the benchmark goal, neutral criteria and current artifacts. Withhold earlier verdicts, repair claims and expected conclusions.
 
-Start with what the solver sees. What meaningful decisions remain if the solver follows the request literally? Then inspect the Oracle and verifier. Check both directions. Every required outcome should be assessed and every scored condition should follow from solver-visible materials. Flag shortcuts, hidden requirements and unsupported assumptions in the answer key.
+Read the instruction, requested output and workspace as a solver would. Could someone follow the steps or fill in the requested fields and skip a decision the benchmark aims to test? If so, show Meta which detail gives away that decision and what the solver should work out independently. Keep requirements that define a correct result.
+
+Then inspect the Oracle and verifier. Check both directions. Every required outcome should be assessed and every scored condition should follow from solver-visible materials. Flag shortcuts, hidden requirements and unsupported assumptions in the answer key.
 
 ## Calibrate with real attempts
 
