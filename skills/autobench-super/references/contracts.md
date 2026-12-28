@@ -17,6 +17,13 @@ Write `.autobench/workspaces/super/run_config.yaml` from the user's request. Acc
 
 Carry `seed_notes` into every round. A fixed collection stays closed. If the user invites discovery, miners may choose original sources even with no initial files. Share only authorized inputs with each role. Keep credentials and private source paths out of the release.
 
+## Evaluation conditions
+
+Use the user's requirements and the published task to define the assessment. By default, give solvers the same working conditions they had during internal calibration. For an existing benchmark, use its documented workflow. Record any deliberate differences.
+
+- **Solver experience.** Preserve the published task's public inputs, workspace, tools, network access and submission format. Run diagnostic probes that change the inputs separately from official solver attempts.
+- **Comparable rounds.** Keep the Judge revision, solver models, repeat counts, reasoning levels, time and retry policies, and model assignments for initial review, verification and arbitration stable. The tasks and their published materials can change each round.
+
 ## Where to inspect a run
 
 Paths are relative to `.autobench/`. Replace `v<t>` with the round identifier, such as `v0`.

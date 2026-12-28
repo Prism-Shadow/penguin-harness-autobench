@@ -9,10 +9,10 @@ Run the [lifecycle helper](../scripts/workspace-lifecycle.mjs) from the trusted 
 | When | Command and argument | Super's action |
 |---|---|---|
 | New project | `init-project "$ROOT" "$S/../autobench-pipeline/references"` | Copy the starter once. Resume an existing project with its original manifest. |
-| Optional comparison policy | `freeze-judge-protocol "$ROOT" "$POLICY"` | Freeze the supplied policy before comparison. |
 | Each synthesis round | `init-meta-round "$ROOT" "$ROUND"` | Prepare both workspaces and apply the appropriate mounts below. |
 | Meta requests an earlier base | `restore-spec "$ROOT" "$BASE"` | Restore the chosen Markdown stages before editing. Stage 00 stays fixed. |
 | Before publication | `verify-integrity "$ROOT"`, then `snapshot-spec "$ROOT" "$ROUND"` | Record task hashes, image digests and inventory. Archive the validated bundle in `archive/published/v<t>/`. |
+| Before the first assessment in a comparison | `freeze-judge-protocol "$ROOT"` | Super writes the [shared conditions](contracts.md#evaluation-conditions) in `judge_protocol.md` under `.autobench/`. Freeze once and pass the same file read-only to each Judge. |
 | External evaluation of this release | `init-judge "$ROOT" "$ROUND"` | Start an isolated [assessment](../SKILL.md#3-coordinate-evaluation). Record the Judge revision, scope and run identifiers. Verify integrity again on return. |
 
 ## Access by phase
@@ -34,6 +34,14 @@ Keep `eval_dev/`, `eval_heldout/` and Judge workspaces out of synthesis. Workers
 
 For a shared revision, switch Meta back to design access after readers of the old spec finish. Resume worker execution with read-only instructions. Preserve prior versions and frozen releases.
 
+## Check the evaluation
+
+Start each round with a representative attempt under the planned conditions. Before dispatch, check the final prompt and attachments against the published inputs. A connectivity check alone cannot show how a solver receives and works on a task.
+
+Super uses launch records and authorized session evidence to verify the actual workspace, tool access, reasoning level and time limits. Confirm who holds each review role. A solver may choose to leave an available tool unused.
+
+If a wait expires, follow the original session while it is running. Keep the agreed reasoning level and budget on retries. Correct any mismatch before expanding the batch. On return, check for changes across the batch. Record deviations and missing evidence alongside the scores. Keep affected results out of comparisons until verified.
+
 ## Feedback and recovery
 
 Save the original report. Assemble the authorized feedback in `workspaces/meta/v<t>/traces/` and mirror it to `archive/traces/v<t>/`.
@@ -42,7 +50,7 @@ Save the original report. Assemble the authorized feedback in `workspaces/meta/v
 - Copy released execution records from the Judge's `public_traces/` into `judge_traces/`. Preserve the report format and mark missing exports. Exclude `judge_private/`, external evaluation sets, secrets and private deliberations.
 - Include the pipeline's `workspace/preprocess_plan.md`, optional `workspace/v0_data_heuristics.md` and `stage_logs/`.
 
-Update `last_runnable_round` for each intact, runnable, nonempty release. Route low scores to Meta. Only a crash, invalid or empty release, or failed integrity check triggers automatic recovery. Preserve diagnostics, restore the last runnable spec if available and resolve integrity violations before continuing. Report the blocker if recovery is impossible.
+Update `last_runnable_round` for each intact, runnable, nonempty release. Send Meta only findings supported by the task evidence. Keep execution errors with Super and Judge. Only a crash, invalid or empty release, or failed integrity check triggers automatic recovery. Preserve diagnostics, restore the last runnable spec if available and resolve integrity violations before continuing. Report the blocker if recovery is impossible.
 
 For an interrupted or unavailable Judge, retain the frozen benchmark and outstanding work. Resume the assessment under its original conditions when possible. A changed benchmark, policy or Judge revision needs a distinct assessment. Leave missing results unset.
 

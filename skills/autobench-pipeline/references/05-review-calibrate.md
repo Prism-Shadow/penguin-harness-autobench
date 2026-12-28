@@ -18,6 +18,8 @@ Start with what the solver sees. What meaningful decisions remain if the solver 
 
 Run isolated Harbor or Docker trials with the configured `calibration_models` or `calibration_model`. Use each model's highest supported reasoning intensity. Wait for natural completion before grading. Allow generous headroom if the runner requires a timeout.
 
+Summarize the conditions solvers actually used so Super can reproduce them during external evaluation. Include what solvers could see, do and submit, along with the effective reasoning and time budgets.
+
 Preserve each score and stop reason. Distinguish a voluntary stop, a budget limit and a broken run. When trials repeat, report consistency per task alongside the mean. Record model overlap with external evaluation where known.
 
 Prioritize traces that can change the diagnosis.
