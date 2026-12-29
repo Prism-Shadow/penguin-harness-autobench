@@ -10,4 +10,4 @@ Would the user still ask for each deliverable if an expert reviewed the work dir
 
 ## Configure the task
 
-Set the metadata and resources in `task.toml` using the [Harbor task contract](00-global-rules.md#harbor-task). Choose limits appropriate to the work and the approved budget.
+Set the metadata and resources in `task.toml` using the [Harbor task contract](00-global-rules.md#harbor-task). Keep solver limits consistent with Meta's [Evaluation](00-global-rules.md#evaluation). Refer any missing or conflicting settings to Meta.

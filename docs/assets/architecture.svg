@@ -18,7 +18,7 @@
   <rect x="24" y="20" width="912" height="60" rx="9" fill="#153869"/>
   <text x="46" y="57" class="heading" style="fill:white">Super Agent</text>
   <path d="M208 35V65" stroke="#6082b3"/>
-  <text x="231" y="56" style="fill:white;font-size:15px">管理目标与预算　 ·　 隔离工作区　 ·　 冻结题库　 ·　 安排评测与归档</text>
+  <text x="231" y="56" style="fill:white;font-size:15px">传达用户要求　 ·　 隔离工作区　 ·　 核对评测条件　 ·　 安排评测与归档</text>
 
   <!-- Super delegates synthesis and external evaluation separately. -->
   <path class="flow" d="M68 80V147"/>
@@ -32,7 +32,7 @@
 
   <rect x="24" y="150" width="240" height="130" rx="10" fill="#eef5ff" stroke="#a5c2f5"/>
   <text x="44" y="184" class="heading">Meta Agent</text>
-  <text x="44" y="216">设计和修改造题方法</text>
+  <text x="44" y="216">设计造题方法和答题预算</text>
   <text x="44" y="246">根据审题意见决定如何返修</text>
 
   <rect x="360" y="150" width="240" height="130" rx="10" fill="#edfaf7" stroke="#8acfc3"/>

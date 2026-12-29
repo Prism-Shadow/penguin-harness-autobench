@@ -32,7 +32,9 @@ The plugin ships the starter spec. Each new project gets its own copy in `.autob
 
 ## Before publication
 
-During Auto Research, Meta designs the tasks and prepares Evaluation in `evaluation/`. Production trials, internal calibration and external Judge attempts all run the same command with the same per-attempt limits. Evaluation defines what counts as a turn, when the clock starts and what stops a run. The number of independent attempts can differ between calibration and Judge.
+Super passes along limits the user specifies. During Auto Research, Meta studies representative tasks and decides which turn and time limits are appropriate. Meta records these choices in `evaluation/` and checks them on a pilot. Super uses the verified settings when preparing the Judge protocol.
+
+Production trials, internal calibration and external Judge attempts all run the same command with the same per-attempt limits. Evaluation defines what counts as a turn, when the clock starts and what stops a run. The number of independent attempts can differ between calibration and Judge.
 
 Workers test the command on the pilot. A fresh Reviewer checks each revision. Meta decides whether to repair a draft, change the method for a group of tasks or accept a documented limitation.
 

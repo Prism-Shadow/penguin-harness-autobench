@@ -1,16 +1,18 @@
 ---
 name: autobench-super
 description: Coordinate a PenguinHarness run to plan, generate or independently evaluate a Harbor benchmark and manage requested rounds.
-version: 2026.12.29.3
+version: 2026.12.29.4
 ---
 
 # AutoBench Super Agent
 
-Manage the run, its budget and access boundaries. Delegate benchmark design and revision to [Meta](../autobench-meta/SKILL.md). Keep the same Super and Meta sessions across rounds. Use fresh sessions for external evaluations.
+Coordinate the run, track overall costs and manage access. Delegate benchmark design and revision to [Meta](../autobench-meta/SKILL.md). Keep the same Super and Meta sessions across rounds. Use fresh sessions for external evaluations.
 
 ## 1. Set the scope
 
 Record the user's goals, sources, limits and requested outputs in the [run configuration](references/contracts.md#run-configuration). Keep permission to discover new seed data separate from permission to research methods. For synthesis, check the available PenguinHarness providers and models without exposing credentials.
+
+**Leave solver budgets to Meta.** Pass through any explicit user constraints. Leave unspecified turn limits, tool-call limits and timeouts unset in the run configuration and handoff. Never fill them from Judge's MCP Shell defaults or choose them yourself.
 
 Set `reasoning_level: max` for the entire run. Start every session at `max` and explicitly pass this requirement to Meta and each Judge, including their workers and retries. Check actual launch evidence when production starts and before accepting each release.
 
@@ -33,7 +35,7 @@ Meta runs the synthesis team and decides how to handle internal review findings.
 
 As the AutoBench Super Agent, read the README and Skill in [Benchmark Judge](https://github.com/Saigyouji-Yuyuko1000/benchmark-judge) at evaluation time. Use the requested PR, branch or commit, otherwise the default branch. Record the resolved revision and keep it consistent across comparable runs. If unavailable, preserve the bundle and report the blocker.
 
-**Set the evaluation conditions.** Use the released Evaluation configuration and calibration evidence to [define how solvers should work](references/contracts.md#evaluation-conditions). Write `reasoning_level: max` in `judge_protocol.md` for both solvers and reviewers. Include the model assigned to each review role. For a comparison, [freeze the conditions](references/state-machine.md#prepare-and-freeze) once the first release is ready, before external attempts.
+**Verify and record the evaluation conditions.** For generated tasks, wait for Meta's tested Evaluation and calibration evidence before writing `judge_protocol.md`. [Check the effective limits](references/contracts.md#evaluation-conditions) against the release. Return any mismatch to Meta. Record the verified settings, `reasoning_level: max` for solvers and reviewers, and the model assigned to each review role. For a comparison, [freeze the conditions](references/state-machine.md#prepare-and-freeze) before the first external attempt.
 
 **Delegate official attempts.** Use the [handoff for generated releases](references/state-machine.md#prepare-and-freeze) to give Judge the frozen bundle and its tested command. Require fresh attempts through the published Evaluation command. Judge may schedule runs and independently audit the evidence, but must not build a separate solver loop or change the task inputs, tools or budgets. Keep diagnostic probes separate from official attempts.
 

@@ -12,7 +12,7 @@ Run the [lifecycle helper](../scripts/workspace-lifecycle.mjs) from the trusted 
 | Each synthesis round | `init-meta-round "$ROOT" "$ROUND"` | Prepare both workspaces and apply the appropriate mounts below. |
 | Meta requests an earlier base | `restore-spec "$ROOT" "$BASE"` | Restore the chosen Markdown stages before editing. Stage 00 stays fixed. |
 | Before publication | `verify-integrity "$ROOT"`, then `snapshot-spec "$ROOT" "$ROUND"` | Record task hashes, image digests and inventory. Archive `harbor_tasks/` and the tested `evaluation/` directory together in `archive/published/v<t>/`. |
-| Before the first assessment in a comparison | `freeze-judge-protocol "$ROOT"` | Super writes the [shared conditions](contracts.md#evaluation-conditions) in `judge_protocol.md` under `.autobench/`. Freeze once and pass the same file read-only to each Judge. |
+| After the first release is calibrated, before external assessment | `freeze-judge-protocol "$ROOT"` | Super records the [verified conditions](contracts.md#evaluation-conditions) from Evaluation in `.autobench/judge_protocol.md`. For a supplied benchmark, use its existing conditions. Freeze once and pass the same file read-only to each Judge. |
 | External evaluation of a generated release | `init-judge "$ROOT" "$ROUND" --generated` | Require `evaluation/` alongside `harbor_tasks/`. Omit `--generated` for a supplied benchmark. Record the Judge revision, scope and run identifiers. Verify integrity again on return. |
 
 ## Access by phase
