@@ -116,8 +116,11 @@ function initMetaRound(projectRoot, roundId) {
   const specCurrent = path.join(path.resolve(projectRoot), ".autobench", "spec", "current");
   const rules = path.join(specCurrent, "00-global-rules.md");
   const pipeScriptsDir = path.join(pipeDir, "pipeline_scripts");
+  // Meta prepares the actual release entry point before workers calibrate the pilot.
+  const evaluationDir = path.join(pipeDir, "published_benchmark", "evaluation");
   const reviewDir = path.join(pipeDir, reviewLogPath);
   ensureDir(pipeScriptsDir);
+  ensureDir(evaluationDir);
 
   const readOnly = (p) => `${p}:${p}:ro`;
   const writable = (p) => `${p}:${p}:rw`;
@@ -130,6 +133,7 @@ function initMetaRound(projectRoot, roundId) {
     ...(fs.existsSync(rules) ? [readOnly(rules)] : []),
     writable(metaDir),
     writable(pipeScriptsDir),
+    writable(evaluationDir),
   ];
   const metaReviewMounts = [
     readOnly(specCurrent),
@@ -138,12 +142,13 @@ function initMetaRound(projectRoot, roundId) {
     writable(metaDir),
   ];
 
-  // Mount the scripts read-only inside the writable output directory.
+  // Protect the shared method inside the otherwise writable output directory.
   const pipelineRunMounts = [
     ...prevPipe.map(readOnly),
     readOnly(specCurrent),
     writable(pipeDir),
     readOnly(pipeScriptsDir),
+    readOnly(evaluationDir),
   ];
 
   return {
@@ -153,6 +158,7 @@ function initMetaRound(projectRoot, roundId) {
     meta_workspace: metaDir,
     pipeline_workspace: pipeDir,
     pipeline_scripts_dir: pipeScriptsDir,
+    evaluation_dir: evaluationDir,
     spec_dir: specCurrent,
     readonly_history_dirs: history,
     recommended_meta_design_mounts: metaDesignMounts,
@@ -194,8 +200,9 @@ function initVersioned(projectRoot, role, roundId) {
   };
 }
 
-function initJudge(projectRoot, roundId) {
+function initJudge(projectRoot, roundId, source) {
   validateRoundId(roundId);
+  if (source && source !== "--generated") throw new Error(`Unknown init-judge option: ${source}`);
   const root = path.resolve(projectRoot);
   const manifest = JSON.parse(fs.readFileSync(path.join(root, ".autobench", "integrity_manifest.json"), "utf8"));
   if (!verifyIntegrity(root).ok) {
@@ -208,6 +215,13 @@ function initJudge(projectRoot, roundId) {
   const tasks = benchmark && path.join(benchmark, "harbor_tasks");
   if (tasks && (!fs.existsSync(tasks) || !fs.readdirSync(tasks, { withFileTypes: true }).some((e) => e.isDirectory()))) {
     throw new Error("Publish a nonempty Harbor benchmark before starting an audit");
+  }
+  // Existing datasets may have their own documented way to launch attempts.
+  const evaluation = benchmark && path.join(benchmark, "evaluation");
+  const hasEvaluation = evaluation && fs.existsSync(evaluation) && fs.lstatSync(evaluation).isDirectory()
+    && fs.readdirSync(evaluation).length > 0;
+  if (source === "--generated" && !hasEvaluation) {
+    throw new Error("Publish the tested Evaluation command in evaluation/ before starting an audit");
   }
   ensureDir(judgeBase);
 
@@ -238,6 +252,7 @@ function initJudge(projectRoot, roundId) {
     public_traces_dir: publicTraces,
     benchmark_dir: benchmark,
     tasks_dir: tasks,
+    evaluation_dir: hasEvaluation ? evaluation : null,
     preserved_prior_judge_folders: priorFolders,
     recommended_docker_mounts: [
       `${judgeWs}:${judgeWs}:rw`,
@@ -387,7 +402,7 @@ function main() {
     } else if (cmd === "init-versioned" && a && b && c) {
       out = initVersioned(a, b, c);
     } else if (cmd === "init-judge" && a && b) {
-      out = initJudge(a, b);
+      out = initJudge(a, b, c);
     } else if (cmd === "snapshot-spec" && a && b) {
       out = snapshotSpec(a, b);
     } else if (cmd === "restore-spec" && a && b) {
@@ -401,7 +416,7 @@ function main() {
           "  node workspace-lifecycle.mjs freeze-judge-protocol <project_root> [protocol_path]\n" +
           "  node workspace-lifecycle.mjs init-meta-round       <project_root> <round_id>\n" +
           "  node workspace-lifecycle.mjs init-versioned        <project_root> <pipeline|meta> <round_id>\n" +
-          "  node workspace-lifecycle.mjs init-judge            <project_root> <round_id>\n" +
+          "  node workspace-lifecycle.mjs init-judge            <project_root> <round_id> [--generated]\n" +
           "  node workspace-lifecycle.mjs snapshot-spec         <project_root> <round_id>\n" +
           "  node workspace-lifecycle.mjs restore-spec          <project_root> <round_id>\n" +
           "  node workspace-lifecycle.mjs verify-integrity      <project_root>"

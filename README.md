@@ -11,7 +11,7 @@ Load [autobench-super](skills/autobench-super/SKILL.md) in PenguinHarness. Descr
 | Goal | What to provide | What you get |
 |---|---|---|
 | Plan | A capability and constraints | Proposed workflow and cost estimate |
-| Generate | Seed material or permission to discover sources | Harbor tasks and calibration results |
+| Generate | Seed material or permission to discover sources | Harbor tasks, a runnable [Evaluation](skills/autobench-pipeline/references/00-global-rules.md#evaluation) command and separate calibration results |
 | Evaluate | An existing frozen benchmark and assessment scope | Independent report under the selected Judge revision |
 | Generate and evaluate | Generation and assessment goals, plus the requested rounds | Versioned releases, reports and a comparison |
 
@@ -22,6 +22,7 @@ You can restrict mining to a fixed collection, supply links as starting points o
 | Question | Start here |
 |---|---|
 | Who decides what to fix after review? | [Meta's decision table](skills/autobench-meta/SKILL.md#act-on-review-findings) |
+| How do I run a task? | [Evaluation](skills/autobench-pipeline/references/00-global-rules.md#evaluation) · [Evaluation conditions](skills/autobench-super/references/contracts.md#evaluation-conditions) |
 | How are tasks built? | [Pipeline stage index](skills/autobench-pipeline/SKILL.md#find-the-right-stage) · [Harbor task layout](skills/autobench-pipeline/references/00-global-rules.md#harbor-task) |
 | How do we catch grading errors? | [Oracle and verifier](skills/autobench-pipeline/references/04-rubric-verifier.md) · [Independent review and calibration](skills/autobench-pipeline/references/05-review-calibrate.md) |
 | Why did this particular task or round change? | [Run files and logs](skills/autobench-super/references/contracts.md#where-to-inspect-a-run) · [Revision policy](skills/autobench-meta/references/evolution-policy.md) |
@@ -31,13 +32,15 @@ The plugin ships the starter spec. Each new project gets its own copy in `.autob
 
 ## Before publication
 
-Workers run one pilot before expanding to parallel tasks. A fresh Reviewer checks each revision. Meta decides whether to repair a draft, change the method for a group of tasks or accept a documented limitation.
+During Auto Research, Meta designs the tasks and prepares Evaluation in `evaluation/`. Production trials, internal calibration and external Judge attempts all run the same command with the same per-attempt limits. Evaluation defines what counts as a turn, when the clock starts and what stops a run. The number of independent attempts can differ between calibration and Judge.
+
+Workers test the command on the pilot. A fresh Reviewer checks each revision. Meta decides whether to repair a draft, change the method for a group of tasks or accept a documented limitation.
 
 ![Internal review and Meta's repair decisions](docs/assets/pipeline-loop.svg)
 
 ## After publication
 
-The [same Super Agent](skills/autobench-super/SKILL.md#3-coordinate-evaluation) schedules independent evaluation when requested. It reads the README and Skill from [Benchmark Judge](https://github.com/Saigyouji-Yuyuko1000/benchmark-judge) at that point. Use the requested PR, branch or commit, otherwise the default branch. Only authorized results go back to Meta for the next round. The evaluated bundle remains frozen.
+The release pairs `harbor_tasks/` with the tested `evaluation/` directory. When requested, the [same Super Agent](skills/autobench-super/SKILL.md#3-coordinate-evaluation) schedules an independent review following [Benchmark Judge](https://github.com/Saigyouji-Yuyuko1000/benchmark-judge). Judge collects fresh attempts through the published entry point. Super checks the actual conditions before expanding the batch. Only authorized findings go back to Meta for the next round. The evaluated bundle remains frozen.
 
 <details>
 <summary>Evaluation, isolation and reporting</summary>

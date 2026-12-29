@@ -265,6 +265,7 @@ test("6. Existing v3 workspaces keep their policy, setup sessions and public tra
   assert.throws(() => call("init-judge", "v0"), /nonempty/);
   fs.mkdirSync(path.join(tasks, "first-task"));
   const first = call("init-judge", "v0");
+  assert.equal(first.evaluation_dir, null);
   const trace = path.join(first.public_traces_dir, "trace.json");
   fs.writeFileSync(trace, "{}");
   const fresh = call("init-judge", "v0");
@@ -319,4 +320,38 @@ test("8. Meta can read current review findings and record a decision without edi
   assert.deepEqual(resumed.recommended_meta_review_mounts, pilot.recommended_meta_review_mounts);
   assert.equal(JSON.parse(fs.readFileSync(path.join(log, "finding.json"), "utf8")).revision, 1);
   assert.equal(call("verify-integrity").ok, true);
+});
+
+test("9. Judge receives the read-only Evaluation configuration used for calibration", (t) => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "autobench-evaluation-"));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const call = (action, ...args) => JSON.parse(execFileSync("node", [WS_SCRIPT, action, root, ...args],
+    { encoding: "utf8", stdio: "pipe" }));
+  call("init-project", path.join(ROOT, "skills/autobench-pipeline/references"));
+  const pilot = call("init-meta-round", "v0");
+  const dir = pilot.evaluation_dir;
+  const release = path.join(pilot.pipeline_workspace, "published_benchmark");
+  assert.equal(dir, path.join(release, "evaluation"));
+  assert.ok(pilot.recommended_meta_design_mounts.includes(`${dir}:${dir}:rw`));
+  assert.ok(!pilot.recommended_meta_design_mounts.includes(`${release}:${release}:rw`));
+  assert.ok(pilot.recommended_pipeline_run_mounts.includes(`${dir}:${dir}:ro`));
+  fs.mkdirSync(path.join(release, "harbor_tasks", "pilot"), { recursive: true });
+  assert.throws(() => call("init-judge", "v0", "--generated"), /Evaluation command in evaluation\//);
+  fs.rmdirSync(dir);
+  assert.throws(() => call("init-judge", "v0", "--generated"), /Evaluation command in evaluation\//);
+  fs.mkdirSync(dir);
+  const config = { reasoning_level: "max", max_turns: 12, timeout_sec: 900 };
+  fs.writeFileSync(path.join(dir, "config.json"), JSON.stringify(config));
+  const readConfig = (round) => JSON.parse(fs.readFileSync(path.join(round.evaluation_dir, "config.json"), "utf8"));
+
+  const judge = call("init-judge", "v0", "--generated");
+  assert.equal(judge.evaluation_dir, dir);
+  assert.deepEqual(readConfig(judge), config);
+  assert.ok(judge.recommended_docker_mounts.includes(`${release}:${release}:ro`));
+  assert.ok(!judge.recommended_docker_mounts.some((m) => m.includes("pipeline_scripts")));
+  const next = call("init-meta-round", "v1");
+  assert.notEqual(next.evaluation_dir, dir);
+  assert.deepEqual(fs.readdirSync(next.evaluation_dir), []);
+  const resumed = call("init-meta-round", "v0");
+  assert.deepEqual(readConfig(resumed), config);
 });
