@@ -1,14 +1,17 @@
-# 00 · Shared rules
+# 00 · Global rules
 
-This file stays fixed for the project. Meta adapts stages 01–05 and the workers execute a read-only revision. Keep each round's new synthesis artifacts under `workspaces/pipeline/v<t>/` within `.autobench/`. Treat earlier rounds as read-only.
+These principles apply to every benchmark AutoBench generates. Meta and workers read them when adapting the method to a project.
 
-Run every production and evaluation model at `max` reasoning, including independent reviewers, nested sessions and retries. Check request metadata. If `max` is unavailable or unverified, pause the affected work and notify Meta.
+- **Project scope.** Super records the user's goal, permitted inputs and explicit constraints in `workspaces/super/run_config.yaml`. Pass each role the parts it needs.
+- **Auto Research.** Within that scope, Meta adapts stages 01–05, prepares the scripts and designs Evaluation. Workers use the approved revision read-only. Send findings to Meta for changes.
 
-## What the task measures
+Paths are relative to `.autobench/`. Keep new synthesis artifacts in `workspaces/pipeline/v<t>/` and earlier rounds read-only.
 
-**What must the solver decide independently to demonstrate the target capability?** Make the goal clear and leave those decisions open. Preserve this principle in both the writing and review instructions when adapting the pipeline.
+## Task quality
 
-Check the Oracle against independent evidence. Have a fresh reviewer assess each revision. Send review and calibration findings, including evidence from successful attempts, to Meta.
+- **Preserve the decision being tested.** Explain the goal and required outcome. Leave the solver to make the decisions that demonstrate the target capability. Check both the instruction and the public materials for shortcuts.
+- **Establish correctness.** Check the Oracle against independent evidence. Test the verifier with correct and incorrect submissions. Every scored requirement must follow from the public task.
+- **Review independently.** Give each revision to a fresh reviewer. Report review and calibration findings to Meta, including evidence from successful attempts.
 
 ## Harbor task
 
@@ -24,12 +27,26 @@ Every released task must run under Harbor 1.0 and include these files.
 
 ## Evaluation
 
-Evaluation defines how to run and score one solver attempt. Ship its command, configuration, dependencies and any required adapter in `evaluation/` alongside `harbor_tasks/`. Document how to run a single task with a chosen model and a fresh output directory using the release alone.
+Ship the command, configuration, dependencies and any adapter in `evaluation/` alongside `harbor_tasks/`. Document how to run one task with a chosen model and a fresh output directory from the release alone.
 
-**Use Meta's budget.** Meta defines turn counting, timeouts, retries and any open limits in Evaluation during Auto Research. Use the same command and per-attempt rules for production trials, calibration and official Judge attempts across comparable rounds. For example, a rejected tool request must count the same way at every stage. If a tool imposes an extra limit, report it to Meta before continuing.
+### Conditions shared by every attempt
 
-**Check what actually runs.** Start each solver in a fresh task environment with the agreed tools and `max` reasoning. Enforce the limits in the runner or its runtime. A client that stops waiting may leave the solver running. Confirm the solver has stopped before grading. Return the submission or resulting state, score, effective limits, usage, stop reason and observable actions. Store run outputs outside the release.
+| Rule | What it requires |
+|---|---|
+| Reasoning | Use `max` throughout production and evaluation, including reviewers, nested sessions and retries. Verify actual request settings. If unavailable or unverified, pause affected work and tell Meta during production or Super during external evaluation. |
+| Execution | Start a fresh Docker task container for every attempt and retry. Run the entire PenguinHarness solver inside it with fresh state, including the CLI, server, native tools and any subagents. Never send the workspace or tool calls to a host solver or connect to a host Penguin server. |
+| Comparability | Production trials, internal calibration and external Judge use the same tested command, tools and per-attempt rules. Keep these conditions fixed across comparable rounds. |
+
+### What Meta decides
+
+During Auto Research, Meta chooses the task workflow, tool access, turn counting, limits, retries and stopping rules within the user's constraints. Put these settings in the configuration the runner consumes. If an underlying tool silently adds a limit, report it to Meta before continuing.
+
+### What to verify
+
+Check that the runtime enforces the declared conditions. A client timeout can leave the solver running. Confirm that the solver and subagents have stopped before passing the submission or resulting state to an isolated verifier. Record the container ID, score, effective limits, usage, stop reason and observable actions alongside the result. Keep run outputs outside the release.
 
 ## Visibility
 
-Solvers receive the instruction and task environment. Keep solutions, hidden tests, private evidence, grading logs and credentials out of both. Check public files, history, examples and comments for leaked answers or copies of private checks.
+Give the solver `instruction.md` verbatim, the original public task environment and authorized services. Check files, Git history, examples and comments for leaked answers or hidden tests. Never preprocess the inputs or add summaries, previews, hints or intermediate results during dispatch.
+
+Keep `solution/`, `tests/`, private evidence, grading logs, other sessions, the synthesis workspace and the host Docker socket inaccessible throughout solving. Provide model access without exposing reusable credentials.

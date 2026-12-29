@@ -10,10 +10,12 @@ Run the [lifecycle helper](../scripts/workspace-lifecycle.mjs) from the trusted 
 |---|---|---|
 | New project | `init-project "$ROOT" "$S/../autobench-pipeline/references"` | Copy the starter once. Resume an existing project with its original manifest. |
 | Each synthesis round | `init-meta-round "$ROOT" "$ROUND"` | Prepare both workspaces and apply the appropriate mounts below. |
-| Meta requests an earlier base | `restore-spec "$ROOT" "$BASE"` | Restore the chosen Markdown stages before editing. Stage 00 stays fixed. |
+| Meta requests an earlier base | `restore-spec "$ROOT" "$BASE"` | Restore the chosen stages 01–05. Leave project-wide rules in place. |
 | Before publication | `verify-integrity "$ROOT"`, then `snapshot-spec "$ROOT" "$ROUND"` | Record task hashes, image digests and inventory. Archive `harbor_tasks/` and the tested `evaluation/` directory together in `archive/published/v<t>/`. |
 | After the first release is calibrated, before external assessment | `freeze-judge-protocol "$ROOT"` | Super records the [verified conditions](contracts.md#evaluation-conditions) from Evaluation in `.autobench/judge_protocol.md`. For a supplied benchmark, use its existing conditions. Freeze once and pass the same file read-only to each Judge. |
 | External evaluation of a generated release | `init-judge "$ROOT" "$ROUND" --generated` | Require `evaluation/` alongside `harbor_tasks/`. Omit `--generated` for a supplied benchmark. Record the Judge revision, scope and run identifiers. Verify integrity again on return. |
+
+The helper lists edits to the global rules or comparison protocol under `changes`. Super judges their impact from the actual run settings. Continue after wording or formatting edits. If a change affects how a task is solved or judged, keep the affected results separate and follow the [evaluation conditions](contracts.md#evaluation-conditions). A missing or unusable document still needs repair.
 
 ## Access by phase
 
@@ -26,7 +28,7 @@ The helper suggests mounts. Super enforces them in Docker or Harbor. Supply auth
 | Meta reviews findings | Current spec, scripts and `stage_logs/review_calibration/` | Current Meta directory for decisions |
 | Independent Reviewer | Scoped current task materials from stage 05 | Its own review output |
 | External Judge | Frozen bundle and any agreed policy | Fresh `workspaces/judge/v<t>_<uid>/` |
-| Solver | Public instruction and task image | Its own disposable workspace |
+| Solver for a generated task | Public instruction and task image | Fresh Docker container running the full PenguinHarness solver |
 
 Use the phase-specific plans from `init-meta-round` in the order needed. Select `recommended_meta_design_mounts` for design, `recommended_pipeline_run_mounts` for execution and `recommended_meta_review_mounts` for feedback. Meta prepares Evaluation in `evaluation_dir`. Workers use that directory read-only and keep results outside the bundle.
 
@@ -38,9 +40,16 @@ For a shared revision, switch Meta back to design access after readers of the ol
 
 For a generated benchmark, use the calibrated entry point in the returned `evaluation_dir`. If it is missing or unusable, stop the handoff and report the release defect to Meta. Do not substitute another runner.
 
-Ask Judge to run only the pilot first. Cover distinct solver configurations, including the models shared with calibration. Check the final prompt and attachments against the published inputs. Write fresh results to the Judge workspace.
+Dispatch a pilot covering each distinct solver configuration, including models shared with calibration. Judge writes new results in its own workspace. For generated benchmarks, compare the pilot with [internal calibration](../../autobench-pipeline/references/05-review-calibrate.md#calibrate-with-real-attempts) and the frozen protocol.
 
-Super compares launch records and authorized session evidence with the calibrated command and settings. Check the actual workspace, tools, turn counting, timeouts and stopping behavior against Evaluation and the frozen protocol. Confirm who holds each review role. Check solver and review request metadata for `max`, including retries, as each role starts. A configured default alone cannot confirm the effort used. Release the batch in a separate dispatch once the conditions match. A solver may leave a tool unused or answer incorrectly.
+| Evidence | What Super checks |
+|---|---|
+| Final prompt and attachments | The solver received the published task verbatim and only its public inputs. |
+| Container mounts, processes and tool records | Each generated attempt ran the full PenguinHarness solver in its own Docker container. The server and native tools ran there. Private files stayed inaccessible. |
+| Launch and session records | The command, workspace, tools, turn counting, timeouts and stopping behavior matched Evaluation. A solver may leave a tool unused or answer incorrectly. |
+| Request metadata and review assignments | Each solver and reviewer used `max`, including retries. Check each role as it starts. Confirm who actually performed it. |
+
+Release the batch in a separate dispatch only when the conditions match. A configuration file alone cannot establish what ran.
 
 If a wait expires, follow the original session while it is running. Keep the agreed reasoning level and budget on retries. Correct any mismatch before expanding the batch. On return, check for changes across the batch. Record deviations and missing evidence alongside the scores. Keep affected results out of comparisons until verified.
 
