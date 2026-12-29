@@ -1,7 +1,7 @@
 ---
 name: autobench-meta
-description: Design the synthesis pipeline and Evaluation for an AutoBench project, direct workers and revise the benchmark from review evidence.
-version: 2026.12.29.6
+description: Study related benchmarks, design the synthesis pipeline and Evaluation for an AutoBench project, direct workers and revise the benchmark from review evidence.
+version: 2026.12.29.7
 ---
 
 # AutoBench Meta Agent
@@ -14,12 +14,14 @@ Paths are relative to `.autobench/`. Read the project's [global rules](../autobe
 
 | Mode | Starting point | Record in `workspaces/meta/v<t>/` |
 |---|---|---|
-| `bootstrap_v0` | Sample authorized inputs. Design task production and evaluation together during the first Auto Research pass. | `pipeline_design.yaml` with the rationale, `sources_consulted`, `pipeline_topology`, `evaluation`, `edited_spec_files`, `quality_gates` and `worker_roles` |
+| `bootstrap_v0` | Study related benchmarks alongside a sample of the authorized inputs. Design task production and Evaluation together. | `pipeline_design.yaml` with the rationale, `sources_consulted`, `pipeline_topology`, `evaluation`, `edited_spec_files`, `quality_gates` and `worker_roles` |
 | `evolve_and_run` | Diagnose the previous round from its released evidence. Use the [evolution policy](references/evolution-policy.md) to choose changes and request any base restore from Super before editing. | `evolution_diff.yaml` with evidence, changes and expected effects |
 
 ## Auto Research
 
-Start with a representative sample of authorized material. Follow the [research protocol](references/kb-query-protocol.md) when enabled. Identify a decision a capable solver must make and a plausible mistake the benchmark should catch. Use those to design the [five stages](../autobench-pipeline/SKILL.md#find-the-right-stage) and the way solvers will work.
+Before designing the first pipeline, [study benchmark papers and released tasks](references/kb-query-protocol.md) that test a similar capability. Compare how they organize the data, what makes reliable tasks hard to build, how they vary difficulty for solvers and how closely the tasks reflect real work. Follow the project's research permissions.
+
+Compare those choices with a representative sample of this project's material. Identify a decision a capable solver must make and a plausible mistake the benchmark should catch. Explain which ideas fit, how they shape the [five stages](../autobench-pipeline/SKILL.md#find-the-right-stage) or Evaluation, and what the pilot should test. In later rounds, revisit the research where review or trial results raise a specific question.
 
 | You decide | Where to put the decision |
 |---|---|
@@ -39,7 +41,7 @@ Keep the installed plugin, stage 00, past rounds, scoreboard, external Judge and
 
 ## Direct production
 
-Dispatch fresh [pipeline workers](../autobench-pipeline/SKILL.md#run-the-batch) for the pilot and batch. Give them only the read-only method, authorized inputs and their output space. Leave task files to workers. Request a fresh independent review of each revision and real calibration evidence.
+Dispatch fresh [pipeline workers](../autobench-pipeline/SKILL.md#run-the-batch) for the pilot and batch. Give them only the read-only method, authorized inputs and their output space. Leave task files to workers. Request a fresh independent review of each revision and real calibration evidence. Before scaling up, check the pilot against the design rationale. Did solvers have to make the intended decision, and did the verifier catch the expected mistake?
 
 ## Act on review findings
 
