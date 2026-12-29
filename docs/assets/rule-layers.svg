@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="476" viewBox="0 0 1080 476" role="img" aria-labelledby="title desc" lang="zh-CN">
+  <title id="title">AutoBench 的三层规则</title>
+  <desc id="desc">全局规则统一任务和评测要求。用户确定项目范围，Super 记录约束。Meta 在 Auto Research 阶段设计出题和答题方法。以单题时限为例，用户没有指定时，Meta 可根据试跑决定是否需要限时。内部校准和外部评测沿用相同设置。</desc>
+  <defs>
+    <style>
+      text { font-family: system-ui, "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif; font-size: 17px; fill: #304665 }
+      .title { font-size: 26px; font-weight: 700; fill: #102c54 }
+      .col { font-size: 15px; font-weight: 600; fill: #526986 }
+      .layer { font-size: 20px; font-weight: 700; fill: #153765 }
+      .owner { font-size: 14px; font-weight: 500; fill: #526986 }
+      .icon { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round }
+      .rule { stroke: #d9e3ee; stroke-width: 1 }
+    </style>
+  </defs>
+  <rect x=".5" y=".5" width="1079" height="475" rx="16" fill="#fff" stroke="#ccdaeb"/>
+  <text x="34" y="48" class="title">AutoBench 的三层规则</text>
+  <path class="rule" d="M34 69H1046"/>
+  <rect x="643" y="83" width="407" height="307" rx="10" fill="#f3f7ff"/>
+  <text class="col" x="34" y="111">谁来决定</text>
+  <text class="col" x="292" y="111">决定什么</text>
+  <g transform="translate(666 97)" class="icon" color="#255abe">
+    <circle cx="9" cy="8" r="8"/><path d="M9 3.5V8l3.5 2"/>
+  </g>
+  <text class="col" x="695" y="111" style="fill:#2458b4">以单题限时为例</text>
+
+  <g transform="translate(0 164)">
+    <rect x="34" y="-23" width="46" height="46" rx="12" fill="#e9effa"/>
+    <g transform="translate(45 -12)" class="icon" color="#234b88">
+      <rect x="4" y="10" width="16" height="12" rx="2.5"/><path d="M7 10V7a5 5 0 0 1 10 0v3M12 15v2"/>
+    </g>
+    <text x="96" y="-3" class="layer">全局规则</text>
+    <text x="96" y="21" class="owner">AutoBench</text>
+    <text x="292" y="-5">每道题都有经过验证的正确解。</text>
+    <text x="292" y="22">完整的 Penguin 在独立容器内答题。</text>
+    <text x="666" y="-5">每道题在内部校准和外部评测时，</text>
+    <text x="666" y="22">必须给答题模型相同的时间。</text>
+  </g>
+  <path class="rule" d="M34 209H1046"/>
+  <g transform="translate(0 254)">
+    <rect x="34" y="-23" width="46" height="46" rx="12" fill="#eaf2ff"/>
+    <g transform="translate(45 -12)" class="icon" color="#285fc4">
+      <path d="M8 4H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-3"/>
+      <rect x="8" y="2" width="8" height="5" rx="1.5"/><path d="M8 14l3 3 5-6"/>
+    </g>
+    <text x="96" y="-3" class="layer">项目要求</text>
+    <text x="96" y="21" class="owner">用户提出，Super 记录</text>
+    <text x="292" y="-5">这次要测什么能力、能用哪些数据、</text>
+    <text x="292" y="22">出多少题、做几轮实验。</text>
+    <text x="666" y="-5">假设用户只要求做三轮实验，</text>
+    <text x="666" y="22">Super 就记录轮数，把单题限时留空。</text>
+  </g>
+  <path class="rule" d="M34 299H1046"/>
+  <g transform="translate(0 344)">
+    <rect x="34" y="-23" width="46" height="46" rx="12" fill="#e1f6f1"/>
+    <g transform="translate(45 -12)" class="icon" color="#08796b">
+      <circle cx="12" cy="12" r="10"/><path d="M17 7l-3 7-7 3 3-7Z"/>
+    </g>
+    <text x="96" y="-3" class="layer">自主设计</text>
+    <text x="96" y="21" class="owner">Meta · Auto Research</text>
+    <text x="292" y="-5">研究真实任务，设计出题方法、</text>
+    <text x="292" y="22">评分器和配套的 Evaluation。</text>
+    <text x="666" y="-5">Meta 选几道有代表性的题试跑，</text>
+    <text x="666" y="22">再决定是否要限时，以及给多长时间。</text>
+  </g>
+  <rect x="30" y="406" width="1020" height="50" rx="10" fill="#12345e"/>
+  <text x="53" y="438" style="fill:#fff;font-weight:650">跨轮比较</text>
+  <path d="M152 420V442" stroke="#7192b9"/>
+  <text x="177" y="438" style="fill:#f7fbff">Meta 可以根据反馈改题。为了比较改动的效果，Super 会固定答题条件和评审分工。</text>
+</svg>

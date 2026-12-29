@@ -2,32 +2,33 @@
 
 ## Run configuration
 
-Write `.autobench/workspaces/super/run_config.yaml` from the user's request. Accept free-form inputs. No user-written manifest is required.
+Super translates the user's request into `.autobench/workspaces/super/run_config.yaml`. Accept free-form requests. Apply the [global rules](../../autobench-pipeline/references/00-global-rules.md) and leave open design choices to Meta.
 
-| Field | Value |
-|---|---|
-| `schema_version`, `dataset_name` | Configuration version and dataset identifier |
-| `domain`, `task_goal`, `target_count` | Capability, intended use and size |
-| `seed_inputs`, `seed_notes`, `cutoff_date` | Starting material, scope for discovering more, access and revision limits |
-| `enable_external_kb`, `kb_endpoint` | [Method research](../../autobench-meta/references/kb-query-protocol.md), enabled by default, and KB location |
-| `generation`, `calibration_models` or `calibration_model` | Models, independent attempts and authorized tools |
-| `budget` | Overall resource constraints and any solver limits explicitly requested by the user. Omit unspecified limits for Meta to design during Auto Research. |
-| `reasoning_level` | `max` for every model in production and evaluation, including subagents and retries |
-| `round_limit` | Last synthesis round, counting from `v0`. This only controls how many benchmark versions to produce. |
-| `isolation` | Docker and Harbor settings, including any reserved held-out directory |
-| `evaluation` | Scope, intended use, optional Judge revision and user constraints |
+| Source | Fields | What to record |
+|---|---|---|
+| Project | `schema_version`, `dataset_name` | Configuration version and identifier |
+| User goal | `domain`, `task_goal`, `target_count` | Capability, intended use and size |
+| Source permissions | `seed_inputs`, `seed_notes`, `cutoff_date` | Starting material, discovery permissions and revision limits |
+| Method research | `enable_external_kb`, `kb_endpoint` | [Research settings](../../autobench-meta/references/kb-query-protocol.md), enabled by default |
+| Run scope | `generation`, `calibration_models` or `calibration_model`, `evaluation` | Models, independent attempts, authorized tools, assessment scope and optional Judge revision |
+| Run limits | `round_limit`, `budget` | Last synthesis round counting from `v0`, overall resources and any explicit user limits on a solver attempt |
+| Global rules | `reasoning_level`, `isolation` | `max`, Docker and Harbor settings, including any reserved held-out directory |
 
-Carry `seed_notes` into every round. A fixed collection stays closed. If the user invites discovery, miners may choose original sources even with no initial files. Share only authorized inputs with each role. Keep credentials and private source paths out of the release.
+Carry `seed_notes` into every round. A fixed collection stays closed. When discovery is authorized, miners may find original sources even without seed files. Keep credentials and private source paths out of the release.
+
+**Leave unspecified solver limits unset.** A request for three benchmark versions sets the round count. It says nothing about the time, turns or tool calls available to solve one task. Meta decides those during Auto Research.
 
 ## Evaluation conditions
 
-Use the benchmark's [Evaluation](../../autobench-pipeline/references/00-global-rules.md#evaluation) from the first production trial through external assessment. Record the tested command and its effective settings in the frozen protocol. Every solver gets the same turn counting, time limits, tools and retry policy for a given task across stages and comparable rounds. Judge must use the published settings without local overrides.
+After calibration, Super records the tested [Evaluation](../../autobench-pipeline/references/00-global-rules.md#evaluation) in `judge_protocol.md`. Use the conditions of the first external assessment as the baseline for comparison.
 
-Keep the number of synthesis rounds, time spent building and reviewing tasks, and the number of independent attempts separate from the solver budget. Calibration and Judge may use different model panels and repeat counts within scope. These choices never change how much time or how many turns one attempt gets.
+| Source | Keep fixed for the comparison |
+|---|---|
+| Global rules | `max` for solvers and all review roles, including replacement reviewers and retries. Confirm actual effort per request. Never lower it to meet a timeout. |
+| Tested Evaluation | Command, container setup, original inputs for each task, tools, network access, submission format, turn counting, time limits and retry policy. Judge runs it without local overrides. |
+| Assessment plan | Judge revision, solver panel, repeat counts and model assignments for initial review, verification and arbitration. |
 
-- **Reasoning.** Set `max` explicitly for calibration, official answers, initial review, verification, arbitration and replacement reviewers. Record the model and effective effort for each attempt. If a runner cannot honor or confirm `max`, pause the affected work and report the mismatch. Never lower effort to fit a timeout or retry.
-- **Solver experience.** Give the solver `instruction.md` verbatim and the original workspace, files, tools, network access and submission format. Keep solutions and tests hidden. Do not preprocess inputs or add previews, summaries, hints or intermediate results.
-- **Comparable rounds.** Keep the Judge revision, solver models, repeat counts, reasoning levels, time and retry policies, and model assignments for initial review, verification and arbitration stable. The tasks and their published materials can change each round.
+Calibration and Judge may use different model panels or repeat counts. For a given task, one attempt gets the same conditions in both stages. Meta may revise the tasks in a later round. If the way solvers work changes, [recalibrate affected tasks and report separately](../../autobench-meta/references/evolution-policy.md#choose-a-revision).
 
 ## Where to inspect a run
 
@@ -35,6 +36,8 @@ Paths are relative to `.autobench/`. Replace `v<t>` with the round identifier, s
 
 | Question | Look here |
 |---|---|
+| What did the user request? | `workspaces/super/run_config.yaml` |
+| What was fixed for the external comparison? | `judge_protocol.md` after calibration |
 | Which rules did this run use? | `spec/current/` for active work, `archive/snapshots/spec_v<t>/` for a completed round and `spec_starter/` in the same snapshots directory for the initial copy |
 | What did Meta decide? | `workspaces/meta/v<t>/pipeline_design.yaml` in the first round or `evolution_diff.yaml` later |
 | What inputs and code produced the tasks? | `workspaces/pipeline/v<t>/workspace/` and `pipeline_scripts/` |

@@ -205,7 +205,8 @@ function initJudge(projectRoot, roundId, source) {
   if (source && source !== "--generated") throw new Error(`Unknown init-judge option: ${source}`);
   const root = path.resolve(projectRoot);
   const manifest = JSON.parse(fs.readFileSync(path.join(root, ".autobench", "integrity_manifest.json"), "utf8"));
-  if (!verifyIntegrity(root).ok) {
+  const integrity = verifyIntegrity(root);
+  if (!integrity.ok) {
     throw new Error("Project integrity check failed before Judge handoff");
   }
   const judgeBase = path.join(root, ".autobench", "workspaces", "judge");
@@ -245,6 +246,7 @@ function initJudge(projectRoot, roundId, source) {
   return {
     ok: true,
     action: "init-judge",
+    changes: integrity.changes,
     round_id: roundId,
     judge_workspace: judgeWs,
     judge_env_dir: judgeEnv,
@@ -309,7 +311,7 @@ function restoreSpec(projectRoot, roundId) {
   const restored = [];
   for (const entry of fs.readdirSync(snapDir, { withFileTypes: true })) {
     if (!entry.isFile() || !entry.name.endsWith(".md")) continue;
-    if (entry.name.toLowerCase() === "00-global-rules.md") continue; // Never overwrite immutable global rules
+    if (entry.name.toLowerCase() === "00-global-rules.md") continue; // Restoring a method leaves project-wide rules alone.
     fs.copyFileSync(path.join(snapDir, entry.name), path.join(specCurrent, entry.name));
     restored.push(entry.name);
   }
@@ -335,7 +337,7 @@ function freezeJudgeProtocol(projectRoot, protocolPath) {
   }
   const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
   if (manifest.judge_protocol_sha256) {
-    throw new Error("Protocol already frozen. Start a new project to change it.");
+    throw new Error("Protocol already frozen. Keep the original comparison baseline.");
   }
   manifest.judge_protocol_path = target;
   manifest.judge_protocol_sha256 = sha256File(target);
@@ -358,33 +360,32 @@ function verifyIntegrity(projectRoot) {
   }
   const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
   const violations = [];
+  const changes = [];
   // Version 3 also recorded the retired local Judge. Its shared rules and policy still apply.
   if (![3, 4].includes(manifest.schema_version)) {
     violations.push({ target: "integrity_manifest.json", reason: "unsupported schema version" });
   }
 
-  if (manifest.global_rules_sha256) {
-    if (!fs.existsSync(manifest.global_rules_path)) {
-      violations.push({ target: "00-global-rules.md", reason: "deleted" });
-    } else {
-      const actual = sha256File(manifest.global_rules_path);
-      if (actual !== manifest.global_rules_sha256) {
-        violations.push({ target: "00-global-rules.md", reason: "modified" });
-      }
-    }
-  }
-
-  if (manifest.judge_protocol_sha256) {
-    if (!manifest.judge_protocol_path || !fs.existsSync(manifest.judge_protocol_path)) {
-      violations.push({ target: "judge_protocol.md", reason: "deleted" });
-    } else if (sha256File(manifest.judge_protocol_path) !== manifest.judge_protocol_sha256) {
-      violations.push({ target: "judge_protocol.md", reason: "modified" });
+  // Super compares the effective conditions. A document edit alone needn't stop a run.
+  for (const [target, file, baseline] of [
+    ["00-global-rules.md", manifest.global_rules_path, manifest.global_rules_sha256],
+    ["judge_protocol.md", manifest.judge_protocol_path, manifest.judge_protocol_sha256],
+  ]) {
+    if (!baseline) continue;
+    const stat = file && fs.lstatSync(file, { throwIfNoEntry: false });
+    if (!stat) {
+      violations.push({ target, reason: "deleted" });
+    } else if (!stat.isFile() || stat.size === 0) {
+      violations.push({ target, reason: "expected a nonempty document" });
+    } else if (sha256File(file) !== baseline) {
+      changes.push({ target, reason: "modified" });
     }
   }
 
   return {
     ok: violations.length === 0,
     action: "verify-integrity",
+    changes,
     violations,
   };
 }

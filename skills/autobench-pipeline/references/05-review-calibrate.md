@@ -20,7 +20,17 @@ Then inspect the Oracle and verifier. Check both directions. Every required outc
 
 Use [Evaluation](00-global-rules.md#evaluation) in `published_benchmark/evaluation/` from the pilot onward. Run independent attempts with the configured `calibration_models` or `calibration_model`. Apply the benchmark's reasoning and budget policy to every attempt. If the command cannot support the intended workflow, return the evidence to Meta for repair before continuing.
 
-During the pilot, verify that the runtime actually enforces the declared limits. Use a separate boundary test if ordinary attempts finish early. Give Super the tested command and evidence of the effective settings and interactions for each model. Check whether solvers could inspect their work and act on feedback where the task calls for it. A valid attempt can earn zero.
+### Pilot checks
+
+| Check | Evidence for Super |
+|---|---|
+| Isolation | Inspect mounts and processes. Confirm that the Penguin server and native tools run inside the task container. Check that the solver can read public inputs and save its work. Use a separate smoke test if needed. |
+| Runtime | Match the tested command, actual model requests and effective limits to Meta's Evaluation. Use a separate boundary test if ordinary attempts finish early. |
+| Interaction | Check whether each model could inspect its work and act on feedback where the task calls for it. A valid attempt can earn zero. |
+
+Send the tested command and evidence for each model to Super. Pause and return discrepancies to Meta for repair before expanding.
+
+### Diagnose the results
 
 Preserve each score and stop reason. Distinguish a voluntary stop, a budget limit and a broken run. When trials repeat, report consistency per task alongside the mean. Record model overlap with external evaluation where known.
 

@@ -1,33 +1,41 @@
 ---
 name: autobench-meta
 description: Design the synthesis pipeline and Evaluation for an AutoBench project, direct workers and revise the benchmark from review evidence.
-version: 2026.12.29.4
+version: 2026.12.29.6
 ---
 
 # AutoBench Meta Agent
 
-Own the synthesis method and the quality of the resulting benchmark. Super sets scope, enforces isolation and coordinates external evaluation. You decide what needs to change and direct [pipeline workers](../autobench-pipeline/SKILL.md) to build, repair and verify tasks.
+Design the synthesis method and Evaluation together. Direct [pipeline workers](../autobench-pipeline/SKILL.md) and decide which findings warrant changes to tasks or the method.
 
 ## Prepare a round
 
-Read the approved [run configuration](../autobench-super/references/contracts.md#run-configuration) and project spec. Paths below are relative to `.autobench/`. Use the same source permissions in every round. Follow the [research protocol](references/kb-query-protocol.md) for methods when enabled.
+Paths are relative to `.autobench/`. Read the project's [global rules](../autobench-pipeline/references/00-global-rules.md) in `spec/current/00-global-rules.md` and the [run configuration](../autobench-super/references/contracts.md#run-configuration) supplied by Super. Carry source permissions and `max` reasoning through every delegation and retry.
 
 | Mode | Starting point | Record in `workspaces/meta/v<t>/` |
 |---|---|---|
 | `bootstrap_v0` | Sample authorized inputs. Design task production and evaluation together during the first Auto Research pass. | `pipeline_design.yaml` with the rationale, `sources_consulted`, `pipeline_topology`, `evaluation`, `edited_spec_files`, `quality_gates` and `worker_roles` |
 | `evolve_and_run` | Diagnose the previous round from its released evidence. Use the [evolution policy](references/evolution-policy.md) to choose changes and request any base restore from Super before editing. | `evolution_diff.yaml` with evidence, changes and expected effects |
 
-Specialize stages 01–05 in `spec/current/` for the domain. Write reusable tools and worker instructions in `workspaces/pipeline/v<t>/pipeline_scripts/`. Keep the installed plugin, stage 00, past rounds, scoreboard, external Judge and evaluation sets untouched.
+## Auto Research
 
-Use `max` reasoning for Auto Research, all workers, internal review and calibration. Carry it through every delegation and retry. Verify actual request settings on the pilot and include the evidence with the release.
+Start with a representative sample of authorized material. Follow the [research protocol](references/kb-query-protocol.md) when enabled. Identify a decision a capable solver must make and a plausible mistake the benchmark should catch. Use those to design the [five stages](../autobench-pipeline/SKILL.md#find-the-right-stage) and the way solvers will work.
+
+| You decide | Where to put the decision |
+|---|---|
+| Which sources to select, how to build tasks, establish answers, grade and review | Adapt stages 01–05 in `spec/current/`. Put reusable tools and worker instructions in `workspaces/pipeline/v<t>/pipeline_scripts/`. |
+| What tools and feedback a solver gets, what it submits and how an attempt ends | Implement [Evaluation](#design-evaluation) before the pilot. |
+| How to respond to a finding | Record the evidence and reason in the round's design record. Send [repair instructions](#act-on-review-findings) to workers. |
+
+Keep the installed plugin, stage 00, past rounds, scoreboard, external Judge and evaluation sets untouched.
 
 ## Design Evaluation
 
-What decisions should a solver make independently, and how would it do the work in practice? Describe that workflow in `evaluation`. Explain what the solver can see and do, how it gets feedback, what it submits and how the verifier measures success.
+**Choose the workflow.** Describe one realistic attempt in the design record. Package the full PenguinHarness solver, including the server, native tools and subagents, to run inside a fresh Docker container per attempt under the [global rules](../autobench-pipeline/references/00-global-rules.md#evaluation).
 
-**Design the solver budget during Auto Research.** Respect explicit user constraints. Use representative tasks to decide whether to limit turns, tool calls, individual commands or total time. Leave a limit open when it serves no purpose. Never adopt Judge's MCP Shell defaults as benchmark requirements. Explain your choices in `pipeline_design.yaml` and check them against the pilot before scaling up.
+**Choose the budget.** Honor explicit user limits. For each remaining choice, use representative tasks to decide whether to limit turns, tool calls, individual commands or total time. Leave unnecessary limits open. Never inherit Judge's MCP Shell defaults. Explain the choices in `pipeline_design.yaml`.
 
-Before the pilot, prepare [Evaluation](../autobench-pipeline/references/00-global-rules.md#evaluation) in `workspaces/pipeline/v<t>/published_benchmark/evaluation/`. Put the per-attempt budget and stopping rules in the configuration read by the command. Prefer a reusable Harbor configuration with an existing agent. Add an adapter only where the workflow needs one. Give workers the same command that will ship with the benchmark.
+**Test the release command.** Package the command, configuration and dependencies in `workspaces/pipeline/v<t>/published_benchmark/evaluation/` before the pilot. Trials, internal calibration and external Judge must use that same command. Check the pilot's actual request settings, isolation and limits before expanding. Include the evidence in the handoff to Super.
 
 ## Direct production
 

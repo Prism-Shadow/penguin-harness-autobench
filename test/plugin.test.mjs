@@ -145,42 +145,49 @@ test("2. Workspace lifecycle separates Meta Design (:rw spec) from Clean Pipelin
   fs.rmSync(tmp, { recursive: true, force: true });
 });
 
-test("3. Post-round SHA-256 verify-integrity locks 00-global-rules and an optional project policy while allowing 01..05 edits", () => {
+test("3. Super sees document edits without blocking Judge or losing the comparison baseline", (t) => {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "autobench-int-"));
+  t.after(() => fs.rmSync(tmp, { recursive: true, force: true }));
   const bundledSpec = path.join(ROOT, "skills/autobench-pipeline/references");
-
-  const initRes = JSON.parse(
-    execFileSync("node", [WS_SCRIPT, "init-project", tmp, bundledSpec], { encoding: "utf8" })
-  );
-
-  // Freeze the shared policy before the first audit.
+  const call = (action, ...args) => JSON.parse(execFileSync("node", [WS_SCRIPT, action, tmp, ...args],
+    { encoding: "utf8", stdio: "pipe" }));
+  const initRes = call("init-project", bundledSpec);
+  const rulesPath = path.join(initRes.spec_dir, "00-global-rules.md");
   const protocolPath = path.join(tmp, ".autobench", "judge_protocol.md");
   fs.writeFileSync(protocolPath, "# Common evaluation policy\n", "utf8");
-  const freezeRes = JSON.parse(execFileSync("node", [WS_SCRIPT, "freeze-judge-protocol", tmp], { encoding: "utf8" }));
-  assert.equal(freezeRes.ok, true);
+  const freezeRes = call("freeze-judge-protocol");
   assert.match(freezeRes.judge_protocol_sha256, /^[0-9a-f]{64}$/);
+  const baseline = fs.readFileSync(initRes.integrity_manifest, "utf8");
 
-  // Legitimate edit to 01-preprocess.md passes verify-integrity cleanly
-  fs.appendFileSync(path.join(initRes.spec_dir, "01-preprocess.md"), "\n<!-- meta edit -->\n");
-  const cleanCheck = JSON.parse(execFileSync("node", [WS_SCRIPT, "verify-integrity", tmp], { encoding: "utf8" }));
-  assert.equal(cleanCheck.ok, true);
-  assert.deepEqual(cleanCheck.violations, []);
-
-  // Tampering with 00-global-rules.md and a frozen project policy is caught
-  fs.appendFileSync(path.join(initRes.spec_dir, "00-global-rules.md"), "\n# tamper\n");
-  fs.appendFileSync(protocolPath, "\n# tamper\n");
-  let errOut = null;
-  try {
-    execFileSync("node", [WS_SCRIPT, "verify-integrity", tmp], { encoding: "utf8" });
-  } catch (e) {
-    errOut = JSON.parse(e.stdout);
+  for (const file of fs.readdirSync(initRes.spec_dir).filter((name) => /^0[1-5]-/.test(name))) {
+    fs.appendFileSync(path.join(initRes.spec_dir, file), "\n<!-- meta edit -->\n");
   }
-  assert.ok(errOut, "verify-integrity must exit non-zero on tampering");
-  assert.equal(errOut.ok, false);
-  assert.ok(errOut.violations.some((v) => v.target === "00-global-rules.md" && v.reason === "modified"));
-  assert.ok(errOut.violations.some((v) => v.target === "judge_protocol.md" && v.reason === "modified"));
+  assert.deepEqual(call("verify-integrity").changes, []);
 
-  fs.rmSync(tmp, { recursive: true, force: true });
+  fs.appendFileSync(rulesPath, "\n");
+  fs.appendFileSync(protocolPath, "\n## Model assignments\n");
+  const check = call("verify-integrity");
+  assert.equal(check.ok, true);
+  assert.deepEqual(check.violations, []);
+  assert.deepEqual(check.changes, [
+    { target: "00-global-rules.md", reason: "modified" },
+    { target: "judge_protocol.md", reason: "modified" },
+  ]);
+  const round = call("init-meta-round", "v0");
+  fs.mkdirSync(path.join(round.pipeline_workspace, "published_benchmark/harbor_tasks/task"), { recursive: true });
+  fs.writeFileSync(path.join(round.evaluation_dir, "run.sh"), "#!/bin/sh\n");
+  assert.deepEqual(call("init-judge", "v0", "--generated").changes, check.changes);
+  assert.equal(fs.readFileSync(initRes.integrity_manifest, "utf8"), baseline);
+
+  fs.writeFileSync(rulesPath, "");
+  fs.unlinkSync(protocolPath);
+  assert.throws(() => call("verify-integrity"), (error) => {
+    const result = JSON.parse(error.stdout);
+    assert.equal(result.ok, false);
+    assert.deepEqual(result.violations.map(v => v.target), ["00-global-rules.md", "judge_protocol.md"]);
+    return true;
+  });
+  assert.throws(() => call("init-judge", "v0", "--generated"), /integrity check failed/);
 });
 
 test("4. Packaged coordinator links to the external repository without bundling a scorer or a version lock", (t) => {
@@ -273,6 +280,8 @@ test("6. Existing v3 workspaces keep their policy, setup sessions and public tra
   assert.deepEqual(fs.readdirSync(fresh.public_traces_dir), []);
   assert.equal(fs.readFileSync(trace, "utf8"), "{}");
   fs.appendFileSync(policy, "changed");
+  assert.deepEqual(call("init-judge", "v0").changes, [{ target: "judge_protocol.md", reason: "modified" }]);
+  fs.unlinkSync(policy);
   assert.throws(() => call("init-judge", "v0"), /integrity check failed/);
 });
 
