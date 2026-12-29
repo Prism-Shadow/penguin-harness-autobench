@@ -1,55 +1,60 @@
-# AutoBench on PenguinHarness
+# AutoBench
 
-Describe the capability you want to measure and the material an agent may use. AutoBench designs a production pipeline, builds Harbor tasks and delivers a runnable **Evaluation** command. An independent [Benchmark Judge](https://github.com/Saigyouji-Yuyuko1000/benchmark-judge) can assess the release and inform the next round.
+[简体中文](docs/README.zh.md)
 
-## Who decides what?
+AutoBench is a [PenguinHarness](https://github.com/Prism-Shadow/penguin-harness) plugin for building and improving benchmarks for AI agents. Describe the capability you want to measure and the sources AutoBench may use. It finds suitable tasks in those sources, builds an environment and grader for each one, and runs model trials to check what the tasks actually measure.
 
-| Layer | Decisions | Where to look |
+Each release pairs a **Harbor task collection** with **Evaluation**, the command and configuration for running it. You can also ask [Benchmark Judge](https://github.com/Saigyouji-Yuyuko1000/benchmark-judge) to assess the benchmark independently. AutoBench can use those findings to improve both the tasks and the way it creates them.
+
+## What can you build?
+
+| Capability | Source material | Example task |
 |---|---|---|
-| **Global rules** | Every generated task has a verified Oracle, an independent review and a shared way to run it. Each attempt runs the full PenguinHarness solver inside a fresh Docker container. All models use `max` reasoning. | [00 · Global rules](skills/autobench-pipeline/references/00-global-rules.md) |
-| **Project requirements** | The user sets the goal, permitted data, target size and any explicit constraints. Super records them and coordinates the run. | [Run configuration](skills/autobench-super/references/contracts.md#run-configuration) |
-| **Auto Research** | Meta studies the material, adapts the five stages and designs how solvers will work. Workers test the method on a pilot. Meta revises it using the evidence. | [Meta's design](skills/autobench-meta/SKILL.md#auto-research) and [stages 01–05](skills/autobench-pipeline/SKILL.md#find-the-right-stage) |
+| Software maintenance | A repository, issue reports and merged changes | Fix a settings bug so a user's saved preferences survive a restart. |
+| Table analysis | Financial statements with both quarterly and year-to-date totals | How much did third-quarter revenue grow compared with the same quarter last year? |
 
-**Who sets the time limit for one task?** If the user specifies one, Super passes it on. Otherwise Meta tries representative tasks and decides whether a limit serves the benchmark. Internal calibration and external Judge use the same tested settings.
+You can supply a closed collection, suggest starting points or authorize a search for public data. AutoBench can study how other benchmarks work while drawing task data exclusively from your collection.
 
-![How global rules, project requirements and Auto Research determine solver limits](docs/assets/rule-layers.svg)
+## Get started
 
-## Start a run
+Enable `@penguinharness/autobench` in PenguinHarness and select **AutoBench**. Describe your project to [`autobench-super`](skills/autobench-super/SKILL.md) in plain language.
 
-Load [autobench-super](skills/autobench-super/SKILL.md) in PenguinHarness. Supply a fixed collection, provide starting links or allow discovery of public sources. [Researching methods](skills/autobench-meta/references/kb-query-protocol.md) and collecting new task data have separate permissions.
+> Build a 10-task benchmark to test whether an agent can fix bugs in an existing project without breaking related behavior. Use only the repository and issue history I provided. Have Benchmark Judge review the first release, then produce and assess one revision.
 
-| Goal | What to provide | What you get |
-|---|---|---|
-| Plan | A capability and constraints | Proposed workflow and cost estimate |
-| Generate | Seed material or permission to discover sources | Harbor tasks, a runnable [Evaluation](skills/autobench-pipeline/references/00-global-rules.md#evaluation) command and separate calibration results |
-| Evaluate | An existing frozen benchmark and assessment scope | Independent report under the selected Judge revision |
-| Generate and evaluate | Generation and assessment goals, plus the requested rounds | Versioned releases, reports and a comparison |
+You can also ask for a plan and cost estimate, stop after generation, or submit an [existing benchmark](skills/autobench-super/references/contracts.md#existing-benchmarks) for review. To run generated tasks, prepare Docker and configure model access in PenguinHarness. Only external assessment requires access to the Benchmark Judge repository.
 
-## How one round works
+## How AutoBench works
 
-![AutoBench responsibilities and two feedback paths](docs/assets/architecture.svg)
+The **Super Agent** coordinates the project from the initial request through each release. It delegates design to the Meta Agent, who directs the workers that build the tasks. Super also coordinates any independent assessment.
 
-1. **Design.** Super records the project requirements. Meta samples the material and designs the tasks and [Evaluation](skills/autobench-meta/SKILL.md#design-evaluation) together.
-2. **Build and calibrate.** Workers produce a pilot, check the [Oracle and verifier](skills/autobench-pipeline/references/04-rubric-verifier.md) and collect [independent review and trial results](skills/autobench-pipeline/references/05-review-calibrate.md). [Meta decides what to repair](skills/autobench-meta/SKILL.md#act-on-review-findings) before scaling up.
-3. **Publish.** Super freezes the tested `harbor_tasks/` and `evaluation/` together. A generation-only run can finish here.
-4. **Evaluate and revise.** When requested, Super checks the Judge pilot against calibration before starting the full assessment. Meta receives the approved findings for the next round.
+1. **Research and design.** The [Meta Agent](skills/autobench-meta/SKILL.md#auto-research) studies how comparable benchmarks organize data, handle construction challenges, vary difficulty and reflect real work. It uses the papers, public examples and a sample of your material to design the tasks and Evaluation together.
+2. **Build and try one task.** [Pipeline workers](skills/autobench-pipeline/SKILL.md) prepare a workspace, write the request, verify a reference solution and test the grader. A fresh reviewer checks the task. Model trials show how agents actually approach it.
+3. **Produce the collection.** Meta uses the pilot to refine the method. Workers build the remaining tasks in parallel. Each goes through independent review and model trials before Super saves the tasks and Evaluation together.
+4. **Assess and improve.** When requested, Super arranges an independent assessment of the release. Meta uses the findings to revise the next version. Earlier releases remain available for comparison.
 
-**What stays comparable?** Meta can improve the tasks and production method between rounds. Super keeps the [evaluation conditions](skills/autobench-super/references/contracts.md#evaluation-conditions) and review assignments fixed for the comparison. If an improvement requires changing how solvers work, recalibrate and report those results separately.
+For example, a patch might update a preference on screen but lose it on restart. If that patch earns full credit, the test missed the behavior the user cares about. Meta can ask workers to reopen the application during verification and check other tasks that use the same test pattern.
 
-<details>
-<summary>Review, isolation and round history</summary>
+## What you get
 
-![Internal review and Meta's repair decisions](docs/assets/pipeline-loop.svg)
+The first release lives in `.autobench/archive/published/v0/`. Each later round gets its own directory.
 
-![Independent evaluation of a frozen release](docs/assets/judge-and-isolation.svg)
+| Output | Contents |
+|---|---|
+| [`harbor_tasks/`](skills/autobench-pipeline/references/00-global-rules.md#harbor-task) | A request, task configuration, reproducible environment, verified solution (Oracle) and grader for each task |
+| [`evaluation/`](skills/autobench-pipeline/references/00-global-rules.md#evaluation) | The tested command, settings and dependencies for running a model on the tasks |
+| [Run records](skills/autobench-super/references/contracts.md#where-to-inspect-a-run) | Design decisions, calibration results, costs, optional Judge reports and version comparisons, stored separately from the release |
 
-[Run files and logs](skills/autobench-super/references/contracts.md#where-to-inspect-a-run) · [Revision policy](skills/autobench-meta/references/evolution-policy.md) · [Round lifecycle](skills/autobench-super/references/state-machine.md) · [Workspace helper](skills/autobench-super/scripts/workspace-lifecycle.mjs)
+Internal model trials (calibration) and external assessment use the same Evaluation. Each attempt runs PenguinHarness inside a fresh Docker container with the public task materials. Solutions and grading tests stay out of the solver's workspace.
 
-</details>
+## Project guides
 
-## Develop and verify
+- [Researching benchmark designs](skills/autobench-meta/references/kb-query-protocol.md) · [Improving the next version](skills/autobench-meta/references/evolution-policy.md)
+- [Task construction](skills/autobench-pipeline/SKILL.md#find-the-right-stage) · [Review and calibration](skills/autobench-pipeline/references/05-review-calibrate.md)
+- [Project settings](skills/autobench-super/references/contracts.md) · [Workspaces and round history](skills/autobench-super/references/state-machine.md)
 
-Use Node.js 24 or later.
+## Development
+
+Use Node.js 24 or later to build and test the plugin.
 
 ```sh
 npm install
