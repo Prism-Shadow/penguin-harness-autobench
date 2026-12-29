@@ -45,6 +45,12 @@ During Auto Research, Meta chooses the task workflow, tool access, turn counting
 
 Check that the runtime enforces the declared conditions. A client timeout can leave the solver running. Confirm that the solver and subagents have stopped before passing the submission or resulting state to an isolated verifier. Record the container ID, score, effective limits, usage, stop reason and observable actions alongside the result. Keep run outputs outside the release.
 
+## Storage and cleanup
+
+Separate deliverables from disposable work. Save the submission, score, logs and authorized traces before releasing scratch space, including on errors and cancellations. Keep reproducible build caches out of submissions and archives. Preserve files needed for grading or replay.
+
+Use Super's resource labels for disposable Docker resources created by this run. Keep shared images, inputs and persistent volumes unlabelled. Let the runtime close individual sandboxes normally. Super handles Docker cleanup in bulk after the last requested round, once work has stopped and the results are safe.
+
 ## Visibility
 
 Give the solver `instruction.md` verbatim, the original public task environment and authorized services. Check files, Git history, examples and comments for leaked answers or hidden tests. Never preprocess the inputs or add summaries, previews, hints or intermediate results during dispatch.

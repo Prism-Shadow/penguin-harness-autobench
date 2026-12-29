@@ -27,6 +27,7 @@ Use [Evaluation](00-global-rules.md#evaluation) in `published_benchmark/evaluati
 | Isolation | Inspect mounts and processes. Confirm that the Penguin server and native tools run inside the task container. Check that the solver can read public inputs and save its work. Use a separate smoke test if needed. |
 | Runtime | Match the tested command, actual model requests and effective limits to Meta's Evaluation. Use a separate boundary test if ordinary attempts finish early. |
 | Interaction | Check whether each model could inspect its work and act on feedback where the task calls for it. A valid attempt can earn zero. |
+| Storage | Check a submission and its archive for stray build caches. Confirm the result can be replayed and disposable Docker resources can be identified by batch. |
 
 Send the tested command and evidence for each model to Super. Pause and return discrepancies to Meta for repair before expanding.
 

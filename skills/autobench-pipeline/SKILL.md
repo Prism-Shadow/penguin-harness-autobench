@@ -1,7 +1,7 @@
 ---
 name: autobench-pipeline
 description: Build, review, repair and calibrate Harbor tasks under an AutoBench project spec. Use for synthesis workers and independent internal reviewers.
-version: 2026.12.29.6
+version: 2026.12.29.7
 ---
 
 # AutoBench Pipeline

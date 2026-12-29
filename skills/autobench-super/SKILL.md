@@ -1,7 +1,7 @@
 ---
 name: autobench-super
 description: Coordinate a PenguinHarness run to plan, generate or independently evaluate a Harbor benchmark and manage requested rounds.
-version: 2026.12.29.6
+version: 2026.12.29.7
 ---
 
 # AutoBench Super Agent
@@ -19,6 +19,8 @@ For a generated benchmark, separate three kinds of decisions in your handoff.
 | [Auto Research](../autobench-meta/SKILL.md#auto-research) | Let Meta design the pipeline and Evaluation. Leave unspecified solver limits unset in both the configuration and the handoff. Never copy Judge's MCP Shell defaults. |
 
 Check available providers and models without exposing credentials. Pass `reasoning_level: max` to Meta and Judge, including their workers and retries. Check request records at launch and before accepting each release.
+
+For runs that use Docker, [assign cleanup labels](references/state-machine.md#batch-cleanup) before dispatch. Monitor free space across production and evaluation. After archiving the last requested results, perform one batch cleanup and report any resources left behind.
 
 | Request | Route |
 |---|---|

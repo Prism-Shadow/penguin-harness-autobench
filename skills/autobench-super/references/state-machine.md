@@ -65,6 +65,19 @@ Update `last_runnable_round` for each intact, runnable, nonempty release. Keep d
 
 For an interrupted or unavailable Judge, retain the frozen benchmark and outstanding work. Resume the assessment under its original conditions when possible. A changed benchmark, policy or Judge revision needs a distinct assessment. Leave missing results unset.
 
+## Batch cleanup
+
+From the trusted host, run `python3 "$S/scripts/docker_batch.py" labels "$ROOT/.autobench"` once. Reuse the returned labels across rounds, including retries. Give Meta and Judge the labels for their launchers. Apply each kind's exact label only to disposable resources the project creates. Keep the marker and Docker socket outside task containers.
+
+Wait until generation, calibration, verification and Judge have finished. Check the archived release and results, then run the following once for the project. For a cancelled run, first preserve the available evidence. Leave suspended work intact.
+
+```sh
+python3 "$S/scripts/docker_batch.py" plan "$ROOT/.autobench"
+python3 "$S/scripts/docker_batch.py" clean "$ROOT/.autobench"
+```
+
+Check the plan before removal. If disk pressure threatens the next dispatch, pause new work, drain active attempts and preserve progress before an early cleanup. Record free space before and after. Retain resources of uncertain ownership. Never prune the shared daemon or its build cache. If a run needs a private builder, record its identity at creation and retire it separately after its last use.
+
 ## Scoreboard and costs
 
 Maintain `workspaces/super/autobench_scoreboard.yaml` with version changes, sources, task count, yield, throughput, review and calibration results, report paths, Judge revision, findings and limits. Compare equivalent runs and preserve reported units.

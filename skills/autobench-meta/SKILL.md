@@ -1,7 +1,7 @@
 ---
 name: autobench-meta
 description: Study related benchmarks, design the synthesis pipeline and Evaluation for an AutoBench project, direct workers and revise the benchmark from review evidence.
-version: 2026.12.29.7
+version: 2026.12.29.8
 ---
 
 # AutoBench Meta Agent
@@ -36,6 +36,8 @@ Keep the installed plugin, stage 00, past rounds, scoreboard, external Judge and
 **Choose the workflow.** Describe one realistic attempt in the design record. Package the full PenguinHarness solver, including the server, native tools and subagents, to run inside a fresh Docker container per attempt under the [global rules](../autobench-pipeline/references/00-global-rules.md#evaluation).
 
 **Choose the budget.** Honor explicit user limits. For each remaining choice, use representative tasks to decide whether to limit turns, tool calls, individual commands or total time. Leave unnecessary limits open. Never inherit Judge's MCP Shell defaults. Explain the choices in `pipeline_design.yaml`.
+
+**Plan storage.** Apply the [storage rules](../autobench-pipeline/references/00-global-rules.md#storage-and-cleanup) in production scripts and Evaluation. Accept disposable resource labels from the launcher at runtime. Keep the release portable. Use the pilot's disk use to plan parallelism and check that a failed attempt leaves enough evidence to diagnose it.
 
 **Test the release command.** Package the command, configuration and dependencies in `workspaces/pipeline/v<t>/published_benchmark/evaluation/` before the pilot. Trials, internal calibration and external Judge must use that same command. Check the pilot's actual request settings, isolation and limits before expanding. Include the evidence in the handoff to Super.
 
