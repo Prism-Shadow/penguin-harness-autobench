@@ -18,9 +18,9 @@ Then inspect the Oracle and verifier. Check both directions. Every required outc
 
 ## Calibrate with real attempts
 
-Run isolated Harbor or Docker trials with the configured `calibration_models` or `calibration_model`. Use each model's highest supported reasoning intensity. Wait for natural completion before grading. Allow generous headroom if the runner requires a timeout.
+Use [Evaluation](00-global-rules.md#evaluation) in `published_benchmark/evaluation/` from the pilot onward. Run independent attempts with the configured `calibration_models` or `calibration_model`. Apply the benchmark's reasoning and budget policy to every attempt. If the command cannot support the intended workflow, return the evidence to Meta for repair before continuing.
 
-Summarize the conditions solvers actually used so Super can reproduce them during external evaluation. Include what solvers could see, do and submit, along with the effective reasoning and time budgets.
+During the pilot, verify that the runtime actually enforces the declared limits. Use a separate boundary test if ordinary attempts finish early. Give Super the tested command and evidence of the effective settings and interactions for each model. Check whether solvers could inspect their work and act on feedback where the task calls for it. A valid attempt can earn zero.
 
 Preserve each score and stop reason. Distinguish a voluntary stop, a budget limit and a broken run. When trials repeat, report consistency per task alongside the mean. Record model overlap with external evaluation where known.
 
@@ -30,7 +30,7 @@ Prioritize traces that can change the diagnosis.
 |---|---|
 | A solver earns credit | Have an independent reviewer compare observable actions and the submission to the task version shown. Did the solver make the intended decisions? Did the materials or verifier offer a shortcut? |
 | Different solvers fail the same check | Revisit the Oracle and verifier against the source evidence before calling the task difficult. |
-| Attempts vary or models diverge | Compare the task version, harness, tools and budgets before attributing the gap to ability. |
+| Attempts vary or models diverge | Compare the task version, Evaluation settings, tools and budgets before attributing the gap to ability. |
 
 ## Return findings to Meta
 

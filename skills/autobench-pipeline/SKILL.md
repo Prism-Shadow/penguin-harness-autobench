@@ -1,7 +1,7 @@
 ---
 name: autobench-pipeline
 description: Build, review, repair and calibrate Harbor tasks under an AutoBench project spec. Use for synthesis workers and independent internal reviewers.
-version: 2026.12.28.2
+version: 2026.12.29.3
 ---
 
 # AutoBench Pipeline
@@ -23,6 +23,6 @@ Execute the method supplied by Meta. In a project, read the numbered files under
 
 Work in `.autobench/workspaces/pipeline/v<t>/`. Start with 00 and the stages relevant to your assignment. Stages 02–04 can proceed in any order or in parallel. Reconcile the prompt, workspace, Oracle and checks before review.
 
-1. Mine candidates and run one pilot through construction, verification, independent review, calibration and any repairs. Share findings with Meta before expanding.
+1. Mine candidates and run one pilot through construction, verification, independent review, calibration and any repairs. Run the pilot using [Evaluation](references/00-global-rules.md#evaluation) as designed by Meta. Share findings with Meta before expanding.
 2. Build the remaining tasks in parallel under distinct `harbor_tasks/<task_id>/` directories. Send review and calibration evidence to Meta. Follow its decision on repairs or replacements. Give each fresh reviewer only the inputs defined in stage 05.
-3. Assemble validated tasks under `published_benchmark/harbor_tasks/`. Keep stage logs and author materials outside the bundle. Return the inventory, review results and costs to Meta.
+3. Assemble validated tasks under `published_benchmark/harbor_tasks/` alongside the tested `evaluation/` directory. Verify the documented command works from the bundle alone. Keep stage logs and author materials outside it. Return the inventory, review results and costs to Meta.

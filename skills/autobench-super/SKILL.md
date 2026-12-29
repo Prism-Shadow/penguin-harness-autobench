@@ -1,7 +1,7 @@
 ---
 name: autobench-super
 description: Coordinate a PenguinHarness run to plan, generate or independently evaluate a Harbor benchmark and manage requested rounds.
-version: 2026.12.28.1
+version: 2026.12.29.3
 ---
 
 # AutoBench Super Agent
@@ -12,10 +12,12 @@ Manage the run, its budget and access boundaries. Delegate benchmark design and 
 
 Record the user's goals, sources, limits and requested outputs in the [run configuration](references/contracts.md#run-configuration). Keep permission to discover new seed data separate from permission to research methods. For synthesis, check the available PenguinHarness providers and models without exposing credentials.
 
+Set `reasoning_level: max` for the entire run. Start every session at `max` and explicitly pass this requirement to Meta and each Judge, including their workers and retries. Check actual launch evidence when production starts and before accepting each release.
+
 | Request | Route |
 |---|---|
-| Plan | Describe the workflow, isolation and cost. Stop before model runs. |
-| Generate | Run step 2 and return the published tasks and calibration summary. |
+| Plan | Describe how tasks will be built and run, isolation and cost. Stop before model runs. |
+| Generate | Run step 2 and return the tasks, Evaluation and a separate calibration summary. |
 | Evaluate an [existing benchmark](references/contracts.md#existing-benchmarks) | Start at step 3 with the supplied bundle. |
 | Generate and evaluate | Run steps 2–4 for each requested round, starting at `v0`. |
 
@@ -23,19 +25,19 @@ Record the user's goals, sources, limits and requested outputs in the [run confi
 
 Use the [round lifecycle](references/state-machine.md) to initialize or resume the project, prepare the round and enforce container mounts. Generation works without a Judge checkout.
 
-Assign the round to Meta with the approved config, inputs and any released feedback. Use `bootstrap_v0` initially and `evolve_and_run` thereafter. Restore a requested base snapshot before Meta edits the spec.
+Assign the round to Meta with the approved config, inputs and any released feedback. In `bootstrap_v0`, ask Meta to [design Evaluation](../autobench-meta/SKILL.md#design-evaluation) alongside the synthesis pipeline. Use `evolve_and_run` thereafter. Restore a requested base snapshot before Meta edits the spec.
 
-Meta runs the synthesis team and decides how to handle internal review findings. Intervene for scope, resource or isolation issues. Collect the design record, calibration summary, costs and runnable bundle. Check integrity, snapshot the final spec and freeze the [published benchmark](references/contracts.md#published-input) before evaluation.
+Meta runs the synthesis team and decides how to handle internal review findings. Intervene for scope, resource or isolation issues. Collect the design record, tested command, calibration summary, costs and runnable bundle. Confirm the release includes the same Evaluation command and configuration used for calibration. Check integrity, snapshot the final spec and freeze the [published benchmark](references/contracts.md#published-input) before evaluation.
 
 ## 3. Coordinate evaluation
 
 As the AutoBench Super Agent, read the README and Skill in [Benchmark Judge](https://github.com/Saigyouji-Yuyuko1000/benchmark-judge) at evaluation time. Use the requested PR, branch or commit, otherwise the default branch. Record the resolved revision and keep it consistent across comparable runs. If unavailable, preserve the bundle and report the blocker.
 
-**Set the evaluation conditions.** Use the benchmark's intended workflow and calibration summary to [define how solvers should work](references/contracts.md#evaluation-conditions). For a comparison, [freeze the conditions](references/state-machine.md#prepare-and-freeze) before the first assessment, including the model assigned to each review role.
+**Set the evaluation conditions.** Use the released Evaluation configuration and calibration evidence to [define how solvers should work](references/contracts.md#evaluation-conditions). Write `reasoning_level: max` in `judge_protocol.md` for both solvers and reviewers. Include the model assigned to each review role. For a comparison, [freeze the conditions](references/state-machine.md#prepare-and-freeze) once the first release is ready, before external attempts.
 
-**Run the task as published.** Instruct Judge to use the frozen Harbor task for every official solver attempt. Give the solver `instruction.md` verbatim and the original task environment with its files and tools. Judge must not rewrite or preprocess the inputs, or add previews, summaries, hints or intermediate results. Keep `solution/` and `tests/` hidden from the solver.
+**Delegate official attempts.** Use the [handoff for generated releases](references/state-machine.md#prepare-and-freeze) to give Judge the frozen bundle and its tested command. Require fresh attempts through the published Evaluation command. Judge may schedule runs and independently audit the evidence, but must not build a separate solver loop or change the task inputs, tools or budgets. Keep diagnostic probes separate from official attempts.
 
-**Check a real attempt before scaling up.** Start a fresh Judge session with `run_subagent` for each assessment. Supply the revision, frozen benchmark, evaluation scope, agreed conditions and isolated workspace. Follow the external Skill for execution and scoring. As Super, check the [actual session records](references/state-machine.md#check-the-evaluation) before releasing the rest of the batch and again on return. Keep prior submissions, other Judge sessions and private synthesis material out of the assessment.
+**Check execution before scaling up.** Start a fresh Judge session with `run_subagent` for each assessment. Supply the revision, scope, agreed conditions and isolated workspace. Dispatch the pilot alone. As Super, [compare actual attempts](references/state-machine.md#check-the-evaluation) with calibration before releasing the rest of the batch and again on return. Follow the external Skill for independent review and scoring. Keep prior submissions, other Judge sessions and private synthesis material out of the assessment.
 
 ## 4. Return results and evolve
 

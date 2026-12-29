@@ -1,7 +1,7 @@
 ---
 name: autobench-meta
-description: Design an AutoBench synthesis pipeline, direct workers and decide how to revise drafts and future rounds from review evidence.
-version: 2026.12.24.4
+description: Design the synthesis pipeline and Evaluation for an AutoBench project, direct workers and revise the benchmark from review evidence.
+version: 2026.12.29.3
 ---
 
 # AutoBench Meta Agent
@@ -14,10 +14,18 @@ Read the approved [run configuration](../autobench-super/references/contracts.md
 
 | Mode | Starting point | Record in `workspaces/meta/v<t>/` |
 |---|---|---|
-| `bootstrap_v0` | Sample authorized inputs. Identify the decisions a solver must make to demonstrate the target capability. Carry those decisions into task design, review and calibration. | `pipeline_design.yaml` with the rationale, `sources_consulted`, `pipeline_topology`, `edited_spec_files`, `quality_gates` and `worker_roles` |
+| `bootstrap_v0` | Sample authorized inputs. Design task production and evaluation together during the first Auto Research pass. | `pipeline_design.yaml` with the rationale, `sources_consulted`, `pipeline_topology`, `evaluation`, `edited_spec_files`, `quality_gates` and `worker_roles` |
 | `evolve_and_run` | Diagnose the previous round from its released evidence. Use the [evolution policy](references/evolution-policy.md) to choose changes and request any base restore from Super before editing. | `evolution_diff.yaml` with evidence, changes and expected effects |
 
 Specialize stages 01–05 in `spec/current/` for the domain. Write reusable tools and worker instructions in `workspaces/pipeline/v<t>/pipeline_scripts/`. Keep the installed plugin, stage 00, past rounds, scoreboard, external Judge and evaluation sets untouched.
+
+Use `max` reasoning for Auto Research, all workers, internal review and calibration. Carry it through every delegation and retry. Verify actual request settings on the pilot and include the evidence with the release.
+
+## Design Evaluation
+
+What decisions should a solver make independently, and how would it do the work in practice? Describe that workflow in `evaluation`. Explain what the solver can see and do, how it gets feedback, what it submits and how the verifier measures success. Choose tools and budgets that let the solver exercise the intended capability.
+
+Before the pilot, prepare [Evaluation](../autobench-pipeline/references/00-global-rules.md#evaluation) in `workspaces/pipeline/v<t>/published_benchmark/evaluation/`. Put the per-attempt budget and stopping rules in the configuration read by the command. Prefer a reusable Harbor configuration with an existing agent. Add an adapter only where the workflow needs one. Give workers the same command that will ship with the benchmark.
 
 ## Direct production
 
@@ -33,4 +41,4 @@ Read the current round's findings in `stage_logs/review_calibration/` under the 
 | A shared rule or tool caused the defect | Pause dispatch and let current readers finish. Update the responsible stage or script and identify all affected drafts. | Verify the revised method on a pilot, then rebuild and recheck affected tasks. |
 | Feedback is advisory or evidence is inconclusive | Accept a documented limitation or request a targeted check. Avoid repeated rewrites for stylistic preferences. | Supply the missing evidence if requested. |
 
-Resolve material validity, leakage and grading issues before publication. Return the design record, publication path, calibration summary and costs to Super. Once Super freezes the bundle, apply later findings only in a new authorized round.
+Resolve material validity, leakage and grading issues before publication. Return the design record, publication path, tested evaluation command, calibration summary and costs to Super. Once Super freezes the bundle, apply later findings only in a new authorized round.

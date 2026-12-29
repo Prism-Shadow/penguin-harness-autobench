@@ -11,6 +11,7 @@ Write `.autobench/workspaces/super/run_config.yaml` from the user's request. Acc
 | `seed_inputs`, `seed_notes`, `cutoff_date` | Starting material, scope for discovering more, access and revision limits |
 | `enable_external_kb`, `kb_endpoint` | [Method research](../../autobench-meta/references/kb-query-protocol.md), enabled by default, and KB location |
 | `generation`, `calibration_models` or `calibration_model`, `budget` | Author and solver settings, trials, tools and cost limits |
+| `reasoning_level` | `max` for every model in production and evaluation, including subagents and retries |
 | `round_limit` | Last generation round, counting from `v0` |
 | `isolation` | Docker and Harbor settings, including any reserved held-out directory |
 | `evaluation` | Scope, intended use, optional Judge revision and user constraints |
@@ -19,9 +20,12 @@ Carry `seed_notes` into every round. A fixed collection stays closed. If the use
 
 ## Evaluation conditions
 
-Use the user's requirements and the published task to define the assessment. By default, give solvers the same working conditions they had during internal calibration. For an existing benchmark, use its documented workflow. Record any deliberate differences.
+Use the benchmark's [Evaluation](../../autobench-pipeline/references/00-global-rules.md#evaluation) from the first production trial through external assessment. Record the tested command and its effective settings in the frozen protocol. Every solver gets the same turn counting, time limits, tools and retry policy for a given task across stages and comparable rounds. Judge must use the published settings without local overrides.
 
-- **Solver experience.** Preserve the published task's public inputs, workspace, tools, network access and submission format. Run diagnostic probes that change the inputs separately from official solver attempts.
+Keep the number of synthesis rounds, time spent building and reviewing tasks, and the number of independent attempts separate from the solver budget. Calibration and Judge may use different model panels and repeat counts within scope. These choices never change how much time or how many turns one attempt gets.
+
+- **Reasoning.** Set `max` explicitly for calibration, official answers, initial review, verification, arbitration and replacement reviewers. Record the model and effective effort for each attempt. If a runner cannot honor or confirm `max`, pause the affected work and report the mismatch. Never lower effort to fit a timeout or retry.
+- **Solver experience.** Give the solver `instruction.md` verbatim and the original workspace, files, tools, network access and submission format. Keep solutions and tests hidden. Do not preprocess inputs or add previews, summaries, hints or intermediate results.
 - **Comparable rounds.** Keep the Judge revision, solver models, repeat counts, reasoning levels, time and retry policies, and model assignments for initial review, verification and arbitration stable. The tasks and their published materials can change each round.
 
 ## Where to inspect a run
@@ -40,8 +44,8 @@ Paths are relative to `.autobench/`. Replace `v<t>` with the round identifier, s
 
 ## Published input
 
-The read-only `published_benchmark/` is `benchmark_dir`. Its `harbor_tasks/` is `tasks_dir`. Check the [Harbor task contract](../../autobench-pipeline/references/00-global-rules.md#harbor-task) and verify tasks in Harbor. Include only runnable tasks, approved dataset documentation, build requirements and an optional manifest. Exclude Git history, working files, author notes, prior submissions and logs. Keep links within their own component.
+Freeze `published_benchmark/` as a unit. It contains the [Harbor tasks](../../autobench-pipeline/references/00-global-rules.md#harbor-task) in `harbor_tasks/` and the tested entry point in `evaluation/`. A new release must run from these files and the documented dependencies alone. Include approved documentation and an optional manifest. Exclude Git history, private working files, author notes, prior submissions and logs. Keep links within their own component.
 
 ## Existing benchmarks
 
-Start at [evaluation](../SKILL.md#3-coordinate-evaluation) with a frozen copy of the supplied task set. Use an isolated workspace for each benchmark. Retain the benchmark identifier and actual Judge revision with the report. Compare only runs with equivalent evaluation conditions.
+Start at [evaluation](../SKILL.md#3-coordinate-evaluation) with a frozen copy of the supplied benchmark. Use its own entry point or documented workflow if it predates the `evaluation/` layout. Check actual attempts against that workflow when calibration records are unavailable. Use an isolated workspace for each benchmark. Retain the benchmark identifier and actual Judge revision with the report. Compare only runs with equivalent evaluation conditions.
