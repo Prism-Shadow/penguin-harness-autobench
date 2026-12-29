@@ -10,9 +10,10 @@ Write `.autobench/workspaces/super/run_config.yaml` from the user's request. Acc
 | `domain`, `task_goal`, `target_count` | Capability, intended use and size |
 | `seed_inputs`, `seed_notes`, `cutoff_date` | Starting material, scope for discovering more, access and revision limits |
 | `enable_external_kb`, `kb_endpoint` | [Method research](../../autobench-meta/references/kb-query-protocol.md), enabled by default, and KB location |
-| `generation`, `calibration_models` or `calibration_model`, `budget` | Author and solver settings, trials, tools and cost limits |
+| `generation`, `calibration_models` or `calibration_model` | Models, independent attempts and authorized tools |
+| `budget` | Overall resource constraints and any solver limits explicitly requested by the user. Omit unspecified limits for Meta to design during Auto Research. |
 | `reasoning_level` | `max` for every model in production and evaluation, including subagents and retries |
-| `round_limit` | Last generation round, counting from `v0` |
+| `round_limit` | Last synthesis round, counting from `v0`. This only controls how many benchmark versions to produce. |
 | `isolation` | Docker and Harbor settings, including any reserved held-out directory |
 | `evaluation` | Scope, intended use, optional Judge revision and user constraints |
 

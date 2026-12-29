@@ -1,7 +1,7 @@
 ---
 name: autobench-meta
 description: Design the synthesis pipeline and Evaluation for an AutoBench project, direct workers and revise the benchmark from review evidence.
-version: 2026.12.29.3
+version: 2026.12.29.4
 ---
 
 # AutoBench Meta Agent
@@ -23,7 +23,9 @@ Use `max` reasoning for Auto Research, all workers, internal review and calibrat
 
 ## Design Evaluation
 
-What decisions should a solver make independently, and how would it do the work in practice? Describe that workflow in `evaluation`. Explain what the solver can see and do, how it gets feedback, what it submits and how the verifier measures success. Choose tools and budgets that let the solver exercise the intended capability.
+What decisions should a solver make independently, and how would it do the work in practice? Describe that workflow in `evaluation`. Explain what the solver can see and do, how it gets feedback, what it submits and how the verifier measures success.
+
+**Design the solver budget during Auto Research.** Respect explicit user constraints. Use representative tasks to decide whether to limit turns, tool calls, individual commands or total time. Leave a limit open when it serves no purpose. Never adopt Judge's MCP Shell defaults as benchmark requirements. Explain your choices in `pipeline_design.yaml` and check them against the pilot before scaling up.
 
 Before the pilot, prepare [Evaluation](../autobench-pipeline/references/00-global-rules.md#evaluation) in `workspaces/pipeline/v<t>/published_benchmark/evaluation/`. Put the per-attempt budget and stopping rules in the configuration read by the command. Prefer a reusable Harbor configuration with an existing agent. Add an adapter only where the workflow needs one. Give workers the same command that will ship with the benchmark.
 

@@ -26,7 +26,7 @@ Every released task must run under Harbor 1.0 and include these files.
 
 Evaluation defines how to run and score one solver attempt. Ship its command, configuration, dependencies and any required adapter in `evaluation/` alongside `harbor_tasks/`. Document how to run a single task with a chosen model and a fresh output directory using the release alone.
 
-**Set the budget once.** Use the same command and per-attempt limits for production trials, calibration and official Judge attempts across comparable rounds. Define what counts as a turn or tool action, the total time allowed, any per-action timeout and how retries count. State which limits are open. Keep these rules consistent with `task.toml`. For example, a rejected tool request must count the same way at every stage.
+**Use Meta's budget.** Meta defines turn counting, timeouts, retries and any open limits in Evaluation during Auto Research. Use the same command and per-attempt rules for production trials, calibration and official Judge attempts across comparable rounds. For example, a rejected tool request must count the same way at every stage. If a tool imposes an extra limit, report it to Meta before continuing.
 
 **Check what actually runs.** Start each solver in a fresh task environment with the agreed tools and `max` reasoning. Enforce the limits in the runner or its runtime. A client that stops waiting may leave the solver running. Confirm the solver has stopped before grading. Return the submission or resulting state, score, effective limits, usage, stop reason and observable actions. Store run outputs outside the release.
 
