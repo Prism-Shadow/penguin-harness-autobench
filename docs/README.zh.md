@@ -6,20 +6,11 @@ AutoBench 是一个 [PenguinHarness](https://github.com/Prism-Shadow/penguin-har
 
 每一版都交付一套 **Harbor 题库**和配套的 **Evaluation**。用 Evaluation 提供的命令和配置，就可以让不同模型在相同条件下答题。你还可以让 [Benchmark Judge](https://github.com/Saigyouji-Yuyuko1000/benchmark-judge) 独立评估题库质量。AutoBench 会根据评审结果改进下一版题目和出题方法。
 
-## 可以用它做什么？
-
-| 想测的能力 | 可以提供的材料 | 一道题的例子 |
-|---|---|---|
-| 软件维护 | 代码仓库、用户反馈和已合入的改动 | 用户保存了偏好设置，重启应用后却恢复了默认值。请修复这个问题。 |
-| 表格分析 | 同时列出单季收入和年初至今累计收入的财报 | 公司今年第三季度的收入比去年同期增长了多少？ |
-
-你可以限定只用给定的材料出题，也可以给几个参考链接，允许 Agent 自行寻找公开数据。即使出题材料限定在内部仓库，仍然可以让 Agent 查阅公开论文，研究同类 Benchmark 的设计。
-
 ## 如何开始
 
 在 PenguinHarness 中启用 `@penguinharness/autobench`，选择 **AutoBench 基准合成与评审**，用自然语言向 [`autobench-super`](../skills/autobench-super/SKILL.md) 描述需求。
 
-> 我想测一下 Agent 能不能在一个成熟项目里修好用户反馈的问题，同时保证相关功能还能正常使用。请只用我提供的仓库和历史 Issue 出 10 道题。第一版做完后，交给 Benchmark Judge 评审，再根据反馈改一版，看看两版的评审结果有什么变化。
+> 请用我提供的财报出 10 道表格分析题，考察 Agent 能否从多份报表中找到相关数据，并判断哪些数字可以直接比较。请让 Benchmark Judge 评审第一版，再根据评审意见改一版，对比两版的评审结果。
 
 你也可以先让 AutoBench 给出方案和费用估算，只生成题库，或直接评审一套[已有的 Benchmark](../skills/autobench-super/references/contracts.md#existing-benchmarks)。运行生成的任务需要准备 Docker，并在 PenguinHarness 中配置模型。只有委托外部评审时才需要访问 Benchmark Judge 仓库。
 
@@ -33,8 +24,6 @@ AutoBench 是一个 [PenguinHarness](https://github.com/Prism-Shadow/penguin-har
 2. **先做一道题。** [Worker](../skills/autobench-pipeline/SKILL.md) 准备答题环境、写题面、验证正确解、编写评分器。独立评审者检查题目，再让模型试做，观察模型靠什么拿到了分。
 3. **批量造题。** Meta Agent 根据试做结果调整方法，Worker 再并行构建剩余题目。每道题都要经过独立审查和模型试做。Super Agent 把验证过的题库和 Evaluation 一起保存。
 4. **独立评审并改进下一版。** 如果用户要求评审，Super Agent 会把这一版交给 Benchmark Judge。Meta Agent 根据反馈改进下一轮的出题方法，之前的版本保留供对照。
-
-以保存偏好设置为例。有种修改能让界面立即显示新设置，重启后却依然丢失。如果这样的提交也拿了满分，说明评分器漏测了用户最在意的操作。Meta Agent 可以让 Worker 在测试里重新打开应用，核对设置是否还在，并排查其他同类题目。
 
 ## 最后会拿到什么？
 
